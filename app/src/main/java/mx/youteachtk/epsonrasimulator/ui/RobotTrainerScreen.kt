@@ -215,12 +215,12 @@ fun RobotTrainerScreen(
                 if (controlPage == "jog") {
                 CartesianJogPanel(runtime,runtimeState,showControls=jogMode=="XYZ",previewEnabled=previewAxes && jogMode=="XYZ",onPreviewGuides={axisGuides=it}) {axisGuide=it}
                 if(jogMode!="XYZ") {
-                if(carryingPart) Text("Pieza sujeta: usa XYZ para conservar la orientación.",style=MaterialTheme.typography.bodySmall)
+                if(carryingPart) Text("Pieza sujeta: J cambia su orientación; XYZ la conserva.",style=MaterialTheme.typography.bodySmall)
                 robot.joints.forEachIndexed { index, joint ->
                     JointSlider(
                         joint = joint,
                         value = jointValues[index],
-                        enabled = runtimeState.motionOwner == null && runtimeState.collisionStop == null && !carryingPart,
+                        enabled = runtimeState.motionOwner == null && runtimeState.collisionStop == null,
                         onValueChange = {
                             activeJoint=index
                             runtime.dispatch(

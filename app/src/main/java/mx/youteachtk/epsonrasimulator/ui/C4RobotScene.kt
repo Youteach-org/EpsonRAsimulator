@@ -107,11 +107,13 @@ fun C4RobotScene(
     val fixtureMaterial = remember(materialLoader) { materialLoader.createUnlitColorInstance(Color(0xFF607D8B)) }
     val eye = Position(0f, 0.65f, -1.65f)
     val center = Position(0f, 0.3f, -0.15f)
-    val camera = rememberCameraNode(engine) { position = eye; lookAt(center) }
-    val manipulator = rememberCameraManipulator(orbitHomePosition = eye, targetPosition = center)
-    SideEffect {
-        (manipulator as? io.github.sceneview.gesture.CameraGestureDetector.DefaultCameraManipulator)
-            ?.minZoomDistanceFactor = 0.075f
+    val camera = rememberCameraNode(engine) {
+        position = eye
+        near = 0.005f // Keep small fuse details visible during close inspection (scene units are metres).
+        lookAt(center)
+    }
+    val manipulator = rememberCameraManipulator(orbitHomePosition = eye, targetPosition = center) {
+        PrecisionCameraManipulator(eye,center)
     }
 
     val base = rememberModelInstance(modelLoader, "$MODEL_ROOT/C4_BASE.glb")
