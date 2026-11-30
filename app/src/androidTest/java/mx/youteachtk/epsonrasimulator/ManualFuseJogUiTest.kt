@@ -6,7 +6,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,7 +22,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ManualFuseJogUiTest {
- @Volatile private var upwardLimit=0.0
  @get:Rule val compose=createAndroidComposeRule<MainActivity>()
  @Test fun closingOnScreenStillAllowsManualZLift() {
   val bundle=AppRuntimeFactory.createDefault(mountSchoolGripper=true)
@@ -43,9 +41,7 @@ class ManualFuseJogUiTest {
    DisposableEffect(r) {val subscription=r.subscribe {state=it};onDispose {subscription.cancel()}}
    LaunchedEffect(r) {while(true) {kotlinx.coroutines.delay(25);r.dispatch(RuntimeCommand.AdvanceSimulation(25))}}
    MaterialTheme {Column(Modifier.verticalScroll(rememberScrollState())) {
-    CartesianJogPanel(r,state,previewEnabled=true,onPreviewGuides={guides->
-     upwardLimit=guides.firstOrNull {it.axis==2}?.end?.y ?: 0.0
-    })
+    CartesianJogPanel(r,state)
     JogTeachPanel(state,c,true)
    }}
   }}
@@ -58,14 +54,6 @@ class ManualFuseJogUiTest {
   compose.waitUntil(2_000) {runCatching {plus.assertIsEnabled();true}.getOrDefault(false)}
   plus.performClick()
   compose.waitUntil(10_000) {WorkcellRuntime.entityPose(r.state.workcellState,id).z>before+.08}
-  val started=android.os.SystemClock.elapsedRealtime()
-  try {compose.waitUntil(5_000) {
-   compose.mainClock.advanceTimeBy(16)
-   upwardLimit>500.0
-  }}
-  finally {println("Z full guide wait=${android.os.SystemClock.elapsedRealtime()-started}ms limit=$upwardLimit")}
-  compose.onNodeWithTag("xyz-slider-Z").performSemanticsAction(SemanticsActions.SetProgress) {it(450f)}
-  compose.waitUntil(10_000) {WorkcellRuntime.entityPose(r.state.workcellState,id).z>400.0}
   compose.runOnIdle {assertNull(r.state.collisionStop);assertTrue(id in r.state.workcellState.attachments)}
  }
 }

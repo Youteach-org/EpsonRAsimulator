@@ -95,10 +95,14 @@ class CertifiedCartesianAxis private constructor(
 
         /** Stop IK at the first obstacle and keep the already verified segments. */
         fun calculate(runtime: SharedRuntime,baseline: SharedRuntimeState,axis: Int,keepOrientation: Boolean,
-                      fixedJ6Degrees: Double? = null,
-                      publish: (CertifiedCartesianAxis)->Unit = {},
                       checkCancelled: () -> Unit = {}): CertifiedCartesianAxis {
             val plans=Array(2) {mutableListOf<SharedRuntime.PreparedCartesianMotion>()}
+            val range=KinematicRangeCalculator.calculate(baseline,axis,keepOrientation,certify={state,path,sign->
+                val posed=runtime.cartesianPose(baseline,state.jointState)
+                val plan=runtime.prepareCartesianMotion(posed,path,checkCancelled)
+                plans[if(sign<0) 0 else 1]+=plan
+                plan.nodes.drop(1) to (plan.collision!=null)
+            },checkCancelled=checkCancelled)
             fun merge(parts: List<SharedRuntime.PreparedCartesianMotion>): SharedRuntime.PreparedCartesianMotion {
                 val nodes=mutableListOf(baseline.jointState)
                 val ends=mutableListOf(0.0)
@@ -112,22 +116,11 @@ class CertifiedCartesianAxis private constructor(
             }
             val tool=baseline.toolState.activeToolId?.let {baseline.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
             val tcp=SimulationPoseTransforms.fromPose(tool)
-            fun position(q: JointState)=SimulationFrames.cadToSimulation((C4Kinematics.forward(q.values).baseToTcp*tcp).translation)
-            fun coordinate(q: JointState)=position(q).let {when(axis) {0->it.x;1->it.y;else->it.z}}
-            fun snapshot(): CertifiedCartesianAxis {
-                val low=merge(plans[0]);val high=merge(plans[1])
-                val nodes=low.nodes.reversed()+high.nodes.drop(1)
-                val range=KinematicAxisRange(axis,position(baseline.jointState),nodes.map(::coordinate),nodes)
-                return CertifiedCartesianAxis(baseline,range,low,high,low.nodes.map(::coordinate),high.nodes.map(::coordinate))
+            fun coordinates(plan: SharedRuntime.PreparedCartesianMotion)=plan.nodes.map {
+                range.coordinate(SimulationFrames.cadToSimulation((C4Kinematics.forward(it.values).baseToTcp*tcp).translation))
             }
-            KinematicRangeCalculator.calculate(baseline,axis,keepOrientation,certify={state,path,sign->
-                val posed=runtime.cartesianPose(baseline,state.jointState)
-                val plan=runtime.prepareCartesianMotion(posed,path,checkCancelled)
-                plans[if(sign<0) 0 else 1]+=plan
-                publish(snapshot())
-                plan.nodes.drop(1) to (plan.collision!=null)
-            },fixedJ6Degrees=fixedJ6Degrees,positiveFirst=axis==2,checkCancelled=checkCancelled)
-            return snapshot()
+            val low=merge(plans[0]);val high=merge(plans[1])
+            return CertifiedCartesianAxis(baseline,range,low,high,coordinates(low),coordinates(high))
         }
 
         fun prepare(runtime: SharedRuntime, baseline: SharedRuntimeState, range: KinematicAxisRange,

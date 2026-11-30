@@ -96,30 +96,28 @@ fun CartesianJogPanel(runtime: SharedRuntime,state: SharedRuntimeState,
         rangeBaseline=baseline
         try {
             coroutineScope {
-                val publisher=this
-                checking=listOf(true,true,true)
-                // Give the lifting axis the CPU first; stop each ray at its first obstacle.
-                val order=if(carryingPart) listOf(2,0,1) else listOf(axis)+(0..2).filter {it!=axis}
-                for(index in order) {
+                (0..2).map {index->launch {
+                    val range=withContext(Dispatchers.Default) {
+                        val context=currentCoroutineContext()
+                        KinematicRangeCalculator.calculate(baseline,index,keepOrientation,fixedJ6Degrees=baseline.jointState[5]) {context.ensureActive()}
+                    }
+                    if(runtime.state!=baseline.copy(clockState=runtime.state.clockState)) return@launch
+                    geometricRanges=geometricRanges.toMutableList().also {it[index]=range}
+                    checking=checking.toMutableList().also {it[index]=true}
                     val result=withContext(Dispatchers.Default) {
                         val context=currentCoroutineContext()
-                        CertifiedCartesianAxis.calculate(runtime,baseline,index,keepOrientation,
-                            fixedJ6Degrees=baseline.jointState[5],publish={partial->
-                                publisher.launch {
-                                    if(checking[index] && !held && !moving && partial.matches(runtime.state)) {
-                                        certificates=certificates.toMutableList().also {it[index]=partial}
-                                        geometricRanges=geometricRanges.toMutableList().also {it[index]=partial.range}
-                                    }
-                                }
-                            },checkCancelled={context.ensureActive()})
+                        CertifiedCartesianAxis.prepareProgressive(runtime,baseline,range,{context.ensureActive()}) {partial->
+                            withContext(Dispatchers.Main) {
+                                if(!held && !moving && partial.matches(runtime.state)) certificates=certificates.toMutableList().also {it[index]=partial}
+                            }
+                        }
                     }
                     ensureActive()
                     if(!moving && result.matches(runtime.state)) {
                         certificates=certificates.toMutableList().also {it[index]=result}
-                        geometricRanges=geometricRanges.toMutableList().also {it[index]=result.range}
                         checking=checking.toMutableList().also {it[index]=false}
                     }
-                }
+                }}.joinAll()
             }
         } catch(cancelled: CancellationException) {throw cancelled}
         catch(failure: IllegalArgumentException) {error=failure.message}
@@ -263,7 +261,7 @@ fun CartesianJogPanel(runtime: SharedRuntime,state: SharedRuntimeState,
                 TextButton(onClick={fineStep(1.0)},enabled=canStep,
                     modifier=Modifier.width(48.dp).height(40.dp).testTag("xyz-plus-$label")) {Text("+$label")}
                 }
-                Text(if(range==null) "Calculando recorrido seguro…" else String.format("%.1f … %.1f mm",low,high)+(if(checking[index]) " · ampliando…" else ""),style=MaterialTheme.typography.bodySmall,maxLines=1)
+                Text(if(range==null) if(geometricRanges[index]!=null) "Gris: alcance provisional · comprobando obstáculos…" else "Calculando extremos…" else String.format("%.1f … %.1f mm",low,high),style=MaterialTheme.typography.bodySmall,maxLines=1)
             }
         }
         Text(if(moving) "Moviendo al destino elegido…" else if(held) if(follow) "Siguiendo la bolita · puedes girar la cámara" else "Suelta para mover · puedes girar la cámara" else if(checking.any {it}) "Gris: provisional · color: tramo comprobado" else if(certificates[axis]==null) "Comprobando límites de choque…" else if(follow) "Arrastra para mover la punta" else "Arrastra la bolita · suelta para mover el robot",

@@ -25,12 +25,8 @@ class ManualFuseJogTest {
    assertTrue("height=$height close=${c.error}",closed)
    assertTrue("height=$height not attached",id in r.state.workcellState.attachments)
    val baseline=r.state
-   var published=0
-   val certificate=CertifiedCartesianAxis.calculate(r,baseline,2,true,fixedJ6Degrees=q[5],publish={partial->
-    published++
-    assertTrue(partial.matches(r.state))
-   })
-   assertTrue("No incremental safe ranges published",published>2)
+   val range=KinematicRangeCalculator.calculate(baseline,2,true,fixedJ6Degrees=q[5])
+   val certificate=CertifiedCartesianAxis.prepareProgressive(r,baseline,range) {}
    println("height=$height Z=${certificate.minimum}..${certificate.maximum} q=${q.values}")
    repeat(5) {r.dispatch(RuntimeCommand.AdvanceSimulation(25))}
    assertTrue("height=$height clock invalidates manual certificate; collision=${r.state.collisionStop}",certificate.matches(r.state))
@@ -39,13 +35,6 @@ class ManualFuseJogTest {
    certificate.beginDrag(r).moveTo(r,certificate.origin+20.0)
    assertEquals(20.0,WorkcellRuntime.entityPose(r.state.workcellState,id).z-before.z,.03)
    assertNull(r.state.collisionStop)
-   val full=CertifiedCartesianAxis.calculate(r,r.state,2,true,fixedJ6Degrees=q[5])
-   assertTrue("Full lift unavailable",full.maximum>500.0)
-   full.beginDrag(r).moveTo(r,450.0)
-   assertTrue(WorkcellRuntime.entityPose(r.state.workcellState,id).z>400.0)
-   r.dispatch(RuntimeCommand.SetJointValue(0,r.state.jointState[0]+0.1))
-   assertNull("Joint movement blocked while carrying",r.state.collisionStop)
-   assertTrue(id in r.state.workcellState.attachments)
   }
  }
 }

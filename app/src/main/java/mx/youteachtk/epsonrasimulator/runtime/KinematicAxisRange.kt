@@ -8,7 +8,6 @@ object KinematicRangeCalculator {
     fun calculate(baseline: SharedRuntimeState, axis: Int, keepOrientation: Boolean,
                   certify: ((SharedRuntimeState,List<JointState>,Double)->Pair<List<JointState>,Boolean>)? = null,
                   fixedJ6Degrees: Double? = null,
-                  positiveFirst: Boolean = false,
                   checkCancelled: () -> Unit = {}): KinematicAxisRange {
         require(axis in 0..2)
         val tool=baseline.toolState.activeToolId?.let {baseline.toolState.definitions.getValue(it).tool.tcp}
@@ -52,10 +51,8 @@ object KinematicRangeCalculator {
             }
             return nodes
         }
-        val first=ray(if(positiveFirst) 1.0 else -1.0)
-        val second=ray(if(positiveFirst) -1.0 else 1.0)
-        val negative=if(positiveFirst) second else first
-        val positive=if(positiveFirst) first else second
+        val negative=ray(-1.0)
+        val positive=ray(1.0)
         val nodes=(negative.reversed()+positive.drop(1)).toMutableList()
         if(nodes.size==1) nodes+=nodes.first()
         val coordinates=nodes.map {component(position(it))}
