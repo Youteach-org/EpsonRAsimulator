@@ -8,6 +8,8 @@ The larger zoom, distance-scaled camera gestures, and enabled J sliders while ca
 
 The rollback build passed all 755 JVM tests (zero failures/errors). Build evidence: `evidence/2026-11-29/restore-build.log`. Restored APK SHA-256: `2317de5282b7047b8e835b4422fa67a40c214d27545b0c7cca299bebf4bb539e`. Installation is pending USB reconnection at this checkpoint; the first attempt found no ADB device.
 
+Installation completed after USB reconnection on 2026-11-29: SM-T970 `R52R10FE27X`, `adb install -r` returned `Success`, and `am start -W` returned `Status: ok` (cold launch 1440 ms, PID 31011). App data was preserved. This verifies installation and launch, not resolution of the original full-height guide delay.
+
 The user reports that the maximum zoom is still insufficient. The previous 0.075 minimum distance factor was still present; it had not been reverted by the fine-jog fix.
 
 Reduced the orbit minimum distance factor to 0.025, allowing one third of the previous minimum camera-to-target distance. With the existing home pose this is approximately 38.5 mm instead of 115.5 mm. Set the camera near clipping plane to 5 mm so nearby small parts remain visible. Initial view and maximum zoom-out distance remain unchanged.
