@@ -83,7 +83,7 @@ class CertifiedCartesianAxis private constructor(
                 checkCancelled()
                 if(stopped[direction] || chunk>=paths[direction].size) continue
                 val posed=runtime.cartesianPose(baseline,nodes[direction].last())
-                val part=runtime.prepareCartesianMotion(posed,paths[direction][chunk],checkCancelled)
+                val part=runtime.prepareCartesianSafePrefix(posed,paths[direction][chunk],checkCancelled)
                 val offset=ends[direction].last()
                 nodes[direction]+=part.nodes.drop(1)
                 ends[direction]+=part.ends.drop(1).map {it+offset}

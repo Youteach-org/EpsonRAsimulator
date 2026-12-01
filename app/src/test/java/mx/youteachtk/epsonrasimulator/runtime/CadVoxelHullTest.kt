@@ -26,7 +26,11 @@ class CadVoxelHullTest {
                 val expected=reference.minOf { BoxSeparation.gap(it,fixture) }
                 val actual=hull.gap(fixture)
                 if(expected < -BoxSeparation.TOLERANCE_MM) assertTrue(actual < -BoxSeparation.TOLERANCE_MM)
-                else assertEquals(expected,actual,1e-8)
+                else if(expected<=5.0) assertEquals(expected,actual,1e-8)
+                else {
+                    assertTrue("Clearance must never be overstated",actual<=expected+1e-8)
+                    assertTrue("Separated fixtures must retain a positive certificate",actual>5.0)
+                }
             }
     }
 }

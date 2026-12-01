@@ -21,7 +21,14 @@ class CertifiedCartesianAxisTest {
             low=partial.minimum;high=partial.maximum;publications++
         }
         assertTrue(publications>1)
-        assertEquals(full.minimum,result.minimum,0.05);assertEquals(full.maximum,result.maximum,0.05)
+        // A preview stops at the last certified node instead of refining contact.
+        val largestSegment=range.coordinates.zipWithNext().maxOf {(a,b)->b-a}
+        assertTrue(result.minimum-full.minimum in -0.05..largestSegment+0.05)
+        assertTrue(full.maximum-result.maximum in -0.05..largestSegment+0.05)
+        for(endpoint in listOf(result.minimum,result.maximum)) {
+            val checked=r.prepareCartesianMotion(baseline,range.pathBetween(result.origin,endpoint))
+            assertNull("Preview endpoint must remain collision-free",checked.collision)
+        }
         assertEquals(baseline,r.state)
     }
 

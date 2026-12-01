@@ -206,7 +206,9 @@ fun CartesianJogPanel(runtime: SharedRuntime,state: SharedRuntimeState,
                                     else->Vector3(0.0,0.0,sign*.1)
                                 }
                                 val path=CartesianJogPath.plan(baseline.jointState,toolPose,delta,true,fixedJ6Degrees=baseline.jointState[5])
-                                runtime.prepareCartesianMotion(baseline,path) {context.ensureActive()}
+                                // A blocked fine step is rejected below; refining its contact point
+                                // would keep all jog buttons waiting for a result we never apply.
+                                runtime.prepareCartesianSafePrefix(baseline,path) {context.ensureActive()}
                             }
                             ensureActive()
                             require(runtime.cartesianMotionEndState(plan).collisionStop==null) {"Ese paso toca un obstáculo. Prueba la dirección contraria."}

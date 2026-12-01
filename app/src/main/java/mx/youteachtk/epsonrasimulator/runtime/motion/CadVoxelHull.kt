@@ -152,6 +152,10 @@ internal class CadVoxelHull(
                 gap=max(gap,abs(dx*a[0]+dy*a[1]+dz*a[2])-radii[i]-ex*abs(a[0])-ey*abs(a[1])-ez*abs(a[2]))
             }
             if(gap>=best) return
+            // This node encloses every occupied descendant. Its separating gap
+            // is already a conservative clearance certificate when far away.
+            // Match the dual-hull query: retain exact traversal near contact.
+            if(gap>5.0) { best=gap;return }
             if(tree[index].toInt()==1) { best=gap;return }
             val halfWidth=width/2
             var child=index+1

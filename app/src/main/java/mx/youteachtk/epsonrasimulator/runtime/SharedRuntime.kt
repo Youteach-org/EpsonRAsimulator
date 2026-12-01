@@ -548,6 +548,16 @@ class SharedRuntime(
     }
 
     fun prepareCartesianMotion(baseline: SharedRuntimeState, targets: List<JointState>, checkCancelled: () -> Unit = {}): PreparedCartesianMotion {
+        return prepareCartesianPath(baseline,targets,true,checkCancelled)
+    }
+
+    /** Keep the last safe node when the caller does not need the exact contact point. */
+    internal fun prepareCartesianSafePrefix(baseline: SharedRuntimeState, targets: List<JointState>, checkCancelled: () -> Unit = {}): PreparedCartesianMotion {
+        return prepareCartesianPath(baseline,targets,false,checkCancelled)
+    }
+
+    private fun prepareCartesianPath(baseline: SharedRuntimeState, targets: List<JointState>, refineContact: Boolean,
+                                     checkCancelled: () -> Unit): PreparedCartesianMotion {
         require(baseline.motionOwner==null && baseline.collisionStop==null)
         require(baseline.activeRobotId==EpsonRobotCatalog.C4_A601S.id)
         require(baseline.taskState.tasks.values.none {it.status in setOf(TaskStatus.RUNNING,TaskStatus.WAITING,TaskStatus.PAUSED,TaskStatus.HALTED)})
@@ -562,7 +572,9 @@ class SharedRuntime(
             var next=cartesianPose(prior,valid)
             val collision=mx.youteachtk.epsonrasimulator.runtime.motion.TrainingCollisionGuard.check(prior.simulationDomain(),next.simulationDomain())
             if(collision!=null) {
-                next=prior.withSimulation(SimulationCoordinator.collisionStoppedAfterManualApproach(prior.simulationDomain(),next.simulationDomain(),collision))
+                next=prior.withSimulation(if(refineContact)
+                    SimulationCoordinator.collisionStoppedAfterManualApproach(prior.simulationDomain(),next.simulationDomain(),collision)
+                    else SimulationCoordinator.collisionStopped(prior.simulationDomain(),collision))
                 stopped=next.collisionStop
             }
             val seconds=valid.values.indices.maxOf {j ->
