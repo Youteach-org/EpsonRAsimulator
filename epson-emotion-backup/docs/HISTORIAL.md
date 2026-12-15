@@ -41,3 +41,6 @@ El usuario confirmó espesor aproximado 3 mm, esponja de 50 mm ajustable y ausen
 
 ## Borrador vertical implementado
 Se guardó rcplus/vertical/Main.prg (39 funciones) separado del Main.prg horizontal. Incluye geometría nominal, seis figuras, preflight de destinos, giro en plano con holgura calculada, giro de presentación, retorno vertical y verificación de pose antes de liberar. Sin compilación ni prueba RC+ todavía. Ver PIZARRON_VERTICAL.md.
+
+## Incidencia de compilación del borrador vertical (15 de diciembre)
+RC+ mostró únicamente «Compilación anulada debido a errores» sin línea ni código visible en la captura. Se revisó el fuente y se eliminaron coincidencias de nombres globales con argumentos de DibujarOvalo (centroX/centroY), se renombraron las variables de rotación, se separaron comprobaciones TargetOK y se simplificó la asignación de Z. Commit f9006cdcae2e94c26f366a31625c2a4567700f34. Se conservan 39 funciones, figuras y trayectoria nominal. Revisión estática: todas las funciones llamadas existen, sin coincidencias global/argumento. Causa concreta no confirmada y compilación pendiente en RC+. No presentar como solución probada.
