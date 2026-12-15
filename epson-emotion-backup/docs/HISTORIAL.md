@@ -38,3 +38,6 @@ Usuario confirmó medidas reales 39.7 × 29.5 cm y decidió colocarlo vertical m
 
 ## Corrección de orientación y medidas (15 de diciembre)
 El usuario confirmó espesor aproximado 3 mm, esponja de 50 mm ajustable y ausencia de soporte vertical adicional. Tablero en retrato, borde largo con gancho a la derecha visto desde robot, parte inferior del dibujo hacia izquierda. Gancho soporta carga según usuario; no modelarlo. Nueva geometría y transformación en PIZARRON_VERTICAL.md. Sustituye propuesta de gancho superior durante dibujo.
+
+## Borrador vertical implementado
+Se guardó rcplus/vertical/Main.prg (39 funciones) separado del Main.prg horizontal. Incluye geometría nominal, seis figuras, preflight de destinos, giro en plano con holgura calculada, giro de presentación, retorno vertical y verificación de pose antes de liberar. Sin compilación ni prueba RC+ todavía. Ver PIZARRON_VERTICAL.md.
