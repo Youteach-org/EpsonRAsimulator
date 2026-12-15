@@ -35,3 +35,6 @@ Primero validar manipulación y dirección de presentación/dibujo en RC+, sin d
 
 ## 15 de diciembre: cambio vigente a tablero vertical
 Usuario confirmó medidas reales 39.7 × 29.5 cm y decidió colocarlo vertical mirando al robot, sujetándolo por el gancho de colgar ubicado en el centro del borde ancho superior. Se sustituye el ciclo de inclinación y depósito horizontal sobre vasos por dibujo y manipulación verticales. Consultar [PIZARRON_VERTICAL.md](PIZARRON_VERTICAL.md). Código anterior preservado, adaptación no validada ni implementada todavía.
+
+## Corrección de orientación y medidas (15 de diciembre)
+El usuario confirmó espesor aproximado 3 mm, esponja de 50 mm ajustable y ausencia de soporte vertical adicional. Tablero en retrato, borde largo con gancho a la derecha visto desde robot, parte inferior del dibujo hacia izquierda. Gancho soporta carga según usuario; no modelarlo. Nueva geometría y transformación en PIZARRON_VERTICAL.md. Sustituye propuesta de gancho superior durante dibujo.
