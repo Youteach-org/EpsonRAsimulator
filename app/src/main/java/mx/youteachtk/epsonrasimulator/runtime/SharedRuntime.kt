@@ -58,6 +58,10 @@ class SharedRuntime(
                 command != RuntimeCommand.ResetClock) { "A training task owns robot motion" }
         }
         var next = when (command) {
+            RuntimeCommand.AcknowledgeManualCollision -> {
+                require(current.motionOwner==null) { "Detén el programa antes de corregir el choque" }
+                current.copy(collisionStop=null)
+            }
             is RuntimeCommand.StartCartesianJog, RuntimeCommand.GoHome -> {
                 require(current.motionOwner == null && current.collisionStop == null) { "Detén el movimiento activo primero" }
                 require(current.activeRobotId == EpsonRobotCatalog.C4_A601S.id)

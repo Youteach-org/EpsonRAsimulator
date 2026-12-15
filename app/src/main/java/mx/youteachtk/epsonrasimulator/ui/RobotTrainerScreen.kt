@@ -89,7 +89,12 @@ fun RobotTrainerScreen(
     val runtimeState = rememberRuntimeState(runtime)
     val carryingPart=runtimeState.workcellState.attachments.values.any {it.toolId==runtimeState.toolState.activeToolId}
     LaunchedEffect(runtimeState.collisionStop) {
-        runtimeState.collisionStop?.let {collisionFlash=it}
+        runtimeState.collisionStop?.let {
+            collisionFlash=it
+            if(runtimeState.motionOwner==null) {
+                runtime.dispatch(RuntimeCommand.AcknowledgeManualCollision)
+            }
+        }
         if(runtimeState.collisionStop==null) {kotlinx.coroutines.delay(1000);collisionFlash=null}
     }
     val robot = runtime.activeRobot()
@@ -205,6 +210,10 @@ fun RobotTrainerScreen(
                     }
                 }
             if (controlPage != "demo") mx.youteachtk.epsonrasimulator.ui.visual.training.SequenceTransport(runtimeState, userSequenceController)
+            if(collisionFlash!=null && runtimeState.motionOwner==null) Text(
+                "Movimiento rechazado por choque. Prueba otra dirección.",
+                color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall,
+                modifier=Modifier.padding(horizontal=10.dp).testTag("manual-collision-notice"))
             key(controlPage) {
             Column(
                 modifier = Modifier

@@ -5,6 +5,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ManualCollisionAcknowledgementTest {
+    @Test fun rejectedManualMoveCanReverseWithoutChangingProgramOrSafePose() {
+        val runtime=AppRuntimeFactory.createDefault(mountSchoolGripper=true).runtime
+        val safe=runtime.state.jointState
+        runtime.dispatch(RuntimeCommand.SetJointState(listOf(0.0,-160.0,-50.0,0.0,0.0,0.0)))
+        assertNotNull(runtime.state.collisionStop)
+        val tasks=runtime.state.taskState
+        runtime.dispatch(RuntimeCommand.AcknowledgeManualCollision)
+        assertNull(runtime.state.collisionStop)
+        assertEquals(safe,runtime.state.jointState)
+        assertEquals(tasks,runtime.state.taskState)
+        runtime.dispatch(RuntimeCommand.SetJointValue(0,1.0))
+        assertNull(runtime.state.collisionStop)
+        assertEquals(1.0,runtime.state.jointState[0],1e-8)
+    }
+    @Test fun manualAcknowledgementCannotClearAnOwnedProgramStop() {
+        val runtime=AppRuntimeFactory.createDefault(mountSchoolGripper=true).runtime
+        val controller=mx.youteachtk.epsonrasimulator.ui.visual.training.TrainingCellController(runtime)
+        assertTrue(controller.setup());assertTrue(controller.start())
+        val before=runtime.state
+        assertThrows(IllegalArgumentException::class.java) {runtime.dispatch(RuntimeCommand.AcknowledgeManualCollision)}
+        assertEquals(before,runtime.state)
+    }
     @Test fun removingDemoRemovesObjectsAndTaskButKeepsRobotAndGripper() {
         val runtime=AppRuntimeFactory.createDefault(mountSchoolGripper=true).runtime
         val controller=mx.youteachtk.epsonrasimulator.ui.visual.training.TrainingCellController(runtime)

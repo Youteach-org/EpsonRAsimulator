@@ -128,8 +128,8 @@ fun C4RobotScene(
     val selectedStickers=(1..6).map {rememberModelInstance(modelLoader,"$MODEL_ROOT/J${it}_sticker_active.glb")}
     val otherStickers=(1..6).map {rememberModelInstance(modelLoader,"$MODEL_ROOT/J${it}_sticker_other.glb")}
     val otherSelectedStickers=(1..6).map {rememberModelInstance(modelLoader,"$MODEL_ROOT/J${it}_sticker_other_active.glb")}
-    val loaded = listOf(base, j1, j2, j3, j4, j5, j6).all { it != null }
-    var presentedFrames by remember(loaded, jointValues, previewJoints, targetCadMm) { mutableIntStateOf(0) }
+    val loaded = (listOf(base, j1, j2, j3, j4, j5, j6)+stickers+selectedStickers+otherStickers+otherSelectedStickers).all { it != null }
+    var presentedFrames by remember(loaded, jointValues, previewJoints, targetCadMm,showJointLabels,activeJoint) { mutableIntStateOf(0) }
     val ghostPoints = remember(previewJoints, toolTcp) {
         previewJoints?.let { q ->
             val fk = C4Kinematics.forward(q.values)
@@ -188,11 +188,17 @@ fun C4RobotScene(
                         modelInstance = instance,
                         autoAnimate = false
                     )
-                    if(showJointLabels) (if(activeJoint==0) selectedStickers[0] else stickers[0])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    stickers[0]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=0)
                     }
-                    if(showJointLabels) (if(activeJoint==0) otherSelectedStickers[0] else otherStickers[0])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    selectedStickers[0]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==0)
+                    }
+                    otherStickers[0]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=0)
+                    }
+                    otherSelectedStickers[0]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==0)
                     }
                 }
 
@@ -209,11 +215,17 @@ fun C4RobotScene(
                             modelInstance = instance,
                             autoAnimate = false
                         )
-                    if(showJointLabels) (if(activeJoint==1) selectedStickers[1] else stickers[1])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    stickers[1]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=1)
                     }
-                    if(showJointLabels) (if(activeJoint==1) otherSelectedStickers[1] else otherStickers[1])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    selectedStickers[1]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==1)
+                    }
+                    otherStickers[1]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=1)
+                    }
+                    otherSelectedStickers[1]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==1)
                     }
                     }
 
@@ -230,11 +242,17 @@ fun C4RobotScene(
                                 modelInstance = instance,
                                 autoAnimate = false
                             )
-                    if(showJointLabels) (if(activeJoint==2) selectedStickers[2] else stickers[2])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    stickers[2]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=2)
                     }
-                    if(showJointLabels) (if(activeJoint==2) otherSelectedStickers[2] else otherStickers[2])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    selectedStickers[2]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==2)
+                    }
+                    otherStickers[2]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=2)
+                    }
+                    otherSelectedStickers[2]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==2)
                     }
                         }
 
@@ -246,11 +264,17 @@ fun C4RobotScene(
                                     modelInstance = instance,
                                     autoAnimate = false
                                 )
-                    if(showJointLabels) (if(activeJoint==3) selectedStickers[3] else stickers[3])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    stickers[3]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=3)
                     }
-                    if(showJointLabels) (if(activeJoint==3) otherSelectedStickers[3] else otherStickers[3])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    selectedStickers[3]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==3)
+                    }
+                    otherStickers[3]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=3)
+                    }
+                    otherSelectedStickers[3]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==3)
                     }
                             }
 
@@ -267,11 +291,17 @@ fun C4RobotScene(
                                         modelInstance = instance,
                                         autoAnimate = false
                                     )
-                    if(showJointLabels) (if(activeJoint==4) selectedStickers[4] else stickers[4])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    stickers[4]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=4)
                     }
-                    if(showJointLabels) (if(activeJoint==4) otherSelectedStickers[4] else otherStickers[4])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    selectedStickers[4]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==4)
+                    }
+                    otherStickers[4]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=4)
+                    }
+                    otherSelectedStickers[4]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==4)
                     }
                                 }
 
@@ -283,11 +313,17 @@ fun C4RobotScene(
                                             modelInstance = instance,
                                             autoAnimate = false
                                         )
-                    if(showJointLabels) (if(activeJoint==5) selectedStickers[5] else stickers[5])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    stickers[5]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=5)
                     }
-                    if(showJointLabels) (if(activeJoint==5) otherSelectedStickers[5] else otherStickers[5])?.let {sticker->
-                        ModelNode(modelInstance=sticker,autoAnimate=false)
+                    selectedStickers[5]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==5)
+                    }
+                    otherStickers[5]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint!=5)
+                    }
+                    otherSelectedStickers[5]?.let {sticker->
+                        ModelNode(modelInstance=sticker,autoAnimate=false,isVisible=showJointLabels && activeJoint==5)
                     }
                                     }
                                 }

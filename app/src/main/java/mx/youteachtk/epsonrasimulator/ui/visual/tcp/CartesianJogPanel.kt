@@ -38,12 +38,8 @@ fun CartesianJogPanel(runtime: SharedRuntime,state: SharedRuntimeState,
     var axis by remember {mutableIntStateOf(0)}
     var showGuide by remember {mutableStateOf(false)}
     var requested by remember {mutableStateOf<Double?>(null)}
-    val carryingPart=state.workcellState.attachments.values.any {it.toolId==state.toolState.activeToolId}
     val keepOrientation=true
-    var aligning by remember {mutableStateOf(false)}
-    var alignmentError by remember {mutableStateOf<String?>(null)}
     val toolPose=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
-    val downward=DownwardToolOrientation.isDown(C4Kinematics.forward(state.jointState.values).baseToTcp*SimulationPoseTransforms.fromPose(toolPose))
     var showAllAxes by rememberSaveable {mutableStateOf(false)}
     var follow by rememberSaveable {mutableStateOf(followWhileDragging)}
     var drag by remember {mutableStateOf<CertifiedCartesianAxis.Drag?>(null)}
@@ -57,7 +53,7 @@ fun CartesianJogPanel(runtime: SharedRuntime,state: SharedRuntimeState,
     val actual=position(state)
     val components=listOf(actual.x,actual.y,actual.z)
     val wantsPreview=previewEnabled ?: showAllAxes
-    val available=state.motionOwner==null && state.collisionStop==null && downward && !aligning
+    val available=state.motionOwner==null && state.collisionStop==null
     val baselineMatches=if(held && (follow || stepping)) drag?.matches(state)==true else rangeBaseline?.copy(clockState=state.clockState)==state
 
     LaunchedEffect(stepping,stepGeneration) {
@@ -67,28 +63,8 @@ fun CartesianJogPanel(runtime: SharedRuntime,state: SharedRuntimeState,
         }
     }
 
-    LaunchedEffect(showControls,state.jointState,toolPose,state.workcellState,state.motionOwner,state.collisionStop) {
-        alignmentError=null
-        if(!showControls || downward || state.motionOwner!=null || state.collisionStop!=null) return@LaunchedEffect
-        if(carryingPart) {alignmentError="La pieza está inclinada: suéltala antes de orientar la pinza hacia abajo.";return@LaunchedEffect}
-        val baseline=runtime.state
-        aligning=true
-        try {
-            val plan=withContext(Dispatchers.Default) {
-                val context=currentCoroutineContext()
-                val path=DownwardToolOrientation.align(baseline.jointState,toolPose) {context.ensureActive()}
-                runtime.prepareCartesianMotion(baseline,path) {context.ensureActive()}
-            }
-            ensureActive()
-            require(runtime.cartesianMotionEndState(plan).collisionStop==null) {"No hay espacio para orientar la pinza hacia abajo. Cambia la postura con J."}
-            if(runtime.state==baseline.copy(clockState=runtime.state.clockState)) runtime.applyCartesianFrame(plan,plan.durationSeconds)
-        } catch(cancelled: CancellationException) {throw cancelled}
-        catch(failure: IllegalArgumentException) {alignmentError=failure.message}
-        finally {aligning=false}
-    }
-
     LaunchedEffect(state.jointState,state.toolState,state.workcellState,state.ioState,state.taskState,
-        state.activeRobotId,state.collisionStop,state.teachPoints,state.userSequence,keepOrientation,moving,held,showControls,wantsPreview,aligning,downward) {
+        state.activeRobotId,state.collisionStop,state.teachPoints,state.userSequence,keepOrientation,moving,held,showControls,wantsPreview) {
         if(moving || held) return@LaunchedEffect
         certificates=listOf(null,null,null);geometricRanges=listOf(null,null,null);checking=listOf(false,false,false);rangeBaseline=null
         if(!available || (!showControls && !wantsPreview)) return@LaunchedEffect
@@ -173,9 +149,8 @@ fun CartesianJogPanel(runtime: SharedRuntime,state: SharedRuntimeState,
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
             TextButton(onClick={follow=!follow},enabled=!held && !moving,modifier=Modifier.testTag("xyz-follow-mode")) {Text(if(follow) "Seguir bolita" else "Al soltar")}
-            Text(if(aligning) "Orientando pinza…" else "Pinza ↓ · J6 fijo",style=MaterialTheme.typography.bodySmall)
+            Text("Orientación actual · J6 fijo",style=MaterialTheme.typography.bodySmall)
         }
-        alignmentError?.let {Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)}
         if(previewEnabled==null) Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
             Checkbox(checked=showAllAxes,onCheckedChange={showAllAxes=it},modifier=Modifier.testTag("xyz-preview-all"))
             Text("Ver límites X · Y · Z",style=MaterialTheme.typography.bodySmall)

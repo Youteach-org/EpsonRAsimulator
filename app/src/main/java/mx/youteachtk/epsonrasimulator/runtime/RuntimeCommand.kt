@@ -18,6 +18,8 @@ sealed interface RuntimeCommand {
     data class SetJointValue(val index: Int, val value: Double) : RuntimeCommand
     data class SetJointState(val values: List<Double>) : RuntimeCommand
     data object ResetJoints : RuntimeCommand
+    /** Clear only the manual rejection notice; never resume a program or move geometry. */
+    data object AcknowledgeManualCollision : RuntimeCommand
     data class SaveTeachPoint(val point: TeachPoint) : RuntimeCommand
     data class RemoveTeachPoint(val name: String) : RuntimeCommand
     data class SetConnectionMode(val mode: ConnectionMode) : RuntimeCommand
