@@ -2,7 +2,7 @@
 
 Android-first educational simulator for learning Epson industrial robot motion, teaching points, end effectors and programming through an intuitive 3D interface.
 
-> Project status: Phase 0 — foundation and architecture.
+> Project status: local Android training simulator. Direct connection from Epson RC+ to Android as an Epson controller is the required integration target and is **not implemented**. See [current compatibility findings](docs/superpowers/reports/2026-12-15-direct-controller.md).
 
 ## Vision
 
@@ -18,7 +18,7 @@ Core ideas:
 - programmable simulated sequences;
 - modular real-world tools and end effectors;
 - learning exercises;
-- later, optional connection to Epson RC+ through a separate desktop bridge.
+- required integration target: RC+ detects and controls Android directly as a robot controller, without changing the user's program. The discarded read-only desktop bridge experiment does not meet this target.
 
 ## Planned tool modules
 
