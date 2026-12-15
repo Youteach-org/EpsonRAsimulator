@@ -1,5 +1,7 @@
 # Calibración y pruebas
 
+**Histórico del diseño horizontal sobre vasos.** La configuración nueva de 397 × 295 mm vertical y agarre por gancho está en [PIZARRON_VERTICAL.md](PIZARRON_VERTICAL.md). No aplicar estos puntos nominales al nuevo montaje.
+
 ## Parámetros nominales del borrador
 - Pizarrón: centro X=0, Y=400, Z=100 mm, rotaciones X/Y/Z=0; tamaño de ejemplo 200×150×10 mm (semidimensiones 100/75/5). Dimensiones reales aún pendientes.
 - El tablero descansará sobre vasos, con superficie inferior nominal Z=95 mm. Debe haber acceso a la mordaza inferior por el borde sobresaliente. Se necesitan soportes estables y margen suficiente.
