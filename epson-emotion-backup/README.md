@@ -2,7 +2,7 @@
 **Estado al 15 de diciembre de 2026: desarrollo en simulador; presentación y calibración física pendientes.** Este directorio pertenece exclusivamente a la rama `backup/epson-emotion-rcplus-final`. El desarrollo Epson RA se mantiene en sus ramas originales. No fusionar este respaldo con main ni con las ramas de Epson RA.
 
 ## Configuración vigente (decisión del 15 de diciembre)
-Pizarrón real de 397 × 295 × aproximadamente 3 mm, vertical en retrato (X=295, Y=3, Z=397), cara hacia el robot, base de esponja de 50 mm ajustable, gancho central del borde largo derecho. Dibujar con parte superior a la derecha e inferior a la izquierda; girar para presentar. No modelar el gancho ni añadir soporte vertical. Véase [nuevo diseño vertical](docs/PIZARRON_VERTICAL.md). El código RC+ respaldado corresponde al diseño anterior horizontal sobre vasos y NO debe ejecutarse con el tablero vertical. La adaptación queda pendiente de calibración y validación.
+Pizarrón real de 397 × 295 × aproximadamente 3 mm, vertical en retrato (X=295, Y=3, Z=397), cara hacia el robot, base de esponja de 50 mm ajustable, gancho central del borde largo derecho. Dibujar con parte superior a la derecha e inferior a la izquierda; girar para presentar. No modelar el gancho ni añadir soporte vertical. Véase [nuevo diseño vertical](docs/PIZARRON_VERTICAL.md). El código RC+ respaldado corresponde al diseño anterior horizontal sobre vasos y NO debe ejecutarse con el tablero vertical. El nuevo [Main.prg vertical](rcplus/vertical/Main.prg) está disponible como borrador autónomo, pendiente de compilación, calibración y validación.
 
 ## Índice
 - [Nuevo diseño: pizarrón vertical](docs/PIZARRON_VERTICAL.md)
@@ -12,7 +12,8 @@ Pizarrón real de 397 × 295 × aproximadamente 3 mm, vertical en retrato (X=295
 - [Acta de entrega y puntos finales](docs/ENTREGA_FINAL.md)
 - [Registro de CAD y visualización de trazos](docs/CAD_Y_VISUALIZACION.md)
 - [Plantilla de puntos finales](final/puntos_finales.csv)
-- [Borrador completo RC+ actual](rcplus/Main.prg)
+- [Borrador completo RC+ vertical vigente](rcplus/vertical/Main.prg)
+- [Borrador RC+ horizontal histórico](rcplus/Main.prg)
 - [Código original RC+ recuperado](archive/Main-original-2026-12-14.prg)
 - [Aplicación Python histórica](archive/vision_control.py)
 - [Firmware ESP32 histórico](archive/ESP32_Emotion.ino)
