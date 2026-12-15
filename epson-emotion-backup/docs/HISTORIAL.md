@@ -1,0 +1,34 @@
+# Bitácora del proyecto Epson Emotion
+Fecha de corte: 2026-12-15. Las fechas son de conversación o aproximadas; los resultados se distinguen de las propuestas.
+
+## Noviembre: antecedente de círculos
+- Flujo inicial DroidCam/cámara → Python/OpenCV (HoughCircles) → ESP32 → Epson RC+. Se probaron selección de figuras, casos 1–6 y recepción serial.
+- Variante histórica: Bluetooth ESP32_Circulos, comando DIBUJAR:n, UART2 GPIO16 RX y GPIO17 TX, 9600 8N1. Se mencionó error COM -3 y diferencia entre puerto físico 1 y puerto lógico Windows 1001. No confundir con el protocolo final.
+- Se prepararon imágenes de contorno de 64×64 para dibujar. El enfoque posterior usa coordenadas de trazos en mm, no obliga a usar mapa de píxeles.
+- El objetivo del proyecto evolucionó de círculos a interacción por gestos y presentación del pizarrón. Requisito: utilizar robot de 6 GDL, sin líquidos y sin construcción compleja.
+
+## 8–14 de diciembre: aplicación y electrónica
+- Selección por cámara: pulgar arriba, pulgar abajo, señal de paz, dedo medio; originalmente la cuarta figura contenía texto, posteriormente se reemplazó por carita enojada.
+- Se añadieron dos figuras: corazón con destellos y rayo. La asignación final de gestos 5 y 6 aún debe comprobarse con la aplicación real.
+- Se planteó mantener un gesto estable 5 s; después se propuso 2 s para la versión Android. No confundir parámetros propuestos con lo que ejecuta cada archivo: el Python archivado usa 5 s.
+- Python 3.12, MediaPipe 0.10.21, OpenCV, Tkinter, PySerial, Pillow; conflictos de dependencias NumPy/MediaPipe/OpenCV. Interfaz con cámara, COM Bluetooth y vista previa.
+- ESP32 con Bluetooth clásico ESP32_Emotion, TFT ST7789 y OLED IdeaSpark; salida UART2 a 9600. ACK Bluetooth confirma recepción ESP32, no movimiento robot. El diagnóstico USB dice BT RX: n | UART TX: n.
+- Se trabajó en una aplicación Android; el generador PowerShell recuperado queda archivado. Variantes descritas en conversaciones: Epson_Emotion_Continuo.ps1 y Epson_Emotion_Tablet.ps1, no recuperadas como archivos exactos. APK final no verificada.
+- El programa inicial recuperado del 14 dic estaba limitado a selección y dibujo, modo=0 sin movimiento y modo=1 para simular con P0/P1. Es un antecedente, no la versión de manipulación.
+
+## 14–15 de diciembre: simulación RC+
+1. Se incorporó el enclosure real a la simulación: GLB → VRML 2.0 (WRL), reducción de polígonos, milímetros, Z arriba y origen preservado. Se corrigió el desplazamiento inicial dejando traslación y rotación a cero; se reportó importación correcta. Ver CAD_Y_VISUALIZACION.
+2. Colisiones habilitadas. Error 2997 durante Move P5, articulación 6; marcador rojo visible en esquina de pizarrón. No se determinó inequívocamente el par de objetos en contacto. Se propuso transparencia del enclosure y prueba temporal de colisión por objeto; no dejar protecciones deshabilitadas.
+3. Se exigió main1 para restaurar Pizarron, liberar agarre, poner posición (0,400,100) y rotación cero, reiniciar indicador de colisiones y llevar a HOME. HOME debe tener pinza hacia abajo; no horizontal al frente.
+4. Se intentó automatizar puntos a partir de dimensiones del objeto y TCP del plumón/centro de pinza. Se corrigieron problemas de compilación, incluyendo tipos Double de SimGet, nombres/funciones de círculo y uso de coordenadas precalculadas.
+5. Se detectó error 4035 al intentar cambiar únicamente orientación con Move. Se propuso Move ... ROT y parámetros SpeedR/AccelR para rotación. Usuario completó una simulación pero reportó que el pizarrón terminaba boca abajo: la pose de regreso no restauraba orientación.
+6. Se consideró sujetar por centro del borde que quedará arriba al presentar, para que centro de masa quede debajo del agarre. El pizarrón real es resbaladizo. Se propuso goma antideslizante o pestaña mecánica, no instalado ni probado.
+7. Se ensayó borde -Y con aproximación horizontal. Error 4066 en Go P2 (restricción articular). Búsqueda de hasta 144 combinaciones con TargetOK no encontró ninguna para esa versión (captura de consola). Se volvió al borde +X; el usuario aclaró que la pinza solo tiene dos dedos. El eje de cierre exacto y geometría de mordazas quedan por verificar.
+8. Se decidió levantar girando desde el borde +X en lugar de levantar horizontal y girar después. P30–P36: levantamiento progresivo de 0 a 90 grados; P37–P39: giro al público.
+9. Usuario aclaró que el tablero va sobre vasos, por lo que no debe regresar por la trayectoria de levantamiento. P40–P45: horizontalización en el aire a altura de presentación, P46/P47/P4: bajada vertical, liberación después de comprobar posición/orientación. Este es el diseño actual.
+10. La dirección del dibujo se ajustó con la transformación +X(dy*escala) -Y(dx*escala); se pretendió que el borde +X sea arriba al presentar. La orientación física final, signo de giro y efecto espejo aún necesitan prueba.
+11. Se reiteró que no se usa texto: figura 4 es carita enojada. Se sustituyó Mensaje por Enojada en el borrador actual.
+12. Se creó rama backup/epson-emotion-rcplus-final desde main, sin modificar main, para separar el respaldo del desarrollo RA. Se recuperaron Main.prg original, Python, ESP32 y generador Android, y se reconstruyó el Main.prg actual de la conversación.
+
+## Punto de continuación
+Primero validar manipulación y dirección de presentación/dibujo en RC+, sin desactivar colisiones. Después calibrar y presentar con el robot real bajo supervisión del laboratorio. Cuando la presentación esté correcta, incorporar los puntos, TCP, archivo RC+ y versiones finales de app/firmware que el usuario entregue. No tratar las coordenadas nominales actuales como mediciones finales.
