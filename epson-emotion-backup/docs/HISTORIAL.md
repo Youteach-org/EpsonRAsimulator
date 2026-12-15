@@ -32,3 +32,6 @@ Fecha de corte: 2026-12-15. Las fechas son de conversación o aproximadas; los r
 
 ## Punto de continuación
 Primero validar manipulación y dirección de presentación/dibujo en RC+, sin desactivar colisiones. Después calibrar y presentar con el robot real bajo supervisión del laboratorio. Cuando la presentación esté correcta, incorporar los puntos, TCP, archivo RC+ y versiones finales de app/firmware que el usuario entregue. No tratar las coordenadas nominales actuales como mediciones finales.
+
+## 15 de diciembre: cambio vigente a tablero vertical
+Usuario confirmó medidas reales 39.7 × 29.5 cm y decidió colocarlo vertical mirando al robot, sujetándolo por el gancho de colgar ubicado en el centro del borde ancho superior. Se sustituye el ciclo de inclinación y depósito horizontal sobre vasos por dibujo y manipulación verticales. Consultar [PIZARRON_VERTICAL.md](PIZARRON_VERTICAL.md). Código anterior preservado, adaptación no validada ni implementada todavía.
