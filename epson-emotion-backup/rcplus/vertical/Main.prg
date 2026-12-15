@@ -1,9 +1,9 @@
 ' EPSON EMOTION - C4 - PIZARRON VERTICAL
-' SOLO SIMULADOR RC+ - BORRADOR 2026-12-15
+' SOLO SIMULADOR RC+ - REVISION DE SINTAXIS 2026-12-15
 ' Caja X=295, Y=3, Z=397 mm; rotacion inicial 0,0,0
 Global Double bx, by, bz, hx, hy, hz
-Global Double rx, ry, rz
-Global Real centroX, centroY, suelo, esponja
+Global Double gRotX, gRotY, gRotZ
+Global Real gCentroX, gCentroY, suelo, esponja
 Global Real altura, escala, escalaMax, margen
 Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
@@ -97,8 +97,8 @@ Fend
 
 Function Parametros
     piValor = 3.14159265
-    centroX = 0
-    centroY = 400
+    gCentroX = 0
+    gCentroY = 400
     suelo = 0
     esponja = 50
     altura = 15
@@ -190,8 +190,8 @@ Function ReiniciarSimulacion
     String objeto$
     Double xReset, yReset, zReset
     objeto$ = "Pizarron"
-    xReset = centroX
-    yReset = centroY
+    xReset = gCentroX
+    yReset = gCentroY
     zReset = suelo + esponja + 198.5
     Call LiberarPizarron
     SimSet objeto$.PositionX, xReset
@@ -216,15 +216,15 @@ Function LeerPizarron
     SimGet objeto$.HalfSizeX, hx
     SimGet objeto$.HalfSizeY, hy
     SimGet objeto$.HalfSizeZ, hz
-    SimGet objeto$.RotationX, rx
-    SimGet objeto$.RotationY, ry
-    SimGet objeto$.RotationZ, rz
+    SimGet objeto$.RotationX, gRotX
+    SimGet objeto$.RotationY, gRotY
+    SimGet objeto$.RotationZ, gRotZ
     If Abs(hx - 147.5) > 1 Or Abs(hy - 1.5) > 0.5 Or Abs(hz - 198.5) > 1 Then
         Print "CONFIGURAR PIZARRON X=295 Y=3 Z=397"
         Print "SEMIDIMENSIONES: ", hx, hy, hz
         Quit All
     EndIf
-    If Abs(rx) > 0.1 Or Abs(ry) > 0.1 Or Abs(rz) > 0.1 Then
+    If Abs(gRotX) > 0.1 Or Abs(gRotY) > 0.1 Or Abs(gRotZ) > 0.1 Then
         Print "PIZARRON DEBE TENER ROTACIONES CERO"
         Quit All
     EndIf
@@ -277,7 +277,11 @@ Function BuscarDibujo
             P1 = P80
             P20 = P1 -Y(altura + 40)
             dibujoValido = 1
-            If TargetOK(P20) = False Or TargetOK(P1 -Y(altura)) = False Then
+            P22 = P1 -Y(altura)
+            If Not TargetOK(P20) Then
+                dibujoValido = 0
+            EndIf
+            If Not TargetOK(P22) Then
                 dibujoValido = 0
             EndIf
             For figura = 1 To 6
@@ -318,8 +322,7 @@ Function CalcularAgarre
         grados = (indice - 30) * 15
         radianes = grados * piValor / 180
         zSegura = bz - hz + margen + largo * Sin(radianes) + hz * Cos(radianes)
-        P(indice) = P30 +X(radio * (Cos(radianes) - 1))
-        CZ(P(indice)) = zSegura
+        P(indice) = P30 +X(radio * (Cos(radianes) - 1)) +Z(zSegura - CZ(P30))
         If variante = 1 Then
             CU(P(indice)) = 180
             CV(P(indice)) = -90 + grados
@@ -348,13 +351,13 @@ Function VerificarAgarre
     agarreValido = 0
     For indice = 2 To 5
         puntoError = indice
-        If TargetOK(P(indice)) = False Then
+        If Not TargetOK(P(indice)) Then
             Exit Function
         EndIf
     Next indice
     For indice = 30 To 42
         puntoError = indice
-        If TargetOK(P(indice)) = False Then
+        If Not TargetOK(P(indice)) Then
             Exit Function
         EndIf
     Next indice
@@ -453,7 +456,7 @@ Function ComprobarRetorno
         Print "ERROR DE POSICION. NO LIBERAR"
         Quit All
     EndIf
-    If Cos((rxFinal - rx) * piValor / 180) < 0.9998 Or Cos((ryFinal - ry) * piValor / 180) < 0.9998 Or Cos((rzFinal - rz) * piValor / 180) < 0.9998 Then
+    If Cos((rxFinal - gRotX) * piValor / 180) < 0.9998 Or Cos((ryFinal - gRotY) * piValor / 180) < 0.9998 Or Cos((rzFinal - gRotZ) * piValor / 180) < 0.9998 Then
         Print "ERROR DE ORIENTACION. NO LIBERAR"
         Quit All
     EndIf
@@ -536,7 +539,11 @@ Fend
 Function InicioTrazo(dx As Real, dy As Real)
     P21 = P1 +X(dy * escala) -Z(dx * escala)
     If soloPrueba = 1 Then
-        If TargetOK(P21 -Y(altura)) = False Or TargetOK(P21) = False Then
+        P22 = P21 -Y(altura)
+        If Not TargetOK(P22) Then
+            dibujoValido = 0
+        EndIf
+        If Not TargetOK(P21) Then
             dibujoValido = 0
         EndIf
         Exit Function
@@ -548,7 +555,7 @@ Fend
 Function Trazo(dx As Real, dy As Real)
     P21 = P1 +X(dy * escala) -Z(dx * escala)
     If soloPrueba = 1 Then
-        If TargetOK(P21) = False Then
+        If Not TargetOK(P21) Then
             dibujoValido = 0
         EndIf
         Exit Function
@@ -558,7 +565,8 @@ Fend
 
 Function FinTrazo
     If soloPrueba = 1 Then
-        If TargetOK(P21 -Y(altura)) = False Then
+        P22 = P21 -Y(altura)
+        If Not TargetOK(P22) Then
             dibujoValido = 0
         EndIf
         Exit Function
@@ -572,40 +580,40 @@ Function DibujarSegmento(xInicial As Real, yInicial As Real, xFinal As Real, yFi
     Call FinTrazo
 Fend
 
-Function DibujarOvalo(centroX As Real, centroY As Real, radioX As Real, radioY As Real)
-    Call InicioTrazo(centroX + radioX, centroY)
-    Call Trazo(centroX + radioX * 0.9808, centroY + radioY * 0.1951)
-    Call Trazo(centroX + radioX * 0.9239, centroY + radioY * 0.3827)
-    Call Trazo(centroX + radioX * 0.8315, centroY + radioY * 0.5556)
-    Call Trazo(centroX + radioX * 0.7071, centroY + radioY * 0.7071)
-    Call Trazo(centroX + radioX * 0.5556, centroY + radioY * 0.8315)
-    Call Trazo(centroX + radioX * 0.3827, centroY + radioY * 0.9239)
-    Call Trazo(centroX + radioX * 0.1951, centroY + radioY * 0.9808)
-    Call Trazo(centroX, centroY + radioY)
-    Call Trazo(centroX - radioX * 0.1951, centroY + radioY * 0.9808)
-    Call Trazo(centroX - radioX * 0.3827, centroY + radioY * 0.9239)
-    Call Trazo(centroX - radioX * 0.5556, centroY + radioY * 0.8315)
-    Call Trazo(centroX - radioX * 0.7071, centroY + radioY * 0.7071)
-    Call Trazo(centroX - radioX * 0.8315, centroY + radioY * 0.5556)
-    Call Trazo(centroX - radioX * 0.9239, centroY + radioY * 0.3827)
-    Call Trazo(centroX - radioX * 0.9808, centroY + radioY * 0.1951)
-    Call Trazo(centroX - radioX, centroY)
-    Call Trazo(centroX - radioX * 0.9808, centroY - radioY * 0.1951)
-    Call Trazo(centroX - radioX * 0.9239, centroY - radioY * 0.3827)
-    Call Trazo(centroX - radioX * 0.8315, centroY - radioY * 0.5556)
-    Call Trazo(centroX - radioX * 0.7071, centroY - radioY * 0.7071)
-    Call Trazo(centroX - radioX * 0.5556, centroY - radioY * 0.8315)
-    Call Trazo(centroX - radioX * 0.3827, centroY - radioY * 0.9239)
-    Call Trazo(centroX - radioX * 0.1951, centroY - radioY * 0.9808)
-    Call Trazo(centroX, centroY - radioY)
-    Call Trazo(centroX + radioX * 0.1951, centroY - radioY * 0.9808)
-    Call Trazo(centroX + radioX * 0.3827, centroY - radioY * 0.9239)
-    Call Trazo(centroX + radioX * 0.5556, centroY - radioY * 0.8315)
-    Call Trazo(centroX + radioX * 0.7071, centroY - radioY * 0.7071)
-    Call Trazo(centroX + radioX * 0.8315, centroY - radioY * 0.5556)
-    Call Trazo(centroX + radioX * 0.9239, centroY - radioY * 0.3827)
-    Call Trazo(centroX + radioX * 0.9808, centroY - radioY * 0.1951)
-    Call Trazo(centroX + radioX, centroY)
+Function DibujarOvalo(ovalX As Real, ovalY As Real, radioX As Real, radioY As Real)
+    Call InicioTrazo(ovalX + radioX, ovalY)
+    Call Trazo(ovalX + radioX * 0.9808, ovalY + radioY * 0.1951)
+    Call Trazo(ovalX + radioX * 0.9239, ovalY + radioY * 0.3827)
+    Call Trazo(ovalX + radioX * 0.8315, ovalY + radioY * 0.5556)
+    Call Trazo(ovalX + radioX * 0.7071, ovalY + radioY * 0.7071)
+    Call Trazo(ovalX + radioX * 0.5556, ovalY + radioY * 0.8315)
+    Call Trazo(ovalX + radioX * 0.3827, ovalY + radioY * 0.9239)
+    Call Trazo(ovalX + radioX * 0.1951, ovalY + radioY * 0.9808)
+    Call Trazo(ovalX, ovalY + radioY)
+    Call Trazo(ovalX - radioX * 0.1951, ovalY + radioY * 0.9808)
+    Call Trazo(ovalX - radioX * 0.3827, ovalY + radioY * 0.9239)
+    Call Trazo(ovalX - radioX * 0.5556, ovalY + radioY * 0.8315)
+    Call Trazo(ovalX - radioX * 0.7071, ovalY + radioY * 0.7071)
+    Call Trazo(ovalX - radioX * 0.8315, ovalY + radioY * 0.5556)
+    Call Trazo(ovalX - radioX * 0.9239, ovalY + radioY * 0.3827)
+    Call Trazo(ovalX - radioX * 0.9808, ovalY + radioY * 0.1951)
+    Call Trazo(ovalX - radioX, ovalY)
+    Call Trazo(ovalX - radioX * 0.9808, ovalY - radioY * 0.1951)
+    Call Trazo(ovalX - radioX * 0.9239, ovalY - radioY * 0.3827)
+    Call Trazo(ovalX - radioX * 0.8315, ovalY - radioY * 0.5556)
+    Call Trazo(ovalX - radioX * 0.7071, ovalY - radioY * 0.7071)
+    Call Trazo(ovalX - radioX * 0.5556, ovalY - radioY * 0.8315)
+    Call Trazo(ovalX - radioX * 0.3827, ovalY - radioY * 0.9239)
+    Call Trazo(ovalX - radioX * 0.1951, ovalY - radioY * 0.9808)
+    Call Trazo(ovalX, ovalY - radioY)
+    Call Trazo(ovalX + radioX * 0.1951, ovalY - radioY * 0.9808)
+    Call Trazo(ovalX + radioX * 0.3827, ovalY - radioY * 0.9239)
+    Call Trazo(ovalX + radioX * 0.5556, ovalY - radioY * 0.8315)
+    Call Trazo(ovalX + radioX * 0.7071, ovalY - radioY * 0.7071)
+    Call Trazo(ovalX + radioX * 0.8315, ovalY - radioY * 0.5556)
+    Call Trazo(ovalX + radioX * 0.9239, ovalY - radioY * 0.3827)
+    Call Trazo(ovalX + radioX * 0.9808, ovalY - radioY * 0.1951)
+    Call Trazo(ovalX + radioX, ovalY)
     Call FinTrazo
 Fend
 
