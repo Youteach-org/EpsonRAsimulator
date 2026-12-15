@@ -14,10 +14,16 @@ Para coordenadas de figura dx (derecha), dy (arriba), la transformación coheren
 
 ## Ciclo propuesto
 Dibujar con tablero en retrato → retirar plumón → aproximar pinza lateral al centro del borde derecho (gancho) → sujetar y elevar con holgura → girar 90° en el plano del tablero para que el borde derecho se convierta en superior → orientar cara al público si hace falta → invertir presentación y devolver a retrato en el aire → alinear y depositar verticalmente sobre esponja → liberar y HOME abajo. La rotación nominal alrededor de Y es -90° para llevar +X a +Z en sistema descrito; el giro hacia el público depende del frente real. Verificar el barrido del tablero y no asumir que un giro a TCP fijo es viable.
-No aplicar antigua curva horizontal sobre vasos. Mantener colisiones activadas y validar agarre real. Altura de esponja y posición X/Y se ajustarán al montaje. No se ha creado ni validado un nuevo Main.prg todavía. Código respaldado anterior permanece histórico.
+No aplicar antigua curva horizontal sobre vasos. Mantener colisiones activadas y validar agarre real. Altura de esponja y posición X/Y se ajustarán al montaje. Se creó el borrador autónomo [Main.prg vertical](../rcplus/vertical/Main.prg). Código horizontal anterior permanece histórico. No se ha compilado ni validado.
 
 ## Pendientes
 Comprobar posición X/Y, altura de suelo respecto a base, estabilidad de esponja, TCP real, eje de cierre de mordazas, espacio de giro, dirección al público, puntos finales. No exigir modelo del gancho ni volver a pedir confirmación de su resistencia ya proporcionada. Pruebas físicas bajo supervisión. Actualizar entrega final cuando el usuario proporcione puntos.
+
+## Implementación nominal respaldada
+- Parámetros: centro X=0, Y=400 (heredados de montaje anterior, no medidos); suelo Z=0, esponja=50, margen=30, escalaMax=1.5 (figura de 132 mm aprox.), giroMordazas=90 (hipótesis de eje de cierre), frente=180 (público en +Y), inserción=0. Configurar caja manualmente con Half Size 147.5,1.5,198.5 y rotaciones 0. main1 restaura centro y orientación, pero no redimensiona la caja.
+- Dibujo X=bx+dy*escala, Y=by-hy, Z=bz-dx*escala, retirada -Y. Búsqueda de orientaciones y flags; preflight de destinos para seis figuras sin mover.
+- P4=(147.5,400,248.5) nominal, P5 eleva 5 mm, P30 eleva 30 mm. P31–P36 rotan alrededor de -Y en incrementos de 15° y trasladan el agarre: X=bx+(hx-insercion)cos(theta), Z=bz-hz+margen+(2hx-insercion)sin(theta)+hz*cos(theta); mantiene extremo inferior nominal sobre esponja con 30 mm de holgura en puntos discretos. P36 nominal=(0,400,375). P37–P42 giran al público alrededor de Z; regreso por poses altas inversas hasta P30, después descenso Z a P5 y P4 y comprobación del objeto antes de soltar.
+- TargetOK no valida segmentos, colisiones, continuidad articular ni fuerza de agarre. No desactivar protecciones. No se ha ejecutado RC+; las poses, TCP, ejes y frente son supuestos de simulación. La estabilidad del soporte de esponja debe comprobarse.
 
 ---
 ## Propuesta anterior (histórica, sustituida)
@@ -49,5 +55,5 @@ No reutilizar la curva P30–P36, horizontalización P40–P45 ni depósito sobr
 - Medir espesor, gancho (alto, ancho, abertura, distancia a borde, resistencia), masa y centro de gravedad; definir agarre con retención mecánica positiva.
 - Confirmar soporte vertical estable y accesibilidad, frente del público, posición del tablero y altura inferior respecto a base del C4.
 - Definir TCP del marcador y pinza, eje de cierre, configurar colisiones incluyendo soporte; verificar espacio de dibujo de 397×295 mm y barrido del tablero vertical al presentar. El gancho original no garantiza capacidad de carga de manipulación dinámica.
-- Preparar y respaldar versión completa Main.prg para nueva geometría al contar con los datos; validar main1, main4, main3, main2 y main, no desactivar protecciones.
+- Borrador Main.prg completo respaldado; validar main1, main4, main3, main2 y main, no desactivar protecciones.
 - Mantener comunicación ESP32, seis figuras, reset completo y HOME. Probar en simulación y supervisión de laboratorio. Registrar puntos y resultados finales en final/.
