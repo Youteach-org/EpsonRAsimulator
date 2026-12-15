@@ -37,3 +37,5 @@ Direct compatibility remains UNIMPLEMENTED. There is no justified completion dat
 ## Cleanup verification
 
 `git diff --exit-code -- app` passed after archiving the mirror: app sources are exactly the previously verified c76c5c0 revision. Restored `EpsonRAsimulator-controles-verificados.apk` to SM-T970 with `adb install -r` (Success), then opened MainActivity successfully. SHA-256: `62f0c1917d3223b911ac837668ed22f08b90820ecd5f4db608b2f9fa31efee4c`. This is the build with 762 local tests and five device checks recorded in the manual-controls report. The experimental LiveHost was stopped and ADB reverse port 8765 removed. No claim of direct RC+ compatibility is made by this restoration.
+
+Fresh cleanup build also completed successfully in 2m37s: testDebugUnitTest, assembleDebug and assembleDebugAndroidTest; 762 JVM tests, zero failures. Evidence: evidence/2026-12-15/direct-controller-cleanup.log.
