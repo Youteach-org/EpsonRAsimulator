@@ -118,6 +118,7 @@ Function main6
     Call BuscarBorrado(0)
     Tool 0
     Print "BORRADO: DIAGNOSTICO TERMINADO SIN MOVIMIENTO"
+    MsgBox "Diagnostico main6 terminado. No se ordeno movimiento. Para probar borrado ejecutar main5."
 Fend
 
 ' main7: contacto nominal de borrado; SOLO SIMULADOR.
@@ -202,6 +203,7 @@ Function HomeAbajo
     sentido3 = sentido3 * Cos(CW(P0) * piValor / 180)
     If sentido3 > -0.99 Then
         Print "ERROR: HOME NO VERTICAL"
+        MsgBox "HOME no vertical. No se inicia movimiento."
         Quit All
     EndIf
     Speed 5
@@ -227,6 +229,7 @@ ErrorLiberar:
         EResume YaLiberado
     EndIf
     Print "ERROR AL LIBERAR: ", Err
+    MsgBox "No fue posible liberar el pizarron. Revisar mensaje de error en Ejecucion."
     Quit All
 YaLiberado:
     Print "PIZARRON LIBERADO"
@@ -276,10 +279,12 @@ Function LeerPizarron
     If Abs(hx - 147.5) > 1 Or Abs(hy - 1.5) > 0.5 Or Abs(hz - 198.5) > 1 Then
         Print "CONFIGURAR PIZARRON X=295 Y=3 Z=397"
         Print "SEMIDIMENSIONES: ", hx, hy, hz
+        MsgBox "Dimensiones de pizarron incorrectas. Se esperaba X295 Y3 Z397."
         Quit All
     EndIf
     If Abs(gRotX) > 0.1 Or Abs(gRotY) > 0.1 Or Abs(gRotZ) > 0.1 Then
         Print "PIZARRON DEBE TENER ROTACIONES CERO"
+        MsgBox "Rotaciones del pizarron incorrectas."
         Quit All
     EndIf
     escala = escalaMax
@@ -352,6 +357,7 @@ Function BuscarDibujo
     Next orientacion
     soloPrueba = 0
     Print "NO SE ENCONTRO CONFIGURACION DE DIBUJO"
+    MsgBox "No se encontro una postura alcanzable para dibujar."
     Quit All
 Fend
 
@@ -455,6 +461,7 @@ Function BuscarAgarre
         Next nivel
     Next distancia
     Print "AGARRE NO ALCANZABLE. P", mejorPunto
+    MsgBox "No se encontro una trayectoria de agarre alcanzable. Consultar punto rechazado en Ejecucion."
     Quit All
 Fend
 
@@ -476,11 +483,17 @@ Function DibujarFigura(figura As Integer)
 Fend
 
 Function EjecutarCiclo(figura As Integer)
+    Print "ETAPA 1: LEER PIZARRON"
     Call LeerPizarron
+    Print "ETAPA 2: CALCULAR TCP DEL BORRADOR"
     Call DefinirBorrador
+    Print "ETAPA 3: VALIDAR DESTINOS DEL BORRADOR"
     Call BuscarBorrado(figura)
+    Print "ETAPA 4: VALIDAR DESTINOS DEL PLUMON"
     Call BuscarDibujo
+    Print "ETAPA 5: VALIDAR AGARRE Y RETORNO"
     Call BuscarAgarre
+    Print "ETAPA 6: HOME Y DIBUJO"
     Call HomeAbajo
     Tool 1
     SpeedS 20
@@ -492,11 +505,13 @@ Function EjecutarCiclo(figura As Integer)
     Move P20
     Print "DIBUJO TERMINADO"
     Call HomeAbajo
+    Print "ETAPA 7: MANIPULAR Y DEVOLVER"
     Call Manipular
     Call HomeAbajo
     Call LeerPizarron
     Call DefinirBorrador
     Call BuscarBorrado(figura)
+    Print "ETAPA 8: BORRAR FIGURA"
     Call BorrarFigura(figura)
     Call HomeAbajo
     Print "CICLO TERMINADO"
@@ -602,6 +617,7 @@ Function DefinirBorrador
 ErrorBorradorCAD:
     Print "ERROR LEYENDO ADAPTADOR BORRADOR O DEFINIENDO TOOL3: ", Err
     Print "NOMBRE DE MANO ESPERADO: Adaptador_Borrador"
+    MsgBox "No se pudo leer el montaje Adaptador_Borrador o calcular Tool3. Consultar numero de error en Ejecucion."
     Quit All
 Fend
 
@@ -664,6 +680,7 @@ Function BuscarBorrado(figura As Integer)
     Next giroB
     soloPrueba = 0
     Print "NO HAY POSTURA ALCANZABLE PARA EL BORRADOR"
+    MsgBox "No se encontro postura de borrado alcanzable. No se inicia el ciclo."
     Quit All
 Fend
 
@@ -697,10 +714,12 @@ Function ComprobarRetorno
     SimGet objeto$.RotationZ, rzFinal
     If Abs(xFinal - bx) > 1 Or Abs(yFinal - by) > 1 Or Abs(zFinal - bz) > 1 Then
         Print "ERROR DE POSICION. NO LIBERAR"
+        MsgBox "Posicion de retorno incorrecta. No se libera el pizarron."
         Quit All
     EndIf
     If Cos((rxFinal - gRotX) * piValor / 180) < 0.9998 Or Cos((ryFinal - gRotY) * piValor / 180) < 0.9998 Or Cos((rzFinal - gRotZ) * piValor / 180) < 0.9998 Then
         Print "ERROR DE ORIENTACION. NO LIBERAR"
+        MsgBox "Orientacion de retorno incorrecta. No se libera el pizarron."
         Quit All
     EndIf
     Print "POSICION Y ORIENTACION RESTAURADAS"
@@ -733,6 +752,7 @@ Function Manipular
     SimGet objeto$.PositionZ, zFinal
     If Abs(zFinal - bz - 5) > 1 Then
         Print "ERROR DE AGARRE VIRTUAL"
+        MsgBox "El agarre virtual no desplazo el pizarron como se esperaba."
         Quit All
     EndIf
     Move P30
