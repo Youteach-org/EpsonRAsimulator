@@ -601,7 +601,7 @@ Function DefinirBorrador
     Double borCadY
     Double borCadZ
     robot$ = RobotName$()
-    mano$ = "Adaptador_Borrador"
+    mano$ = "borrador"
     Print "LEYENDO MONTAJE DEL BORRADOR: ", mano$
     OnErr GoTo ErrorBorradorCAD
     etapaBor$ = "SimGet PositionX"
