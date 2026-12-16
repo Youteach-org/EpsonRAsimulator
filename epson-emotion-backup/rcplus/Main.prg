@@ -10,7 +10,7 @@ Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
 Global Real holguraBorrado
 Global Real retiroCarga, ajusteXCarga, holguraCarga, salidaXCarga
-Global Real inclinacionCarga
+Global Real inclinacionCarga, inicioGiroCarga
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
@@ -231,6 +231,7 @@ Function Parametros
     ajusteXCarga = 0
     salidaXCarga = 30
     inclinacionCarga = 60
+    inicioGiroCarga = 15
     holguraCarga = 10
     insercion = 0
     separacion = 40
@@ -570,6 +571,7 @@ Function CalcularAgarre
     Real grados, radianes, radio, largo
     Real zSegura, uGiro
     Real fraccionRetiro, desplazamientoX, fraccionFinal
+    Real fraccionGiro, giroActual
     radio = hx - insercion
     largo = hx + radio
     If variante = 1 Then
@@ -611,10 +613,14 @@ Function CalcularAgarre
             CV(P(indice)) = 90 - grados
             CW(P(indice)) = 180
         EndIf
-    Next indice
-    For indice = 37 To 42
-        P(indice) = P36
-        uGiro = CU(P36) + sentido * frente * (indice - 36) / 6
+        ' Componer la rotacion global Z con la inclinacion global Y.
+        ' La cara gira hacia el publico durante la elevacion, no despues.
+        fraccionGiro = 0
+        If grados > inicioGiroCarga Then
+            fraccionGiro = (grados - inicioGiroCarga) / (inclinacionCarga - inicioGiroCarga)
+        EndIf
+        giroActual = sentido * frente * fraccionGiro
+        uGiro = CU(P(indice)) + giroActual
         If uGiro > 180 Then
             uGiro = uGiro - 360
         EndIf
@@ -622,6 +628,10 @@ Function CalcularAgarre
             uGiro = uGiro + 360
         EndIf
         CU(P(indice)) = uGiro
+    Next indice
+    ' La presentacion ya se alcanza en P36.
+    For indice = 37 To 42
+        P(indice) = P36
     Next indice
     ' Retorno fuera del cuerpo: conservar Y exterior y recuperar horizontal
     ' descendiendo progresivamente, sin bajar el borde al suelo.
@@ -664,7 +674,9 @@ Function BuscarAgarre
     Double semianchoReal, semilargoReal
     Real retiroReal
     Integer pasoY, pasoX, rutaNueva, pasoHolgura
-    Integer rechazoNuevo, pasoSalida
+    Integer rechazoNuevo, pasoSalida, pasoGiro
+    Real mejorYcarga, mejorXcarga, mejorSalidaCarga, mejorHolguraCarga, mejorInicioGiro
+    Double costoCarga, mejorCostoCarga
     Tool 2
     j6Referencia = Agl(6)
     mejorPunto = 0
@@ -740,44 +752,69 @@ Function BuscarAgarre
     ' Solo adaptar coordenadas de carga a la nueva longitud del tablero.
     rutaNueva = 0
     rechazoNuevo = 0
-    For pasoHolgura = 0 To 1
-        If rutaNueva = 0 Then
+    mejorCostoCarga = 1000000
+    ' Comparar posturas de muneca, no aceptar el primer destino alcanzable.
+    For pasoGiro = 0 To 2
+        inicioGiroCarga = 15 * pasoGiro
+        For pasoHolgura = 0 To 1
             holguraCarga = 10 - 5 * pasoHolgura
-            For pasoSalida = 0 To 2
-                If rutaNueva = 0 Then
-                    salidaXCarga = 30 - 15 * pasoSalida
-                    For pasoX = 0 To 4
-                        If rutaNueva = 0 Then
-                            ajusteXCarga = 25 * pasoX
-                            For pasoY = 0 To 4
-                                If rutaNueva = 0 Then
-                                    retiroCarga = 100 - 15 * pasoY
-                                    Call CalcularAgarre
-                                    Call VerificarAgarre
-                                    If agarreValido = 1 Then
-                                        Call AjustarEntradaAgarre
-                                        If agarreValido = 1 Then
-                                            Call VerificarAgarre
-                                        EndIf
-                                    EndIf
-                                    If agarreValido = 1 Then
-                                        rutaNueva = 1
-                                    Else
-                                        rechazoNuevo = puntoError
-                                    EndIf
-                                EndIf
-                            Next pasoY
+            For pasoSalida = 0 To 1
+                salidaXCarga = 30 - 30 * pasoSalida
+                For pasoX = 0 To 3
+                    ajusteXCarga = 25 * pasoX
+                    For pasoY = 0 To 3
+                        retiroCarga = 100 - 20 * pasoY
+                        Call CalcularAgarre
+                        Call VerificarAgarre
+                        If agarreValido = 1 Then
+                            Call AjustarEntradaAgarre
+                            If agarreValido = 1 Then
+                                Call VerificarAgarre
+                            EndIf
                         EndIf
-                    Next pasoX
-                EndIf
+                        If agarreValido = 1 Then
+                            costoCarga = CostoMunecaCarga()
+                            If costoCarga < mejorCostoCarga Then
+                                mejorCostoCarga = costoCarga
+                                mejorYcarga = retiroCarga
+                                mejorXcarga = ajusteXCarga
+                                mejorSalidaCarga = salidaXCarga
+                                mejorHolguraCarga = holguraCarga
+                                mejorInicioGiro = inicioGiroCarga
+                                rutaNueva = 1
+                            EndIf
+                        Else
+                            rechazoNuevo = puntoError
+                        EndIf
+                    Next pasoY
+                Next pasoX
             Next pasoSalida
-        EndIf
-    Next pasoHolgura
+        Next pasoHolgura
+    Next pasoGiro
     If rutaNueva = 0 Then
         Print "ULTIMO PUNTO RECHAZADO: P", rechazoNuevo
         MsgBox "No hay ruta de carga alcanzable con la postura anterior. No se cambiara de lado."
         Quit All
     EndIf
+    retiroCarga = mejorYcarga
+    ajusteXCarga = mejorXcarga
+    salidaXCarga = mejorSalidaCarga
+    holguraCarga = mejorHolguraCarga
+    inicioGiroCarga = mejorInicioGiro
+    Call CalcularAgarre
+    Call VerificarAgarre
+    If agarreValido = 1 Then
+        Call AjustarEntradaAgarre
+        If agarreValido = 1 Then
+            Call VerificarAgarre
+        EndIf
+    EndIf
+    If agarreValido = 0 Then
+        MsgBox "Ruta seleccionada no validada. No se movera el robot."
+        Quit All
+    EndIf
+    Print "INICIO GIRO COMBINADO: ", inicioGiroCarga
+    Print "COSTO ARTICULAR: ", mejorCostoCarga
     Print "RETIRO Y CARGA: ", retiroCarga
     Print "SALIDA X INICIAL: ", salidaXCarga
     Print "AJUSTE X FINAL: ", ajusteXCarga
@@ -792,6 +829,37 @@ Function BuscarAgarre
     Print "CONFIGURACION: ", configuracion
     Print "VARIANTE: ", variante
     Print "P4 XYZ: ", CX(P4), CY(P4), CZ(P4)
+Fend
+
+' Heuristica de continuidad de muneca; NO es detector de colisiones.
+Function CostoMunecaCarga() As Double
+    Integer puntoCosto, anteriorCosto
+    Double costoTotal, cambio4, cambio5, cambio6, distancia5, maximo4
+    Double excursion4
+    costoTotal = 0
+    maximo4 = 0
+    anteriorCosto = 30
+    For puntoCosto = 31 To 49
+        If puntoCosto <= 36 Or puntoCosto >= 43 Then
+            cambio4 = Abs(PAgl(P(puntoCosto), 4) - PAgl(P(anteriorCosto), 4))
+            cambio5 = Abs(PAgl(P(puntoCosto), 5) - PAgl(P(anteriorCosto), 5))
+            cambio6 = Abs(PAgl(P(puntoCosto), 6) - PAgl(P(anteriorCosto), 6))
+            excursion4 = Abs(PAgl(P(puntoCosto), 4) - PAgl(P30, 4))
+            If excursion4 > maximo4 Then
+                maximo4 = excursion4
+            EndIf
+            distancia5 = Abs(PAgl(P(puntoCosto), 5))
+            costoTotal = costoTotal + 2 * cambio4 + cambio5 + cambio6
+            If distancia5 < 10 Then
+                costoTotal = costoTotal + 10 * (10 - distancia5)
+            EndIf
+            If cambio4 > 30 Then
+                costoTotal = costoTotal + 5 * (cambio4 - 30)
+            EndIf
+            anteriorCosto = puntoCosto
+        EndIf
+    Next puntoCosto
+    CostoMunecaCarga = costoTotal + 3 * maximo4
 Fend
 
 Function CalcularAgarreReferencia
@@ -1295,27 +1363,15 @@ Function Manipular
         Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * inclinacionCarga / 6.0
         Print "J2 ACTUAL/DESTINO: ", Agl(2), PAgl(P(indice), 2)
         Print "J4 ACTUAL/DESTINO: ", Agl(4), PAgl(P(indice), 4)
+        Print "J5 ACTUAL/DESTINO: ", Agl(5), PAgl(P(indice), 5)
         Print "XYZ DESTINO: ", CX(P(indice)), CY(P(indice)), CZ(P(indice))
         Move P(indice) ROT
         Call InformarCarga
     Next indice
     Print "INCLINACION DE PRESENTACION: ", inclinacionCarga
-    If frente <> 0 Then
-        For indice = 37 To 42
-            Print "PRESENTACION P", indice
-            Move P(indice) ROT
-            Call InformarCarga
-        Next indice
-    EndIf
+    ' P36 ya incluye giro hacia publico. El retorno invierte ambos giros.
     Print "MOSTRANDO PIZARRON"
     Wait 4
-    If frente <> 0 Then
-        For indice = 41 To 36 Step -1
-            Print "RETIRAR PRESENTACION P", indice
-            Move P(indice) ROT
-            Call InformarCarga
-        Next indice
-    EndIf
     For indice = 43 To 48
         Print "HORIZONTALIZAR FUERA DEL ROBOT P", indice
         Move P(indice) ROT
