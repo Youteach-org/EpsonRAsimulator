@@ -211,11 +211,11 @@ Fend
 Function ConfigurarMotor
     Motor On
     Power Low
-    Speed 5
-    Accel 5, 5
-    SpeedS 20
-    AccelS 100
-    SpeedR 10
+    Speed 15
+    Accel 15, 15
+    SpeedS 50
+    AccelS 150
+    SpeedR 20
     AccelR 30, 30
     CP Off
 Fend
@@ -230,8 +230,8 @@ Function HomeAbajo
         Print "YA ESTA EN HOME CONFIGURADO"
         Exit Function
     EndIf
-    Speed 5
-    Accel 5, 5
+    Speed 15
+    Accel 15, 15
     Home
     If Not AtHome Then
         MsgBox "El robot no alcanzo el HOME configurado."
@@ -452,12 +452,12 @@ Function EntrarDibujo
     Integer errorEntrada
     OnErr GoTo FalloEntrada
     Tool 1
-    Speed 5
-    Accel 5, 5
-    SpeedS 10
-    AccelS 30
-    SpeedR 5
-    AccelR 20, 20
+    Speed 15
+    Accel 15, 15
+    SpeedS 50
+    AccelS 120
+    SpeedR 20
+    AccelR 40, 40
     etapaEntrada$ = "P24: acercamiento intermedio sin girar"
     Print etapaEntrada$
     If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
@@ -486,10 +486,10 @@ Fend
 
 Function SalirDibujo
     Tool 1
-    SpeedS 10
-    AccelS 30
-    SpeedR 5
-    AccelR 20, 20
+    SpeedS 50
+    AccelS 120
+    SpeedR 20
+    AccelR 40, 40
     Move P26
     If Abs(CU(P25) - CU(Here)) > 0.1 Or Abs(CV(P25) - CV(Here)) > 0.1 Or Abs(CW(P25) - CW(Here)) > 0.1 Then
         Move P25 ROT
@@ -644,9 +644,11 @@ Function EjecutarCiclo(figura As Integer)
     Call BuscarAgarre
     Print "ETAPA 6: DIBUJO DESDE POSTURA ACTUAL"
     Tool 1
-    SpeedS 20
-    AccelS 50
+    SpeedS 40
+    AccelS 100
     Call EntrarDibujo
+    SpeedS 40
+    AccelS 100
     Move P1 +Z(altura)
     Call DibujarFigura(figura)
     Move P1 +Z(altura)
@@ -892,10 +894,10 @@ Fend
 Function BorrarFigura(figura As Integer)
     Tool 3
     P1 = P60
-    Speed 5
-    Accel 5, 5
-    SpeedS 10
-    AccelS 50
+    Speed 15
+    Accel 15, 15
+    SpeedS 40
+    AccelS 100
     CP Off
     Print "INICIANDO BORRADO DE FIGURA: ", figura
     Go P61
@@ -958,18 +960,19 @@ Function Manipular
     robot$ = RobotName$()
     objeto$ = "Pizarron"
     Tool 2
-    Speed 5
-    Accel 5, 5
-    SpeedS 10
-    AccelS 50
-    SpeedR 5
-    AccelR 20, 20
+    Speed 15
+    Accel 15, 15
+    SpeedS 30
+    AccelS 100
+    SpeedR 20
+    AccelR 40, 40
     CP Off
     If agarreValido = 0 Then
         Call BuscarAgarre
     EndIf
     Go P2
     Move P3
+    SpeedS 5
     Move P4
     Wait 0.5
     SimSet robot$.Pick, objeto$, 2
@@ -981,6 +984,7 @@ Function Manipular
         MsgBox "El agarre virtual no desplazo el pizarron como se esperaba."
         Quit All
     EndIf
+    SpeedS 30
     Move P30
     For indice = 31 To 36
         Print "GIRO EN PLANO: ", (indice - 30) * 15
@@ -1015,7 +1019,7 @@ Function Manipular
     Wait 0.5
     SpeedS 5
     Move P3
-    SpeedS 10
+    SpeedS 30
     Move P2
     Print "PIZARRON DEVUELTO"
 Fend
