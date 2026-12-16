@@ -7,3 +7,9 @@ Verified: installed SpelConnectETH3 interface accepts an address and PortNo; an 
 Original Epson driver targets VID_04B8 PID_0526. Android accessory API is not proof that an ordinary APK can enumerate as Epson. ConfigFS/FunctionFS/UDC access and device-specific capabilities remain to be probed read-only. No root, bootloader, kernel, firmware or original driver changes authorized or made.
 
 ADB attempted in the sandbox at this checkpoint failed to start its daemon (cannot read server OK). This is a local ADB environment failure, not evidence the tablet is absent. Previous workflow required elevated ADB; retry with appropriate execution permissions before asking the user to reconnect.
+
+## Latest device check (2026-12-16)
+
+Both APKs now compile, but the latest authorized ADB devices list is empty and Windows PnP does not show the tablet. Installation and port forwarding have not been verified for this build. When the authorized SM_T970 returns, test with explicit serial R52R10FE27X and loopback host port 11001 forwarded to Android 10001. This is TCP over ADB USB, not native Epson USB enumeration. No driver/root/firmware changes were made.
+
+Latest result: the production Kotlin version handler was verified through installed Epson COM on JVM and then Android over ADB USB. Android UI socket test passed; APK installed and background stop confirmed. This supersedes earlier device-pending statements, NOT the pending full negotiation/motion status. See INTEGRATION_TESTS.md and evidence/2026-12-16/android-usb-com-version.json (under superpowers/reports).

@@ -36,6 +36,14 @@ fun AppExperienceRoot(
     modifier: Modifier = Modifier
 ) {
     val runtimeState = rememberRuntimeState(session.bundle.runtime)
+    var showEpsonConnection by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var epsonStatus by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(session.epsonServer.status()) }
+    androidx.compose.runtime.LaunchedEffect(session.epsonServer) {
+        while (true) {
+            epsonStatus = session.epsonServer.status()
+            kotlinx.coroutines.delay(500)
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(PersistableDocumentTreeContract()) { selection ->
         if (selection != null) session.importTreeSelected(selection)
     }
@@ -64,9 +72,14 @@ fun AppExperienceRoot(
             onExport = { exportLauncher.launch(Unit) },
             onDismissMessage = session::dismissPersistenceMessage,
             onReplacement = session::resolveProjectReplacement,
-            onBack = if(session.activeExperience!=null) session::clearExperience else null
+            onBack = if(session.activeExperience!=null) session::clearExperience else null,
+            onEpsonConnection = { showEpsonConnection = true },
+            epsonListening = epsonStatus.running
         )
     }
+    if (showEpsonConnection) mx.youteachtk.epsonrasimulator.ui.epson.EpsonConnectionPanel(
+        server = session.epsonServer, status = epsonStatus, state = runtimeState,
+        onDismiss = { showEpsonConnection = false })
     val buzzer=androidx.compose.runtime.remember {runCatching {android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC,65)}.getOrNull()}
     var lastBuzz by androidx.compose.runtime.remember {androidx.compose.runtime.mutableStateOf(0L)}
     androidx.compose.runtime.DisposableEffect(buzzer) {onDispose {buzzer?.release()}}

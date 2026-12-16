@@ -1,0 +1,7 @@
+{
+  "transport": "Windows Epson COM -> ADB USB -> Android Kotlin",
+  "exit_code": 0,
+  "stdout": "ConnectETH3 result=0 (not proof of negotiation)\nGetControllerVer result=0 version=RA SIMULATION 0.1\n",
+  "stderr": "",
+  "full_negotiation": false
+}

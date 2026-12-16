@@ -43,3 +43,6 @@ Spec: ../specs/2026-12-16-controller-emulation.md
 - E/F not implemented/run. G documents and continuation prompt prepared for GitHub checkpoint. This is not completion of the master plan.
 
 - Original Kotlin capture harness subsequently passed: 5665/5731 frames, 15 poses, exact roundtrip with 7-byte reads, no skipped tests.
+
+## 2026-12-16 tested checkpoint
+B complete; A framing/catalog complete but semantics ongoing. C partial version/error reply verified through vendor COM. D partial handler/version/rejection plus listener. E connection UI, logs and lifecycle implemented; motion dispatch pending. F APK installed, Android UI socket test passed, COM->ADB USB->Android version query passed. Full negotiation and motion remain pending. Latest handoff: docs/CONTINUE_NORMAL_CHAT_ES.md.

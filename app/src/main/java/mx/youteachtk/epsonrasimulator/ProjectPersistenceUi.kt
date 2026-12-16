@@ -49,7 +49,9 @@ fun ProjectPersistenceBar(
     onDismissMessage: () -> Unit,
     onReplacement: (ProjectReplacementDecision) -> Unit,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    onEpsonConnection: (() -> Unit)? = null,
+    epsonListening: Boolean = false
 ) {
     var creating by remember { mutableStateOf(false) }
     var projectName by remember { mutableStateOf("") }
@@ -71,8 +73,10 @@ fun ProjectPersistenceBar(
                     DropdownMenuItem(text={Text("Export")},enabled=ready && state.canExport && !state.replacementDecisionRequired,onClick={menu=false;onExport()})
                     if(state.lastExport!=null) DropdownMenuItem(text={Text("Export details")},onClick={menu=false;exportDetails=true})
                     if(state.message!=null) DropdownMenuItem(text={Text("Aviso del proyecto")},onClick={menu=false;messageDetails=true})
+                    if(onEpsonConnection!=null) DropdownMenuItem(text={Text("Conexión Epson RC+")},onClick={menu=false;onEpsonConnection()})
                 }
             }
+            if(epsonListening) Text("RC+ · SIM", modifier=Modifier.padding(end=8.dp))
 
         }
     }

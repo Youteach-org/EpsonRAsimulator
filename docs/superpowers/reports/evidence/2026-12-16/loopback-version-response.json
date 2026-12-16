@@ -1,0 +1,50 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 1,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 1,
+    "body": "00800000"
+  },
+  {
+    "tx": "0x66",
+    "error_parameter": 4660
+  },
+  {
+    "rx": "0x70",
+    "a": 1,
+    "b": 0,
+    "parameter": 1,
+    "body": "00000000"
+  },
+  {
+    "tx": "0x71",
+    "version": "RA SIMULATION 0.1"
+  },
+  {
+    "probe_exit": 0,
+    "stdout": "ConnectETH3 result=0 name= mac=\nGetControllerVer result=0 version=RA SIMULATION 0.1\n",
+    "stderr": ""
+  },
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 1,
+    "body": "bd902600"
+  },
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 4,
+    "body": "a5942600"
+  }
+]

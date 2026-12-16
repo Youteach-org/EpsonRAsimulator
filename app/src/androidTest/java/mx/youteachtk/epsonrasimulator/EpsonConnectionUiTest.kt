@@ -1,0 +1,54 @@
+package mx.youteachtk.epsonrasimulator
+
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import mx.youteachtk.epsonrasimulator.epson.protocol.*
+import mx.youteachtk.epsonrasimulator.ui.AppExperienceRoot
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.net.Socket
+
+@RunWith(AndroidJUnit4::class)
+class EpsonConnectionUiTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun menuStartsRealListenerAndUnknownCommandReturnsFailure() {
+        lateinit var session: AppSessionViewModel
+        compose.activityRule.scenario.onActivity { activity ->
+            session = AppSessionViewModel()
+            session.setForeground(true)
+            activity.setContent { MaterialTheme { AppExperienceRoot(session) } }
+        }
+        try {
+            compose.onNodeWithTag("project-menu").performClick()
+            compose.onNodeWithText("Conexión Epson RC+").performClick()
+            compose.onNodeWithTag("epson-start").performScrollTo().performClick()
+            compose.waitUntil(5000) { session.epsonServer.status().running }
+            Socket("127.0.0.1", session.epsonServer.status().port).use { socket ->
+                socket.soTimeout = 2000
+                assertEquals(0x0fL, EpsonFrameCodec.read(socket.getInputStream())!!.opcode)
+                val query = EpsonFrame(1, 0, 0x70, 1, 0, ByteArray(4))
+                socket.getOutputStream().write(EpsonFrameCodec.encode(query))
+                val response = EpsonFrameCodec.read(socket.getInputStream())!!
+                assertEquals("RA SIMULATION 0.1\u0000", response.payload.toString(Charsets.US_ASCII))
+                socket.getOutputStream().write(EpsonFrameCodec.encode(query.copy(opcode = 0x228)))
+                val error = EpsonFrameCodec.read(socket.getInputStream())!!
+                assertEquals(0x66L, error.opcode)
+                assertEquals(4660L, error.parameter)
+            }
+            // Socket replies can arrive before the UI's next status observation.
+            compose.waitUntil(5000) {
+                compose.onAllNodes(hasTestTag("epson-stop") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("epson-stop").performScrollTo().performClick()
+            compose.waitUntil(5000) { !session.epsonServer.status().running }
+        } finally {
+            compose.activityRule.scenario.onActivity { session.setForeground(false) }
+        }
+    }
+}

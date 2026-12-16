@@ -54,4 +54,16 @@ class EpsonTcpServerTest {
         try { EpsonFrameCodec.read(ByteArrayInputStream(bytes), maxPayload = 128); fail("bound") }
         catch (_: IllegalArgumentException) { }
     }
+
+    @Test fun backgroundGateStopsListenerAndRejectsDelayedStart() {
+        val server = EpsonTcpServer { it }
+        server.start(0)
+        server.setStartAllowed(false)
+        assertFalse(server.status().running)
+        try { server.start(0); fail("background start") }
+        catch (_: IllegalStateException) { }
+        server.setStartAllowed(true)
+        assertTrue(server.start(0) > 0)
+        server.close()
+    }
 }

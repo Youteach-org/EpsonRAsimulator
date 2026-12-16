@@ -22,17 +22,19 @@ data class EpsonServerStatus(
  */
 class EpsonTcpServer(
     private val greeting: (() -> EpsonFrame)? = null,
-    private val handler: (EpsonFrame) -> EpsonFrame
+    private val handler: (EpsonFrame) -> EpsonFrame?
 ) : AutoCloseable {
     private val lock = Any()
     private var listener: ServerSocket? = null
     private var client: Socket? = null
     private var worker: Thread? = null
     private var current = EpsonServerStatus()
+    private var startAllowed = true
 
     fun status(): EpsonServerStatus = synchronized(lock) { current.copy(log = current.log.toList()) }
 
     fun start(port: Int = 10001): Int = synchronized(lock) {
+        check(startAllowed) { "Connection is available only while the app is visible" }
         require(port in 0..65535)
         check(listener == null) { "Server already running" }
         val socket = ServerSocket()
@@ -44,6 +46,11 @@ class EpsonTcpServer(
             log = listOf("SIMULATION • loopback listener started; RC+ compatibility unverified"))
         worker = Thread({ serve(socket) }, "Epson-simulation-TCP").apply { isDaemon = true; start() }
         socket.localPort
+    }
+
+    fun setStartAllowed(allowed: Boolean) {
+        synchronized(lock) { startAllowed = allowed }
+        if (!allowed) close()
     }
 
     private fun record(message: String) {
@@ -80,7 +87,7 @@ class EpsonTcpServer(
                             current = current.copy(received = current.received + 1, lastOpcode = request.opcode)
                             record("RX 0x${request.opcode.toString(16)} A=${request.fieldA} B=${request.fieldB} len=${request.declaredLength}")
                         }
-                        send(handler(request))
+                        handler(request)?.let { send(it) }
                     }
                 } catch (error: Exception) {
                     synchronized(lock) {

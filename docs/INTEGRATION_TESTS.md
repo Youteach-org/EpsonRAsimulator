@@ -25,3 +25,23 @@
 10 USB transport end-to-end: pending.
 11 new APK with integration: pending.
 12 GitHub backup: verify commit/remote before claiming.
+
+## Android integration build — 2026-12-16 (supersedes earlier build status)
+
+- `epson-protocol-red.log`: expected missing-class failure before implementation. `epson-protocol-green.log`: focused protocol tests passed.
+- `epson-lifecycle-red.log`: expected missing setStartAllowed failure before implementation.
+- `epson-android-full.log`: BUILD SUCCESSFUL in 2m35s; testDebugUnitTest, assembleDebug and assembleDebugAndroidTest completed. XML aggregate: 778 tests, 0 failures, 0 errors, 0 skipped across 140 suites. Capture environment was set.
+- New EpsonSimulationProtocol tests cover observed greeting/version, dynamic version provider, invalid version input and rejection of unsupported requests. Lifecycle test covers background stop and rejecting delayed background start.
+- EpsonConnectionUiTest compiled, NOT YET RUN. APK installation and COM->ADB->Android exchange NOT YET VERIFIED. Latest authorized ADB check lists no devices; Windows PnP check likewise finds no tablet/ADB device. Do not treat that as a protocol failure.
+- Separate Windows-only loopback probes verified version response and diagnostic failure through the installed Epson COM library; SpelConnectETH3 returning zero is not a full negotiation test.
+- Acceptance gate 11: APK built, device installation pending. Gates 3–10 remain pending. No full-controller completion claim.
+
+## Verified device and USB checkpoint — 2026-12-16
+
+- Both APKs installed successfully on SM_T970 R52R10FE27X. Initial instrumentation exposed a test synchronization race: stop was clicked before the polled UI enabled it. Test now waits for enabled semantics; rerun PASSED, 1 test in 2.321 s. Production code did not change for this correction. `epson-ui-sync.log` rebuild successful in 1m5s.
+- Our compiled Kotlin server/protocol accepted an actual installed Epson COM version query on Windows JVM: result 0, RA SIMULATION 0.1.
+- Same COM probe through host localhost:11001 -> ADB USB -> Android localhost:10001 returned result 0 and RA SIMULATION 0.1. No project opened, no motion, no physical endpoint.
+- After confirming Android launcher was resumed, returning to the app displayed Servidor detenido. A rapid Home/start sequence did not establish onStop and was not counted as the lifecycle check.
+- Temporary ADB forward removed after the test. Device connection intermittently disappears with ADB read failed; no root cause claimed and no driver changes made.
+- Gates 1/2 verified on device; gate 10 verified for version/rejection subset only; gate 11 built and installed. Gates 3–9 remain incomplete. Full RC+ GUI negotiation is NOT verified.
+- Independent review was unavailable due reviewer usage limit; local diff review and executable verification were performed.

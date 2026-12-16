@@ -1,0 +1,55 @@
+package mx.youteachtk.epsonrasimulator.epson.protocol
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class EpsonSimulationProtocolTest {
+    private fun request(op: Long, parameter: Long = 1) = EpsonFrame(7, 0, op, parameter, 0, ByteArray(4))
+
+    @Test fun versionIsGeneratedFromProviderNotCapturedPacket() {
+        var version = "RA SIMULATION 0.1"
+        val protocol = EpsonSimulationProtocol(4321) { version }
+        val response = protocol.respond(request(0x70))!!
+        assertEquals(0x71L, response.opcode)
+        assertEquals(7, response.fieldA)
+        assertEquals(4321, response.fieldB)
+        assertEquals("RA SIMULATION 0.1\u0000", response.payload.toString(Charsets.US_ASCII))
+        version = "RA SIMULATION test-2"
+        assertEquals("RA SIMULATION test-2\u0000", protocol.respond(request(0x70))!!.payload.toString(Charsets.US_ASCII))
+    }
+
+    @Test fun unimplementedBootstrapMotionAndPoseReturnExplicitFailure() {
+        val protocol = EpsonSimulationProtocol(12)
+        for (op in listOf(0xa8L, 0x228L, 0x2c8L, 0xdeadL)) {
+            val response = protocol.respond(request(op))!!
+            assertEquals(0x66L, response.opcode)
+            assertEquals(4660L, response.parameter)
+            assertEquals(0, response.declaredLength)
+            assertArrayEquals(ByteArray(4), response.wireBody)
+        }
+    }
+
+    @Test fun unknownVersionSelectorAndUnexpectedBodyAreRejected() {
+        val protocol = EpsonSimulationProtocol(12)
+        assertEquals(0x66L, protocol.respond(request(0x70, 999))!!.opcode)
+        val malformed = request(0x70).copy(declaredLength = 1)
+        assertEquals(0x66L, protocol.respond(malformed)!!.opcode)
+    }
+
+    @Test fun observedControlFramesDoNotGenerateFakeCommandSuccess() {
+        val protocol = EpsonSimulationProtocol(1234)
+        assertNull(protocol.respond(request(0x10, 1)))
+        assertNull(protocol.respond(request(0x10, 4)))
+        assertEquals(0x66L, protocol.respond(request(0x10, 99))!!.opcode)
+        val greeting = protocol.greeting()
+        assertEquals(0x0fL, greeting.opcode)
+        assertEquals(1234, greeting.fieldB)
+        assertArrayEquals(byteArrayOf(0xdc.toByte(), 5, 0, 0), greeting.wireBody)
+    }
+
+    @Test fun rejectsInvalidIdentityInsteadOfSendingBrokenString() {
+        val protocol = EpsonSimulationProtocol(1) { "bad\u0000version" }
+        try { protocol.respond(request(0x70)); fail("invalid version") }
+        catch (_: IllegalArgumentException) { }
+    }
+}

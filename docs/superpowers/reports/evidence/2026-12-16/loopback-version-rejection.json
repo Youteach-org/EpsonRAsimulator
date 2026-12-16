@@ -1,0 +1,50 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 1,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 1,
+    "body": "00800000"
+  },
+  {
+    "tx": "0x66",
+    "error_parameter": 4660
+  },
+  {
+    "rx": "0x70",
+    "a": 1,
+    "b": 0,
+    "parameter": 1,
+    "body": "00000000"
+  },
+  {
+    "tx": "0x66",
+    "error_parameter": 4660
+  },
+  {
+    "probe_exit": 0,
+    "stdout": "ConnectETH3 result=0 name= mac=\nGetControllerVer result=4660 version=\n",
+    "stderr": ""
+  },
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 1,
+    "body": "b42c2600"
+  },
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 4,
+    "body": "ac302600"
+  }
+]

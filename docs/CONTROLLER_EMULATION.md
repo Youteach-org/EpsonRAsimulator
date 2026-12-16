@@ -9,3 +9,13 @@ The handler is deliberately supplied by the integration layer: a generic echo us
 Canonical runtime remains SharedRuntime, with one state observed by both 3D and RC+ Trainer. All mutations must remain serialized on the owning thread. Network workers must use immutable snapshots and dispatch via the owning scope, not mutate runtime directly. Tool/TCP, workcell, collision guard and motion ownership must remain enforced. Existing Cartesian orientation mapping is provisional; do not call it RC+-calibrated.
 
 Pending: real negotiation, dynamic query schema, joint/Cartesian commands, tool/point/I-O mapping, source/compiled runtime, lifecycle/UI integration, APK/device interoperability. No completion claim and no new APK installation for this foundation-only checkpoint.
+
+## Android integration checkpoint (2026-12-16)
+
+The earlier foundation-only description above is superseded for UI/lifecycle. EpsonSimulationProtocol now answers the independently verified version query and explicitly rejects other operations with diagnostic error 4660 via 0x66; 0x10 parameters 1/4 are observed without claiming complete watchdog semantics. No pose or motion success is fabricated.
+
+The project menu opens Conexión Epson RC+. It starts/stops a loopback listener manually, shows port/metadata/errors, exports bounded logs, and displays existing runtime joint and tool-mount values. Those UI values are not claimed as verified Epson wire coordinates. The server is disabled and closed in the background; it does not start automatically. INTERNET permission is declared. The UI never routes incoming motion into SharedRuntime yet.
+
+Full build produced app and instrumentation APKs and 778 passing local tests. Device execution and RC+ over USB remain pending. The application is not a complete Epson controller.
+
+Latest result: the production Kotlin version handler was verified through installed Epson COM on JVM and then Android over ADB USB. Android UI socket test passed; APK installed and background stop confirmed. This supersedes earlier device-pending statements, NOT the pending full negotiation/motion status. See INTEGRATION_TESTS.md and evidence/2026-12-16/android-usb-com-version.json (under superpowers/reports).

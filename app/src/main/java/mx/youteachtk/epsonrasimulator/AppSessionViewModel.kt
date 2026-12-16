@@ -35,7 +35,14 @@ class AppSessionViewModel(
 ) : ViewModel() {
     val bundle: AppRuntimeBundle = initialBundle
     private val simulationTicker = SimulationTicker(bundle.runtime, viewModelScope)
-    fun setForeground(value: Boolean) = simulationTicker.setForeground(value)
+    private val epsonProtocol = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSimulationProtocol(
+        java.security.SecureRandom().nextInt(65536))
+    val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
+        greeting = epsonProtocol::greeting, handler = epsonProtocol::respond).apply { setStartAllowed(false) }
+    fun setForeground(value: Boolean) {
+        simulationTicker.setForeground(value)
+        epsonServer.setStartAllowed(value)
+    }
     val visualProgrammingSession = VisualProgrammingSession()
     val visualProgrammingAdapter = bundle.adapters.visualSourceLanguageFor(
         bundle.runtime.state.simulatorAdapterId
@@ -139,6 +146,7 @@ class AppSessionViewModel(
     fun dismissPersistenceMessage() { persistence?.dismissMessage() }
 
     override fun onCleared() {
+        epsonServer.setStartAllowed(false)
         simulationTicker.close()
         persistenceSubscription?.cancel()
         persistence?.close()
