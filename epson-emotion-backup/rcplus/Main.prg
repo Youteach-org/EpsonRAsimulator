@@ -9,6 +9,7 @@ Global Real altura, escala, escalaMax, margen
 Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
 Global Real holguraBorrado
+Global Real retiroCarga
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
@@ -225,6 +226,7 @@ Function Parametros
     altura = 15
     escalaMax = 1.5
     margen = 30
+    retiroCarga = 60
     insercion = 0
     separacion = 40
     aproxZ = 60
@@ -579,15 +581,17 @@ Function CalcularAgarre
         grados = (indice - 30) * 15
         radianes = grados * piValor / 180
         zSegura = CZ(P30) + largo * Sin(radianes)
-        P(indice) = P30 +X(largo * (Cos(radianes) - 1)) +Z(zSegura - CZ(P30))
+        ' Mantener el agarre del lado derecho; alejar la carga hacia +Y.
+        P(indice) = P30 +Y(retiroCarga * Sin(radianes)) +Z(zSegura - CZ(P30))
         If variante = 1 Then
             CU(P(indice)) = 180
             CV(P(indice)) = -90 + grados
             CW(P(indice)) = 180
         Else
-            CU(P(indice)) = 180
-            CV(P(indice)) = -90 + grados
-            CW(P(indice)) = 0
+            ' Continuidad de orientacion desde la variante 2 del agarre.
+            CU(P(indice)) = 0
+            CV(P(indice)) = 90 - grados
+            CW(P(indice)) = 180
         EndIf
     Next indice
     For indice = 37 To 42
@@ -601,11 +605,16 @@ Function CalcularAgarre
         EndIf
         CU(P(indice)) = uGiro
     Next indice
-    ' P43-P48: recuperar horizontal a altura de presentacion.
+    ' Retorno fuera del cuerpo: conservar Y exterior y recuperar horizontal
+    ' descendiendo progresivamente, sin bajar el borde al suelo.
     For indice = 43 To 48
         P(indice) = P(78 - indice)
-        CZ(P(indice)) = CZ(P36)
+        grados = (48 - indice) * 15
+        radianes = grados * piValor / 180
+        CY(P(indice)) = by + retiroCarga
+        CZ(P(indice)) = bz + margen + (largo + 5 - margen) * Sin(radianes)
     Next indice
+    ' Solo despues de recuperar horizontal, alinear sobre la esponja.
     P49 = P4 +Z(margen)
 Fend
 
@@ -1026,6 +1035,30 @@ Function BorrarFigura(figura As Integer)
     Print "TRAYECTORIA DE BORRADO TERMINADA"
 Fend
 
+' Verificar orientacion antes de trasladar horizontalmente la carga.
+Function ComprobarOrientacionCarga
+    String carga$
+    Double cargaRX, cargaRY, cargaRZ
+    carga$ = "Pizarron"
+    SimGet carga$.RotationX, cargaRX
+    SimGet carga$.RotationY, cargaRY
+    SimGet carga$.RotationZ, cargaRZ
+    If Cos((cargaRX - gRotX) * piValor / 180) < 0.9998 Or Cos((cargaRY - gRotY) * piValor / 180) < 0.9998 Or Cos((cargaRZ - gRotZ) * piValor / 180) < 0.9998 Then
+        MsgBox "La carga no recupero su orientacion inicial. No se trasladara sobre la esponja."
+        Quit All
+    EndIf
+Fend
+
+Function InformarCarga
+    String carga$
+    Double cargaX, cargaY, cargaZ
+    carga$ = "Pizarron"
+    SimGet carga$.PositionX, cargaX
+    SimGet carga$.PositionY, cargaY
+    SimGet carga$.PositionZ, cargaZ
+    Print "CENTRO CARGA XYZ: ", cargaX, cargaY, cargaZ
+Fend
+
 Function ComprobarHorizontal
     String objeto$
     Double borCheckX, borCheckY, borCheckZ
@@ -1112,27 +1145,36 @@ Function Manipular
         Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * 15
         Print "J2 ACTUAL/DESTINO: ", Agl(2), PAgl(P(indice), 2)
         Move P(indice) ROT
+        Call InformarCarga
     Next indice
     Print "FIGURA DERECHA"
     If frente <> 0 Then
         For indice = 37 To 42
+            Print "PRESENTACION P", indice
             Move P(indice) ROT
+            Call InformarCarga
         Next indice
     EndIf
     Print "MOSTRANDO PIZARRON"
     Wait 4
     If frente <> 0 Then
         For indice = 41 To 36 Step -1
+            Print "RETIRAR PRESENTACION P", indice
             Move P(indice) ROT
+            Call InformarCarga
         Next indice
     EndIf
     For indice = 43 To 48
+        Print "HORIZONTALIZAR FUERA DEL ROBOT P", indice
         Move P(indice) ROT
+        Call InformarCarga
     Next indice
-    Call ComprobarHorizontal
-    Print "PIZARRON HORIZONTAL SOBRE ESPONJA"
+    Call ComprobarOrientacionCarga
+    Print "PIZARRON HORIZONTAL FUERA DEL ROBOT"
     SpeedS 5
     Move P49
+    Call ComprobarHorizontal
+    Print "PIZARRON ALINEADO SOBRE ESPONJA"
     Move P5
     SpeedS 2
     Move P4
