@@ -9,7 +9,7 @@ Global Real altura, escala, escalaMax, margen
 Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
 Global Real holguraBorrado
-Global Real retiroCarga, ajusteXCarga, holguraCarga
+Global Real retiroCarga, ajusteXCarga, holguraCarga, salidaXCarga
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
@@ -222,12 +222,13 @@ Function Parametros
     gCentroX = 0
     gCentroY = 320
     suelo = 0
-    esponja = 140
+    esponja = 100
     altura = 15
     escalaMax = 1.5
     margen = 30
     retiroCarga = 100
     ajusteXCarga = 0
+    salidaXCarga = 30
     holguraCarga = 10
     insercion = 0
     separacion = 40
@@ -566,7 +567,7 @@ Function CalcularAgarre
     Integer indice
     Real grados, radianes, radio, largo
     Real zSegura, uGiro
-    Real fraccionRetiro
+    Real fraccionRetiro, desplazamientoX, fraccionFinal
     radio = hx - insercion
     largo = hx + radio
     If variante = 1 Then
@@ -589,7 +590,15 @@ Function CalcularAgarre
             fraccionRetiro = 1
         EndIf
         zSegura = CZ(P30) + largo * Sin(radianes) + holguraCarga * fraccionRetiro
-        P(indice) = P30 -X(ajusteXCarga * fraccionRetiro) +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
+        ' Salir hacia +X hasta 30 grados, sin plegar hacia el cuerpo.
+        ' Solo corregir X hacia dentro en la segunda mitad del giro.
+        If grados <= 45 Then
+            desplazamientoX = salidaXCarga * fraccionRetiro
+        Else
+            fraccionFinal = (grados - 45) / 45.0
+            desplazamientoX = salidaXCarga * (1 - fraccionFinal) - ajusteXCarga * fraccionFinal
+        EndIf
+        P(indice) = P30 +X(desplazamientoX) +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
         If variante = 1 Then
             CU(P(indice)) = 180
             CV(P(indice)) = -90 + grados
@@ -653,7 +662,7 @@ Function BuscarAgarre
     Double semianchoReal, semilargoReal
     Real retiroReal
     Integer pasoY, pasoX, rutaNueva, pasoHolgura
-    Integer rechazoNuevo
+    Integer rechazoNuevo, pasoSalida
     Tool 2
     j6Referencia = Agl(6)
     mejorPunto = 0
@@ -732,29 +741,34 @@ Function BuscarAgarre
     For pasoHolgura = 0 To 1
         If rutaNueva = 0 Then
             holguraCarga = 10 - 5 * pasoHolgura
-            For pasoY = 0 To 4
+            For pasoSalida = 0 To 2
                 If rutaNueva = 0 Then
-                    retiroCarga = 100 - 15 * pasoY
+                    salidaXCarga = 30 - 15 * pasoSalida
                     For pasoX = 0 To 4
                         If rutaNueva = 0 Then
                             ajusteXCarga = 25 * pasoX
-                            Call CalcularAgarre
-                            Call VerificarAgarre
-                            If agarreValido = 1 Then
-                                Call AjustarEntradaAgarre
-                                If agarreValido = 1 Then
+                            For pasoY = 0 To 4
+                                If rutaNueva = 0 Then
+                                    retiroCarga = 100 - 15 * pasoY
+                                    Call CalcularAgarre
                                     Call VerificarAgarre
+                                    If agarreValido = 1 Then
+                                        Call AjustarEntradaAgarre
+                                        If agarreValido = 1 Then
+                                            Call VerificarAgarre
+                                        EndIf
+                                    EndIf
+                                    If agarreValido = 1 Then
+                                        rutaNueva = 1
+                                    Else
+                                        rechazoNuevo = puntoError
+                                    EndIf
                                 EndIf
-                            EndIf
-                            If agarreValido = 1 Then
-                                rutaNueva = 1
-                            Else
-                                rechazoNuevo = puntoError
-                            EndIf
+                            Next pasoY
                         EndIf
                     Next pasoX
                 EndIf
-            Next pasoY
+            Next pasoSalida
         EndIf
     Next pasoHolgura
     If rutaNueva = 0 Then
@@ -763,7 +777,8 @@ Function BuscarAgarre
         Quit All
     EndIf
     Print "RETIRO Y CARGA: ", retiroCarga
-    Print "AJUSTE X CARGA: ", ajusteXCarga
+    Print "SALIDA X INICIAL: ", salidaXCarga
+    Print "AJUSTE X FINAL: ", ajusteXCarga
     Print "HOLGURA ADICIONAL Z: ", holguraCarga
     Print "P36 XYZ: ", CX(P36), CY(P36), CZ(P36)
     Print "AGARRE DEL MISMO LADO Y CONFIGURACION DE REFERENCIA"
@@ -1277,6 +1292,8 @@ Function Manipular
     For indice = 31 To 36
         Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * 15
         Print "J2 ACTUAL/DESTINO: ", Agl(2), PAgl(P(indice), 2)
+        Print "J4 ACTUAL/DESTINO: ", Agl(4), PAgl(P(indice), 4)
+        Print "XYZ DESTINO: ", CX(P(indice)), CY(P(indice)), CZ(P(indice))
         Move P(indice) ROT
         Call InformarCarga
     Next indice
