@@ -1,7 +1,7 @@
 ' EPSON EMOTION - C4 - PIZARRON HORIZONTAL SOBRE ESPONJA
 ' SOLO SIMULADOR RC+ - HOME DEL USUARIO INALTERABLE
 ' El HOME se configura exclusivamente en el Administrador del robot.
-' Caja X=295, Y=397, Z=3 mm; rotacion inicial 0,0,0
+' Caja X=397, Y=295, Z=3 mm; rotacion inicial 0,0,0
 Global Double bx, by, bz, hx, hy, hz
 Global Double gRotX, gRotY, gRotZ
 Global Real gCentroX, gCentroY, suelo, esponja
@@ -226,12 +226,12 @@ Function Parametros
     altura = 15
     escalaMax = 1.5
     margen = 30
-    retiroCarga = 100
+    retiroCarga = 40
     insercion = 0
     separacion = 40
     aproxZ = 60
     giroMordazas = 0
-    frente = 90
+    frente = 180
     agarreValido = 0
     dibujoValido = 0
     soloPrueba = 0
@@ -348,8 +348,8 @@ Function AcomodarPizarron
     SimSet objeto$.RotationX, 0.0
     SimSet objeto$.RotationY, 0.0
     SimSet objeto$.RotationZ, 0.0
-    SimSet objeto$.HalfSizeX, 147.5
-    SimSet objeto$.HalfSizeY, 198.5
+    SimSet objeto$.HalfSizeX, 198.5
+    SimSet objeto$.HalfSizeY, 147.5
     SimSet objeto$.HalfSizeZ, 1.5
     SimSet objeto$.PositionX, xReset
     SimSet objeto$.PositionY, yReset
@@ -378,10 +378,10 @@ Function LeerPizarron
     SimGet objeto$.RotationX, gRotX
     SimGet objeto$.RotationY, gRotY
     SimGet objeto$.RotationZ, gRotZ
-    If Abs(hx - 147.5) > 1 Or Abs(hy - 198.5) > 1 Or Abs(hz - 1.5) > 0.5 Then
-        Print "CONFIGURAR PIZARRON X=295 Y=397 Z=3"
+    If Abs(hx - 198.5) > 1 Or Abs(hy - 147.5) > 1 Or Abs(hz - 1.5) > 0.5 Then
+        Print "CONFIGURAR PIZARRON X=397 Y=295 Z=3"
         Print "SEMIDIMENSIONES: ", hx, hy, hz
-        MsgBox "Dimensiones de pizarron incorrectas. Se esperaba X295 Y397 Z3."
+        MsgBox "Dimensiones de pizarron incorrectas. Se esperaba X397 Y295 Z3."
         Quit All
     EndIf
     If Abs(gRotX) > 0.1 Or Abs(gRotY) > 0.1 Or Abs(gRotZ) > 0.1 Then
@@ -565,16 +565,17 @@ Function CalcularAgarre
     Real grados, radianes, radio, largo
     Real zSegura, uGiro
     Real fraccionRetiro
-    radio = hx - insercion
-    largo = hx + radio
+    ' Borde largo de 397 mm situado en +Y.
+    radio = hy - insercion
+    largo = hy + radio
     If variante = 1 Then
-        P80 = XY(bx + radio, by, bz, 0, -90, 0)
+        P80 = XY(bx, by + radio, bz, 90, -90, 0)
     Else
-        P80 = XY(bx + radio, by, bz, 180, 90, 0)
+        P80 = XY(bx, by + radio, bz, -90, 90, 0)
     EndIf
     Call AsignarConfiguracion(configuracion)
     P4 = P80
-    P3 = P4 +X(separacion + insercion)
+    P3 = P4 +Y(separacion + insercion)
     P2 = P3 +Z(aproxZ)
     P5 = P4 +Z(5)
     P30 = P5
@@ -589,12 +590,12 @@ Function CalcularAgarre
         zSegura = CZ(P30) + largo * Sin(radianes) + margen * fraccionRetiro
         P(indice) = P30 +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
         If variante = 1 Then
-            CU(P(indice)) = 180
+            CU(P(indice)) = -90
             CV(P(indice)) = -90 + grados
             CW(P(indice)) = 180
         Else
             ' Continuidad de orientacion desde la variante 2 del agarre.
-            CU(P(indice)) = 0
+            CU(P(indice)) = 90
             CV(P(indice)) = 90 - grados
             CW(P(indice)) = 180
         EndIf
@@ -616,7 +617,7 @@ Function CalcularAgarre
         P(indice) = P(78 - indice)
         grados = (48 - indice) * 15
         radianes = grados * piValor / 180
-        CY(P(indice)) = by + retiroCarga
+        CY(P(indice)) = CY(P4) + retiroCarga
         CZ(P(indice)) = bz + margen + (largo + 5) * Sin(radianes)
     Next indice
     ' Solo despues de recuperar horizontal, alinear sobre la esponja.
@@ -713,7 +714,7 @@ Function BuscarAgarre
         MsgBox "La configuracion de agarre elegida no paso la comprobacion final."
         Quit All
     EndIf
-    Print "AGARRE CON MENOR GIRO J6"
+    Print "AGARRE BORDE LARGO +Y CON MENOR GIRO J6"
     Print "J6 REFERENCIA: ", j6Referencia
     Print "J6 P2: ", PAgl(P2, 6)
     Print "J6 P3: ", PAgl(P3, 6)
@@ -1214,7 +1215,7 @@ Function MoverTrazo(numeroPunto As Integer)
 Fend
 
 Function InicioTrazo(dx As Real, dy As Real)
-    P21 = P1 +X(dy * escala) -Y(dx * escala)
+    P21 = P1 +X(dx * escala) +Y(dy * escala)
     If soloPrueba = 1 Then
         P22 = P21 +Z(altura)
         If Not TargetOK(P22) Then
@@ -1231,7 +1232,7 @@ Function InicioTrazo(dx As Real, dy As Real)
 Fend
 
 Function Trazo(dx As Real, dy As Real)
-    P21 = P1 +X(dy * escala) -Y(dx * escala)
+    P21 = P1 +X(dx * escala) +Y(dy * escala)
     If soloPrueba = 1 Then
         If Not TargetOK(P21) Then
             dibujoValido = 0
