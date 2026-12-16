@@ -226,7 +226,7 @@ Function Parametros
     altura = 15
     escalaMax = 1.5
     margen = 30
-    retiroCarga = 60
+    retiroCarga = 100
     insercion = 0
     separacion = 40
     aproxZ = 60
@@ -564,6 +564,7 @@ Function CalcularAgarre
     Integer indice
     Real grados, radianes, radio, largo
     Real zSegura, uGiro
+    Real fraccionRetiro
     radio = hx - insercion
     largo = hx + radio
     If variante = 1 Then
@@ -580,9 +581,13 @@ Function CalcularAgarre
     For indice = 31 To 36
         grados = (indice - 30) * 15
         radianes = grados * piValor / 180
-        zSegura = CZ(P30) + largo * Sin(radianes)
-        ' Mantener el agarre del lado derecho; alejar la carga hacia +Y.
-        P(indice) = P30 +Y(retiroCarga * Sin(radianes)) +Z(zSegura - CZ(P30))
+        ' Completar separacion antes de la zona critica de 45 grados.
+        fraccionRetiro = grados / 30.0
+        If fraccionRetiro > 1 Then
+            fraccionRetiro = 1
+        EndIf
+        zSegura = CZ(P30) + largo * Sin(radianes) + margen * fraccionRetiro
+        P(indice) = P30 +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
         If variante = 1 Then
             CU(P(indice)) = 180
             CV(P(indice)) = -90 + grados
@@ -612,7 +617,7 @@ Function CalcularAgarre
         grados = (48 - indice) * 15
         radianes = grados * piValor / 180
         CY(P(indice)) = by + retiroCarga
-        CZ(P(indice)) = bz + margen + (largo + 5 - margen) * Sin(radianes)
+        CZ(P(indice)) = bz + margen + (largo + 5) * Sin(radianes)
     Next indice
     ' Solo despues de recuperar horizontal, alinear sobre la esponja.
     P49 = P4 +Z(margen)
