@@ -179,9 +179,9 @@ Fend
 Function Parametros
     piValor = 3.14159265
     gCentroX = 0
-    gCentroY = 400
+    gCentroY = 320
     suelo = 0
-    esponja = 50
+    esponja = 90
     altura = 15
     escalaMax = 1.5
     margen = 30
