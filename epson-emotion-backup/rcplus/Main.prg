@@ -176,6 +176,26 @@ Function main12
     Print "PRUEBA DE APROXIMACION Y RETORNO TERMINADA"
 Fend
 
+' main13: prueba de dibujo sin agarre ni borrado.
+Function main13
+    Call Configurar
+    Call ReiniciarSimulacion
+    Call DefinirPlumon
+    Call BuscarDibujo
+    Tool 1
+    Call EntrarDibujo
+    SpeedS 40
+    AccelS 100
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
+    Call DibujarFigura(1)
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
+    Call MoverTrazo(20)
+    Call SalirDibujo
+    Print "DIBUJO TERMINADO EN HOME"
+Fend
+
 Function Parametros
     piValor = 3.14159265
     gCentroX = 0
@@ -475,7 +495,7 @@ Function EntrarDibujo
     EndIf
     etapaEntrada$ = "P20: descenso de aproximacion"
     Print etapaEntrada$
-    Move P20
+    Call MoverTrazo(20)
     Exit Function
 FalloEntrada:
     errorEntrada = Err
@@ -490,7 +510,7 @@ Function SalirDibujo
     AccelS 120
     SpeedR 20
     AccelR 40, 40
-    Move P26
+    Call MoverTrazo(26)
     If Abs(CU(P25) - CU(Here)) > 0.1 Or Abs(CV(P25) - CV(Here)) > 0.1 Or Abs(CW(P25) - CW(Here)) > 0.1 Then
         Move P25 ROT
     EndIf
@@ -649,10 +669,12 @@ Function EjecutarCiclo(figura As Integer)
     Call EntrarDibujo
     SpeedS 40
     AccelS 100
-    Move P1 +Z(altura)
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
     Call DibujarFigura(figura)
-    Move P1 +Z(altura)
-    Move P20
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
+    Call MoverTrazo(20)
     Print "DIBUJO TERMINADO"
     Call SalirDibujo
     Print "ETAPA 7: MANIPULAR Y DEVOLVER"
@@ -900,11 +922,11 @@ Function BorrarFigura(figura As Integer)
     AccelS 100
     CP Off
     Print "INICIANDO BORRADO DE FIGURA: ", figura
-    Go P61
-    Move P62
+    Go LJM(P61, Here, 2)
+    Call MoverTrazo(62)
     Call DibujarFigura(figura)
-    Move P62
-    Move P61
+    Call MoverTrazo(62)
+    Call MoverTrazo(61)
     Print "TRAYECTORIA DE BORRADO TERMINADA"
 Fend
 
@@ -1031,6 +1053,18 @@ Function LimpiarCom
     Loop
 Fend
 
+' Ajustar J4Flag y J6Flag respecto a la posicion REAL de inicio.
+' No cambia XYZ, UVW, familia de muneca ni HOME.
+Function MoverTrazo(numeroPunto As Integer)
+    P28 = LJM(P(numeroPunto), Here, 2)
+    If Not TargetOK(P28) Then
+        Print "DESTINO NO ALCANZABLE TRAS LJM: P", numeroPunto
+        MsgBox "Destino no alcanzable despues de ajustar J4 y J6."
+        Quit All
+    EndIf
+    Move P28
+Fend
+
 Function InicioTrazo(dx As Real, dy As Real)
     P21 = P1 +X(dy * escala) -Y(dx * escala)
     If soloPrueba = 1 Then
@@ -1043,8 +1077,9 @@ Function InicioTrazo(dx As Real, dy As Real)
         EndIf
         Exit Function
     EndIf
-    Move P21 +Z(altura)
-    Move P21
+    P22 = P21 +Z(altura)
+    Call MoverTrazo(22)
+    Call MoverTrazo(21)
 Fend
 
 Function Trazo(dx As Real, dy As Real)
@@ -1055,7 +1090,7 @@ Function Trazo(dx As Real, dy As Real)
         EndIf
         Exit Function
     EndIf
-    Move P21
+    Call MoverTrazo(21)
 Fend
 
 Function FinTrazo
@@ -1066,7 +1101,8 @@ Function FinTrazo
         EndIf
         Exit Function
     EndIf
-    Move Here +Z(altura)
+    P22 = Here +Z(altura)
+    Call MoverTrazo(22)
 Fend
 
 Function DibujarSegmento(xInicial As Real, yInicial As Real, xFinal As Real, yFinal As Real)
