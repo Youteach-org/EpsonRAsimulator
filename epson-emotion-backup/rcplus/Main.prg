@@ -1,11 +1,16 @@
-' EPSON EMOTION - C4 - SOLO CONTROLADOR VIRTUAL
-' Respaldo reconstruido del ultimo codigo del chat; NO validado
-Global Double bx, by, bz
-Global Double hx, hy, hz
-Global Real escala, altura, insercion, separacion
-Global Real alturaAproximacion, piValor, giroMordazas
-Global Real distanciaGiro, alturaRetorno
-Global Integer configuracion, variante, agarreValido, puntoError
+' EPSON EMOTION - C4 - PIZARRON HORIZONTAL SOBRE ESPONJA
+' SOLO SIMULADOR RC+ - BORRADO POR TRAZOS 2026-12-15
+' Caja X=295, Y=397, Z=3 mm; rotacion inicial 0,0,0
+Global Double bx, by, bz, hx, hy, hz
+Global Double gRotX, gRotY, gRotZ
+Global Real gCentroX, gCentroY, suelo, esponja
+Global Real altura, escala, escalaMax, margen
+Global Real insercion, separacion, aproxZ
+Global Real piValor, giroMordazas, frente
+Global Real holguraBorrado
+Global Integer figuraBorrado
+Global Integer configuracion, variante, sentido
+Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
 
 Function main
     String dato$, linea$, gesto$
@@ -69,11 +74,9 @@ Function main1
 Fend
 
 Function main2
-    Integer figura
-    figura = 1
     Call Configurar
     Call ReiniciarSimulacion
-    Call EjecutarCiclo(figura)
+    Call EjecutarCiclo(1)
 Fend
 
 Function main3
@@ -87,24 +90,75 @@ Fend
 Function main4
     Call Parametros
     Call ConfigurarTools
-    Call LeerPizarron
-    Call GenerarPuntos
-    Tool 2
+    Call AcomodarPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(0)
+    Call BuscarDibujo
     Call BuscarAgarre
     Tool 0
-    Print "DIAGNOSTICO TERMINADO"
-    Print "NO SE REALIZARON MOVIMIENTOS"
+    Print "DESTINOS COMPROBADOS SIN MOVIMIENTO"
+Fend
+
+' main5: borrado aislado de la figura 1, sin ESP32 ni Pick.
+Function main5
+    Call Parametros
+    Call AcomodarPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(figuraBorrado)
+    Call ConfigurarMotor
+    Call BorrarFigura(figuraBorrado)
+    Call HomeAbajo
+Fend
+
+' main6: calcula y comprueba destinos de borrado sin mover.
+Function main6
+    Call Parametros
+    Call AcomodarPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(0)
+    Tool 0
+    Print "BORRADO: DIAGNOSTICO TERMINADO SIN MOVIMIENTO"
+    MsgBox "Diagnostico main6 terminado. No se ordeno movimiento. Para probar borrado ejecutar main5."
+Fend
+
+' main7: contacto nominal de borrado; SOLO SIMULADOR.
+' Ejecutar despues de comprobar main6 y main5.
+Function main7
+    Call Parametros
+    holguraBorrado = 0
+    Call AcomodarPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(figuraBorrado)
+    Call ConfigurarMotor
+    Call BorrarFigura(figuraBorrado)
+    Call HomeAbajo
+Fend
+
+' main8: solo restablece el pizarron, sin movimiento del brazo.
+Function main8
+    Call Parametros
+    Call AcomodarPizarron
 Fend
 
 Function Parametros
     piValor = 3.14159265
+    gCentroX = 0
+    gCentroY = 400
+    suelo = 0
+    esponja = 50
     altura = 15
-    escala = 1
-    insercion = 5
+    escalaMax = 1.5
+    margen = 30
+    insercion = 0
     separacion = 40
-    alturaAproximacion = 100
-    giroMordazas = 0
+    aproxZ = 60
+    giroMordazas = 90
+    frente = 90
     agarreValido = 0
+    dibujoValido = 0
+    soloPrueba = 0
+    holguraBorrado = 2
+    figuraBorrado = 1
 Fend
 
 Function Configurar
@@ -149,6 +203,7 @@ Function HomeAbajo
     sentido3 = sentido3 * Cos(CW(P0) * piValor / 180)
     If sentido3 > -0.99 Then
         Print "ERROR: HOME NO VERTICAL"
+        MsgBox "HOME no vertical. No se inicia movimiento."
         Quit All
     EndIf
     Speed 5
@@ -174,28 +229,39 @@ ErrorLiberar:
         EResume YaLiberado
     EndIf
     Print "ERROR AL LIBERAR: ", Err
+    MsgBox "No fue posible liberar el pizarron. Revisar mensaje de error en Ejecucion."
     Quit All
 YaLiberado:
     Print "PIZARRON LIBERADO"
 Fend
 
-Function ReiniciarSimulacion
+' Restablece la caja horizontal sin mover el robot.
+Function AcomodarPizarron
     String objeto$
+    Double xReset, yReset, zReset
     objeto$ = "Pizarron"
+    xReset = gCentroX
+    yReset = gCentroY
+    zReset = suelo + esponja + 1.5
     Call LiberarPizarron
-    SimSet objeto$.PositionX, 0.0
-    SimSet objeto$.PositionY, 400.0
-    SimSet objeto$.PositionZ, 100.0
     SimSet objeto$.RotationX, 0.0
     SimSet objeto$.RotationY, 0.0
     SimSet objeto$.RotationZ, 0.0
+    SimSet objeto$.HalfSizeX, 147.5
+    SimSet objeto$.HalfSizeY, 198.5
+    SimSet objeto$.HalfSizeZ, 1.5
+    SimSet objeto$.PositionX, xReset
+    SimSet objeto$.PositionY, yReset
+    SimSet objeto$.PositionZ, zReset
     SimSet ResetCollision
     Call LeerPizarron
-    Call GenerarPuntos
+    Print "PIZARRON HORIZONTAL RESTAURADO"
+Fend
+
+Function ReiniciarSimulacion
+    Call AcomodarPizarron
     Call HomeAbajo
     Call RegistrarHome
-    Print "PIZARRON RESTAURADO"
-    Print "SIMULACION REINICIADA"
 Fend
 
 Function LeerPizarron
@@ -207,135 +273,157 @@ Function LeerPizarron
     SimGet objeto$.HalfSizeX, hx
     SimGet objeto$.HalfSizeY, hy
     SimGet objeto$.HalfSizeZ, hz
-    escala = 1
-    If (hy - 10) / 78.5 < escala Then
-        escala = (hy - 10) / 78.5
-    EndIf
-    If (hx - 10) / 44 < escala Then
-        escala = (hx - 10) / 44
-    EndIf
-    If escala <= 0 Then
-        Print "ERROR EN DIMENSIONES"
+    SimGet objeto$.RotationX, gRotX
+    SimGet objeto$.RotationY, gRotY
+    SimGet objeto$.RotationZ, gRotZ
+    If Abs(hx - 147.5) > 1 Or Abs(hy - 198.5) > 1 Or Abs(hz - 1.5) > 0.5 Then
+        Print "CONFIGURAR PIZARRON X=295 Y=397 Z=3"
+        Print "SEMIDIMENSIONES: ", hx, hy, hz
+        MsgBox "Dimensiones de pizarron incorrectas. Se esperaba X295 Y397 Z3."
         Quit All
     EndIf
-    distanciaGiro = hx * 2 - insercion
-    Print "CENTRO: ", bx, by, bz
-    Print "ANCHO: ", hx * 2
-    Print "LARGO: ", hy * 2
-    Print "ESPESOR: ", hz * 2
-    Print "ESCALA: ", escala
-    Print "RADIO DE LEVANTAMIENTO: ", distanciaGiro
-Fend
-
-Function GenerarPuntos
-    Real superficieZ
-    superficieZ = bz + hz
-    P1 = XY(bx, by, superficieZ, 0, 0, 180)
-    P20 = P1 +Z(altura + 40)
+    If Abs(gRotX) > 0.1 Or Abs(gRotY) > 0.1 Or Abs(gRotZ) > 0.1 Then
+        Print "PIZARRON DEBE TENER ROTACIONES CERO"
+        MsgBox "Rotaciones del pizarron incorrectas."
+        Quit All
+    EndIf
+    escala = escalaMax
+    If (hx - 15) / 44 < escala Then
+        escala = (hx - 15) / 44
+    EndIf
+    If (hy - 15) / 44 < escala Then
+        escala = (hy - 15) / 44
+    EndIf
     agarreValido = 0
-    Print "PUNTOS DE DIBUJO CALCULADOS"
+    dibujoValido = 0
+    Print "CENTRO: ", bx, by, bz
+    Print "ESCALA: ", escala
 Fend
 
 Function AsignarConfiguracion(opcion As Integer)
     Select opcion
         Case 1
-            P4 = P4 /R /A /NF
+            P80 = P80 /R /A /NF
         Case 2
-            P4 = P4 /R /A /F
+            P80 = P80 /R /A /F
         Case 3
-            P4 = P4 /R /B /NF
+            P80 = P80 /R /B /NF
         Case 4
-            P4 = P4 /R /B /F
+            P80 = P80 /R /B /F
         Case 5
-            P4 = P4 /L /A /NF
+            P80 = P80 /L /A /NF
         Case 6
-            P4 = P4 /L /A /F
+            P80 = P80 /L /A /F
         Case 7
-            P4 = P4 /L /B /NF
+            P80 = P80 /L /B /NF
         Case 8
-            P4 = P4 /L /B /F
+            P80 = P80 /L /B /F
     Send
 Fend
 
-Function CalcularGiros
+Function BuscarDibujo
+    Integer opcion, orientacion, figura
+    Tool 1
+    soloPrueba = 1
+    For orientacion = 1 To 2
+        For opcion = 1 To 8
+            If orientacion = 1 Then
+                P80 = XY(bx, by, bz + hz, 0, 0, 180)
+            Else
+                P80 = XY(bx, by, bz + hz, 180, 0, 180)
+            EndIf
+            Call AsignarConfiguracion(opcion)
+            P1 = P80
+            P20 = P1 +Z(altura + 40)
+            dibujoValido = 1
+            P22 = P1 +Z(altura)
+            If Not TargetOK(P20) Then
+                dibujoValido = 0
+            EndIf
+            If Not TargetOK(P22) Then
+                dibujoValido = 0
+            EndIf
+            For figura = 1 To 6
+                If dibujoValido = 1 Then
+                    Call DibujarFigura(figura)
+                EndIf
+            Next figura
+            If dibujoValido = 1 Then
+                soloPrueba = 0
+                Print "PLANO DE DIBUJO X-Y VALIDO"
+                Exit Function
+            EndIf
+        Next opcion
+    Next orientacion
+    soloPrueba = 0
+    Print "NO SE ENCONTRO CONFIGURACION DE DIBUJO"
+    MsgBox "No se encontro una postura alcanzable para dibujar."
+    Quit All
+Fend
+
+Function CalcularAgarre
     Integer indice
-    Real grados, radianes, avanceX, avanceZ
+    Real grados, radianes, radio, largo
+    Real zSegura, uGiro
+    radio = hx - insercion
+    largo = hx + radio
+    If variante = 1 Then
+        P80 = XY(bx + radio, by, bz, 0, -90, 0)
+    Else
+        P80 = XY(bx + radio, by, bz, 180, 90, 0)
+    EndIf
+    Call AsignarConfiguracion(configuracion)
+    P4 = P80
+    P3 = P4 +X(separacion + insercion)
+    P2 = P3 +Z(aproxZ)
+    P5 = P4 +Z(5)
     P30 = P5
     For indice = 31 To 36
         grados = (indice - 30) * 15
         radianes = grados * piValor / 180
-        avanceX = distanciaGiro * (Cos(radianes) - 1)
-        avanceZ = (distanciaGiro + 10) * Sin(radianes)
-        P(indice) = P30 +X(avanceX) +Z(avanceZ)
+        zSegura = CZ(P30) + largo * Sin(radianes)
+        P(indice) = P30 +X(largo * (Cos(radianes) - 1)) +Z(zSegura - CZ(P30))
         If variante = 1 Then
             CU(P(indice)) = 180
             CV(P(indice)) = -90 + grados
             CW(P(indice)) = 180
         Else
-            CU(P(indice)) = 0
-            CV(P(indice)) = 90 - grados
-            CW(P(indice)) = 180
+            CU(P(indice)) = 180
+            CV(P(indice)) = -90 + grados
+            CW(P(indice)) = 0
         EndIf
     Next indice
-    P37 = P36
-    P38 = P36
-    P39 = P36
-    CU(P37) = CU(P36) - 30
-    CU(P38) = CU(P36) - 60
-    CU(P39) = CU(P36) - 90
-    Call CalcularRetorno
-Fend
-
-Function CalcularRetorno
-    Integer indice, origen
-    Real diferenciaZ
-    alturaRetorno = CZ(P36)
-    For indice = 40 To 45
-        origen = 75 - indice
-        diferenciaZ = alturaRetorno - CZ(P(origen))
-        P(indice) = P(origen) +Z(diferenciaZ)
+    For indice = 37 To 42
+        P(indice) = P36
+        uGiro = CU(P36) + sentido * frente * (indice - 36) / 6
+        If uGiro > 180 Then
+            uGiro = uGiro - 360
+        EndIf
+        If uGiro < -180 Then
+            uGiro = uGiro + 360
+        EndIf
+        CU(P(indice)) = uGiro
     Next indice
-    P46 = P4 +Z(30)
-    P47 = P4 +Z(5)
-Fend
-
-Function CalcularAgarre
-    Real agarreX
-    agarreX = bx + hx - insercion
-    If variante = 1 Then
-        P4 = XY(agarreX, by, bz, 0, -90, 0)
-    Else
-        P4 = XY(agarreX, by, bz, 180, 90, 0)
-    EndIf
-    Call AsignarConfiguracion(configuracion)
-    P3 = P4 +X(separacion + insercion)
-    P2 = P3 +Z(alturaAproximacion)
-    P5 = P4 +Z(5)
-    Call CalcularGiros
+    ' P43-P48: recuperar horizontal a altura de presentacion.
+    For indice = 43 To 48
+        P(indice) = P(78 - indice)
+        CZ(P(indice)) = CZ(P36)
+    Next indice
+    P49 = P4 +Z(margen)
 Fend
 
 Function VerificarAgarre
     Integer indice
     agarreValido = 0
-    puntoError = 2
-    If TargetOK(P2) = False Then
-        Exit Function
-    EndIf
-    puntoError = 3
-    If TargetOK(P3) = False Then
-        Exit Function
-    EndIf
-    puntoError = 4
-    If TargetOK(P4) = False Then
-        Exit Function
-    EndIf
-    puntoError = 5
-    If TargetOK(P5) = False Then
-        Exit Function
-    EndIf
-    For indice = 31 To 47
+    For indice = 2 To 5
         puntoError = indice
-        If TargetOK(P(indice)) = False Then
+        If Not TargetOK(P(indice)) Then
+            Exit Function
+        EndIf
+    Next indice
+    For indice = 30 To 49
+        puntoError = indice
+        If Not TargetOK(P(indice)) Then
             Exit Function
         EndIf
     Next indice
@@ -344,94 +432,330 @@ Function VerificarAgarre
 Fend
 
 Function BuscarAgarre
-    Integer distancia, nivel, mejorPunto
-    agarreValido = 0
-    mejorPunto = 0
+    Integer distancia, nivel, giro, mejorPunto
     Tool 2
-    Print "BUSCANDO AGARRE Y RETORNO HORIZONTAL"
+    mejorPunto = 0
     For distancia = 0 To 2
-        separacion = 40 - distancia * 10
+        separacion = 40 - 10 * distancia
         For nivel = 0 To 2
-            alturaAproximacion = 100 - nivel * 30
-            For variante = 1 To 2
-                For configuracion = 1 To 8
-                    Call CalcularAgarre
-                    Call VerificarAgarre
-                    If agarreValido = 1 Then
-                        Print "CONFIGURACION VALIDA"
-                        Print "CONFIGURACION: ", configuracion
-                        Print "VARIANTE: ", variante
-                        Print "SEPARACION: ", separacion
-                        Print "ALTURA APROXIMACION: ", alturaAproximacion
-                        Print "P4: ", CX(P4), CY(P4), CZ(P4)
-                        Print "P36: ", CX(P36), CY(P36), CZ(P36)
-                        Print "P45: ", CX(P45), CY(P45), CZ(P45)
-                        Print "ALTURA RETORNO: ", alturaRetorno
-                        Exit Function
-                    EndIf
-                    If puntoError > mejorPunto Then
-                        mejorPunto = puntoError
-                        Print "PUNTO RECHAZADO: P", puntoError
-                        Print "CONFIGURACION: ", configuracion
-                        Print "VARIANTE: ", variante
-                    EndIf
-                Next configuracion
-            Next variante
+            aproxZ = 60 - 20 * nivel
+            For giro = 2 To 2
+                sentido = 1
+                If giro = 2 Then
+                    sentido = -1
+                EndIf
+                For variante = 1 To 2
+                    For configuracion = 1 To 8
+                        Call CalcularAgarre
+                        Call VerificarAgarre
+                        If agarreValido = 1 Then
+                            Print "AGARRE DERECHO VALIDO"
+                            Print "CONFIGURACION: ", configuracion
+                            Print "VARIANTE: ", variante
+                            Print "SENTIDO GIRO: ", sentido
+                            Print "P4: ", CX(P4), CY(P4), CZ(P4)
+                            Print "P36: ", CX(P36), CY(P36), CZ(P36)
+                            Exit Function
+                        EndIf
+                        If puntoError > mejorPunto Then
+                            mejorPunto = puntoError
+                            Print "PUNTO RECHAZADO: P", puntoError
+                        EndIf
+                    Next configuracion
+                Next variante
+            Next giro
         Next nivel
     Next distancia
-    Print "NINGUNA CONFIGURACION COMPLETA VALIDA"
-    Print "PUNTO RECHAZADO: P", mejorPunto
-    Print "NO SE REALIZARAN MOVIMIENTOS"
+    Print "AGARRE NO ALCANZABLE. P", mejorPunto
+    MsgBox "No se encontro una trayectoria de agarre alcanzable. Consultar punto rechazado en Ejecucion."
     Quit All
 Fend
 
-Function EjecutarCiclo(figura As Integer)
-    Call LeerPizarron
-    Call GenerarPuntos
-    Call HomeAbajo
-    Call BuscarAgarre
-    Tool 1
-    SpeedS 20
-    AccelS 100
-    Go P20
-    Move P1 +Z(altura)
+Function DibujarFigura(figura As Integer)
     Select figura
         Case 1
-            Print "CARITA FELIZ"
             Call Feliz
         Case 2
-            Print "CARITA TRISTE"
             Call Triste
         Case 3
-            Print "CORAZON"
             Call Corazon
         Case 4
-            Print "CARITA ENOJADA"
             Call Enojada
         Case 5
-            Print "CORAZON CON DESTELLOS"
             Call CorazonPequeno
         Case 6
-            Print "RAYO"
             Call Rayo
     Send
+Fend
+
+Function EjecutarCiclo(figura As Integer)
+    Print "ETAPA 1: LEER PIZARRON"
+    Call LeerPizarron
+    Print "ETAPA 2: CALCULAR TCP DEL BORRADOR"
+    Call DefinirBorrador
+    Print "ETAPA 3: VALIDAR DESTINOS DEL BORRADOR"
+    Call BuscarBorrado(figura)
+    Print "ETAPA 4: VALIDAR DESTINOS DEL PLUMON"
+    Call BuscarDibujo
+    Print "ETAPA 5: VALIDAR AGARRE Y RETORNO"
+    Call BuscarAgarre
+    Print "ETAPA 6: HOME Y DIBUJO"
+    Call HomeAbajo
+    Tool 1
+    SpeedS 20
+    AccelS 50
+    Go P20
+    Move P1 +Z(altura)
+    Call DibujarFigura(figura)
     Move P1 +Z(altura)
     Move P20
     Print "DIBUJO TERMINADO"
     Call HomeAbajo
+    Print "ETAPA 7: MANIPULAR Y DEVOLVER"
     Call Manipular
     Call HomeAbajo
+    Call LeerPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(figura)
+    Print "ETAPA 8: BORRAR FIGURA"
+    Call BorrarFigura(figura)
+    Call HomeAbajo
     Print "CICLO TERMINADO"
+Fend
+
+' Tool3: superficie inclinada del STL original (nominal).
+' Se supone montaje Tool0, escala 1 y rotaciones Rz*Ry*Rx.
+' La cara exterior del soporte es x+y=21.2132, z=10..60.
+' No incluye espesor del fieltro ni medicion de la punta del plumon.
+Function DefinirBorrador
+    String robot$, mano$
+    Double mx
+    Double my
+    Double mz
+    Double angX
+    Double angY
+    Double angZ
+    Double ca
+    Double sa
+    Double cb
+    Double sb
+    Double cc
+    Double sc
+    Double r11
+    Double r12
+    Double r13
+    Double r21
+    Double r22
+    Double r23
+    Double r31
+    Double r32
+    Double r33
+    Double a11
+    Double a12
+    Double a21
+    Double a22
+    Double a31
+    Double a32
+    Double a33
+    Double borTcpX
+    Double borTcpY
+    Double borTcpZ
+    Double borTcpU
+    Double borTcpV
+    Double borTcpW
+    Double borNorma
+    Double borCadX
+    Double borCadY
+    Double borCadZ
+    robot$ = RobotName$()
+    mano$ = "Adaptador_Borrador"
+    Print "LEYENDO MONTAJE DEL BORRADOR: ", mano$
+    OnErr GoTo ErrorBorradorCAD
+    SimGet robot$.mano$.PositionX, mx
+    SimGet robot$.mano$.PositionY, my
+    SimGet robot$.mano$.PositionZ, mz
+    SimGet robot$.mano$.RotationX, angX
+    SimGet robot$.mano$.RotationY, angY
+    SimGet robot$.mano$.RotationZ, angZ
+    ca = Cos(angX * piValor / 180)
+    sa = Sin(angX * piValor / 180)
+    cb = Cos(angY * piValor / 180)
+    sb = Sin(angY * piValor / 180)
+    cc = Cos(angZ * piValor / 180)
+    sc = Sin(angZ * piValor / 180)
+    r11 = cc * cb
+    r12 = cc * sb * sa - sc * ca
+    r13 = cc * sb * ca + sc * sa
+    r21 = sc * cb
+    r22 = sc * sb * sa + cc * ca
+    r23 = sc * sb * ca - cc * sa
+    r31 = -sb
+    r32 = cb * sa
+    r33 = cb * ca
+    borCadX = 10.6066
+    borCadY = 10.6066
+    borCadZ = 35
+    borTcpX = mx + r11 * borCadX + r12 * borCadY + r13 * borCadZ
+    borTcpY = my + r21 * borCadX + r22 * borCadY + r23 * borCadZ
+    borTcpZ = mz + r31 * borCadX + r32 * borCadY + r33 * borCadZ
+    ' R de Tool3: X=-Z del CAD, Y=(X-Y)/sqrt(2), Z=-(X+Y)/sqrt(2)
+    a11 = -r13
+    a21 = -r23
+    a31 = -r33
+    a12 = (r11 - r12) * 0.70710678
+    a22 = (r21 - r22) * 0.70710678
+    a32 = (r31 - r32) * 0.70710678
+    a33 = -(r31 + r32) * 0.70710678
+    borNorma = Sqr(a11 * a11 + a21 * a21)
+    borTcpV = Atan2(borNorma, -a31) * 180 / piValor
+    If borNorma > 0.00001 Then
+        borTcpU = Atan2(a11, a21) * 180 / piValor
+        borTcpW = Atan2(a33, a32) * 180 / piValor
+    Else
+        borTcpU = Atan2(a22, -a12) * 180 / piValor
+        borTcpW = 0
+    EndIf
+    Tool 0
+    TLSet 3, XY(borTcpX, borTcpY, borTcpZ, borTcpU, borTcpV, borTcpW)
+    Print "TCP3 NOMINAL X Y Z: ", borTcpX, borTcpY, borTcpZ
+    Print "TCP3 NOMINAL U V W: ", borTcpU, borTcpV, borTcpW
+    Exit Function
+ErrorBorradorCAD:
+    Print "ERROR LEYENDO ADAPTADOR BORRADOR O DEFINIENDO TOOL3: ", Err
+    Print "NOMBRE DE MANO ESPERADO: Adaptador_Borrador"
+    MsgBox "No se pudo leer el montaje Adaptador_Borrador o calcular Tool3. Consultar numero de error en Ejecucion."
+    Quit All
+Fend
+
+' Genera el plano de borrado con Z de Tool3 hacia -Z.
+' Prueba 4 giros de la herramienta alrededor de su normal
+' y las 8 configuraciones cinematicas existentes.
+' figura=0 comprueba las seis figuras.
+Function BuscarBorrado(figura As Integer)
+    Integer giroB, opcionB, pruebaB
+    Tool 3
+    soloPrueba = 1
+    Print "BUSCANDO POSTURA PARA BORRADOR"
+    For giroB = 1 To 4
+        For opcionB = 1 To 8
+            Select giroB
+                Case 1
+                    P80 = XY(bx, by, bz + hz + holguraBorrado, 0, 0, 180)
+                Case 2
+                    P80 = XY(bx, by, bz + hz + holguraBorrado, 180, 0, 180)
+                Case 3
+                    P80 = XY(bx, by, bz + hz + holguraBorrado, 90, 0, 180)
+                Case 4
+                    P80 = XY(bx, by, bz + hz + holguraBorrado, -90, 0, 180)
+            Send
+            Call AsignarConfiguracion(opcionB)
+            P60 = P80
+            P61 = P60 +Z(altura + 40)
+            P62 = P60 +Z(altura)
+            P1 = P60
+            dibujoValido = 1
+            If Not TargetOK(P60) Then
+                dibujoValido = 0
+            EndIf
+            If Not TargetOK(P61) Then
+                dibujoValido = 0
+            EndIf
+            If Not TargetOK(P62) Then
+                dibujoValido = 0
+            EndIf
+            If dibujoValido = 1 Then
+                If figura = 0 Then
+                    For pruebaB = 1 To 6
+                        If dibujoValido = 1 Then
+                            Call DibujarFigura(pruebaB)
+                        EndIf
+                    Next pruebaB
+                Else
+                    Call DibujarFigura(figura)
+                EndIf
+            EndIf
+            If dibujoValido = 1 Then
+                soloPrueba = 0
+                Print "BORRADOR: DESTINOS ALCANZABLES"
+                Print "GIRO Y CONFIGURACION: ", giroB, opcionB
+                Print "P60 XYZ: ", CX(P60), CY(P60), CZ(P60)
+                Print "P60 UVW: ", CU(P60), CV(P60), CW(P60)
+                Exit Function
+            EndIf
+        Next opcionB
+    Next giroB
+    soloPrueba = 0
+    Print "NO HAY POSTURA ALCANZABLE PARA EL BORRADOR"
+    MsgBox "No se encontro postura de borrado alcanzable. No se inicia el ciclo."
+    Quit All
+Fend
+
+Function BorrarFigura(figura As Integer)
+    Tool 3
+    P1 = P60
+    Speed 5
+    Accel 5, 5
+    SpeedS 10
+    AccelS 50
+    CP Off
+    Print "INICIANDO BORRADO DE FIGURA: ", figura
+    Go P61
+    Move P62
+    Call DibujarFigura(figura)
+    Move P62
+    Move P61
+    Print "TRAYECTORIA DE BORRADO TERMINADA"
+Fend
+
+Function ComprobarHorizontal
+    String objeto$
+    Double borCheckX, borCheckY, borCheckZ
+    Double borCheckRX, borCheckRY, borCheckRZ
+    objeto$ = "Pizarron"
+    SimGet objeto$.PositionX, borCheckX
+    SimGet objeto$.PositionY, borCheckY
+    SimGet objeto$.PositionZ, borCheckZ
+    SimGet objeto$.RotationX, borCheckRX
+    SimGet objeto$.RotationY, borCheckRY
+    SimGet objeto$.RotationZ, borCheckRZ
+    If Abs(borCheckX - bx) > 1 Or Abs(borCheckY - by) > 1 Or borCheckZ < bz + margen Then
+        MsgBox "Tablero no alineado sobre la esponja. Descenso cancelado."
+        Quit All
+    EndIf
+    If Cos((borCheckRX - gRotX) * piValor / 180) < 0.9998 Or Cos((borCheckRY - gRotY) * piValor / 180) < 0.9998 Or Cos((borCheckRZ - gRotZ) * piValor / 180) < 0.9998 Then
+        MsgBox "Tablero no horizontal o cara invertida. Descenso cancelado."
+        Quit All
+    EndIf
+Fend
+
+Function ComprobarRetorno
+    String objeto$
+    Double xFinal, yFinal, zFinal
+    Double rxFinal, ryFinal, rzFinal
+    objeto$ = "Pizarron"
+    SimGet objeto$.PositionX, xFinal
+    SimGet objeto$.PositionY, yFinal
+    SimGet objeto$.PositionZ, zFinal
+    SimGet objeto$.RotationX, rxFinal
+    SimGet objeto$.RotationY, ryFinal
+    SimGet objeto$.RotationZ, rzFinal
+    If Abs(xFinal - bx) > 1 Or Abs(yFinal - by) > 1 Or Abs(zFinal - bz) > 1 Then
+        Print "ERROR DE POSICION. NO LIBERAR"
+        MsgBox "Posicion de retorno incorrecta. No se libera el pizarron."
+        Quit All
+    EndIf
+    If Cos((rxFinal - gRotX) * piValor / 180) < 0.9998 Or Cos((ryFinal - gRotY) * piValor / 180) < 0.9998 Or Cos((rzFinal - gRotZ) * piValor / 180) < 0.9998 Then
+        Print "ERROR DE ORIENTACION. NO LIBERAR"
+        MsgBox "Orientacion de retorno incorrecta. No se libera el pizarron."
+        Quit All
+    EndIf
+    Print "POSICION Y ORIENTACION RESTAURADAS"
 Fend
 
 Function Manipular
     String robot$, objeto$
     Integer indice
-    Double xInicial, yInicial, zInicial
-    Double xFinal, yFinal, zFinal
-    Double rotInicialX, rotInicialY, rotInicialZ
-    Double rotFinalX, rotFinalY, rotFinalZ
-    Real comprobacionX, comprobacionY, comprobacionZ
+    Double zFinal
     robot$ = RobotName$()
     objeto$ = "Pizarron"
     Tool 2
@@ -445,162 +769,56 @@ Function Manipular
     If agarreValido = 0 Then
         Call BuscarAgarre
     EndIf
-    SimGet objeto$.PositionX, xInicial
-    SimGet objeto$.PositionY, yInicial
-    SimGet objeto$.PositionZ, zInicial
-    SimGet objeto$.RotationX, rotInicialX
-    SimGet objeto$.RotationY, rotInicialY
-    SimGet objeto$.RotationZ, rotInicialZ
-    Print "POSICION ORIGINAL GUARDADA"
-    Print "APROXIMACION P2"
     Go P2
-    P2 = Here
-    Print "DESCENDIENDO A P3"
     Move P3
-    P3 = Here
-    Print "ENTRANDO ENTRE LAS MORDAZAS"
     Move P4
     Wait 0.5
-    P4 = Here
     SimSet robot$.Pick, objeto$, 2
     Wait 0.5
-    Print "PIZARRON AGARRADO"
-    P5 = P4 +Z(5)
     Move P5
-    P5 = Here
     SimGet objeto$.PositionZ, zFinal
-    If Abs(zFinal - zInicial - 5) > 1 Then
-        Print "ERROR: PIZARRON NO LEVANTADO"
+    If Abs(zFinal - bz - 5) > 1 Then
+        Print "ERROR DE AGARRE VIRTUAL"
+        MsgBox "El agarre virtual no desplazo el pizarron como se esperaba."
         Quit All
     EndIf
-    Print "AGARRE COMPROBADO"
-    Call CalcularGiros
-    Call VerificarAgarre
-    If agarreValido = 0 Then
-        Print "ERROR EN PUNTO P", puntoError
-        Quit All
-    EndIf
-    Print "INICIANDO LEVANTAMIENTO CURVO"
+    Move P30
     For indice = 31 To 36
-        Print "INCLINACION: ", (indice - 30) * 15
+        Print "GIRO EN PLANO: ", (indice - 30) * 15
         Move P(indice) ROT
-        P(indice) = Here
     Next indice
-    Print "PIZARRON VERTICAL"
-    Wait 0.5
-    Call CalcularRetorno
-    For indice = 40 To 47
-        If TargetOK(P(indice)) = False Then
-            Print "RETORNO NO ALCANZABLE: P", indice
-            Quit All
-        EndIf
-    Next indice
-    Print "ORIENTANDO HACIA EL PUBLICO"
-    For indice = 37 To 39
-        Move P(indice) ROT
-        P(indice) = Here
-    Next indice
-    Print "MOSTRANDO FIGURA"
+    Print "FIGURA DERECHA"
+    If frente <> 0 Then
+        For indice = 37 To 42
+            Move P(indice) ROT
+        Next indice
+    EndIf
+    Print "MOSTRANDO PIZARRON"
     Wait 4
-    Print "DESHACIENDO GIRO DE PRESENTACION"
-    For indice = 38 To 36 Step -1
+    If frente <> 0 Then
+        For indice = 41 To 36 Step -1
+            Move P(indice) ROT
+        Next indice
+    EndIf
+    For indice = 43 To 48
         Move P(indice) ROT
     Next indice
-    Wait 0.5
-    Print "RECUPERANDO HORIZONTAL EN EL AIRE"
-    For indice = 40 To 45
-        Print "INCLINACION: ", (45 - indice) * 15
-        Print "ALTURA OBJETIVO: ", CZ(P(indice))
-        Move P(indice) ROT
-    Next indice
-    Wait 0.5
-    SimGet objeto$.RotationX, rotFinalX
-    comprobacionX = Cos((rotFinalX - rotInicialX) * piValor / 180)
-    SimGet objeto$.RotationY, rotFinalY
-    comprobacionY = Cos((rotFinalY - rotInicialY) * piValor / 180)
-    SimGet objeto$.RotationZ, rotFinalZ
-    comprobacionZ = Cos((rotFinalZ - rotInicialZ) * piValor / 180)
-    If comprobacionX < 0.9998 Or comprobacionY < 0.9998 Or comprobacionZ < 0.9998 Then
-        Print "ERROR: PIZARRON NO HORIZONTAL"
-        Print "ROTACION X: ", rotFinalX
-        Print "ROTACION Y: ", rotFinalY
-        Print "ROTACION Z: ", rotFinalZ
-        Print "DESCENSO CANCELADO"
-        Quit All
-    EndIf
-    Print "ORIENTACION ORIGINAL RESTAURADA"
-    SimGet objeto$.PositionX, xFinal
-    SimGet objeto$.PositionY, yFinal
-    SimGet objeto$.PositionZ, zFinal
-    If Abs(xFinal - xInicial) > 1 Then
-        Print "ERROR: DESALINEACION X"
-        Print "DESCENSO CANCELADO"
-        Quit All
-    EndIf
-    If Abs(yFinal - yInicial) > 1 Then
-        Print "ERROR: DESALINEACION Y"
-        Print "DESCENSO CANCELADO"
-        Quit All
-    EndIf
-    If zFinal < zInicial + 30 Then
-        Print "ERROR: ALTURA INSUFICIENTE"
-        Quit All
-    EndIf
-    Print "PIZARRON HORIZONTAL SOBRE LOS VASOS"
-    SpeedS 10
-    AccelS 30
-    Print "DESCENSO HASTA 30 MM"
-    Move P46
+    Call ComprobarHorizontal
+    Print "PIZARRON HORIZONTAL SOBRE ESPONJA"
     SpeedS 5
-    AccelS 20
-    Print "DESCENSO HASTA 5 MM"
-    Move P47
-    Wait 0.5
+    Move P49
+    Move P5
     SpeedS 2
-    AccelS 10
-    Print "DEPOSITANDO PIZARRON"
     Move P4
     Wait 0.5
-    SimGet objeto$.PositionX, xFinal
-    SimGet objeto$.PositionY, yFinal
-    SimGet objeto$.PositionZ, zFinal
-    If Abs(xFinal - xInicial) > 1 Then
-        Print "ERROR DE RETORNO X"
-        Quit All
-    EndIf
-    If Abs(yFinal - yInicial) > 1 Then
-        Print "ERROR DE RETORNO Y"
-        Quit All
-    EndIf
-    If Abs(zFinal - zInicial) > 1 Then
-        Print "ERROR DE RETORNO Z"
-        Quit All
-    EndIf
-    SimGet objeto$.RotationX, rotFinalX
-    comprobacionX = Cos((rotFinalX - rotInicialX) * piValor / 180)
-    SimGet objeto$.RotationY, rotFinalY
-    comprobacionY = Cos((rotFinalY - rotInicialY) * piValor / 180)
-    SimGet objeto$.RotationZ, rotFinalZ
-    comprobacionZ = Cos((rotFinalZ - rotInicialZ) * piValor / 180)
-    If comprobacionX < 0.9998 Or comprobacionY < 0.9998 Or comprobacionZ < 0.9998 Then
-        Print "ERROR: PIZARRON MAL ORIENTADO"
-        Print "NO SE SOLTARA EL PIZARRON"
-        Quit All
-    EndIf
-    Print "POSICION ORIGINAL COMPROBADA"
-    Print "CARA DE DIBUJO HACIA ARRIBA"
+    Call ComprobarRetorno
     SimSet robot$.Place, objeto$
     Wait 0.5
-    Print "PIZARRON LIBERADO"
     SpeedS 5
-    AccelS 20
     Move P3
     SpeedS 10
-    AccelS 50
     Move P2
-    SpeedS 20
-    AccelS 100
-    Print "MANIPULACION TERMINADA"
+    Print "PIZARRON DEVUELTO"
 Fend
 
 Function LimpiarCom
@@ -611,15 +829,40 @@ Function LimpiarCom
 Fend
 
 Function InicioTrazo(dx As Real, dy As Real)
-    Move P1 +X(dy * escala) -Y(dx * escala) +Z(altura)
-    Move P1 +X(dy * escala) -Y(dx * escala)
+    P21 = P1 +X(dy * escala) -Y(dx * escala)
+    If soloPrueba = 1 Then
+        P22 = P21 +Z(altura)
+        If Not TargetOK(P22) Then
+            dibujoValido = 0
+        EndIf
+        If Not TargetOK(P21) Then
+            dibujoValido = 0
+        EndIf
+        Exit Function
+    EndIf
+    Move P21 +Z(altura)
+    Move P21
 Fend
 
 Function Trazo(dx As Real, dy As Real)
-    Move P1 +X(dy * escala) -Y(dx * escala)
+    P21 = P1 +X(dy * escala) -Y(dx * escala)
+    If soloPrueba = 1 Then
+        If Not TargetOK(P21) Then
+            dibujoValido = 0
+        EndIf
+        Exit Function
+    EndIf
+    Move P21
 Fend
 
 Function FinTrazo
+    If soloPrueba = 1 Then
+        P22 = P21 +Z(altura)
+        If Not TargetOK(P22) Then
+            dibujoValido = 0
+        EndIf
+        Exit Function
+    EndIf
     Move Here +Z(altura)
 Fend
 
@@ -629,40 +872,40 @@ Function DibujarSegmento(xInicial As Real, yInicial As Real, xFinal As Real, yFi
     Call FinTrazo
 Fend
 
-Function DibujarOvalo(centroX As Real, centroY As Real, radioX As Real, radioY As Real)
-    Call InicioTrazo(centroX + radioX, centroY)
-    Call Trazo(centroX + radioX * 0.9808, centroY + radioY * 0.1951)
-    Call Trazo(centroX + radioX * 0.9239, centroY + radioY * 0.3827)
-    Call Trazo(centroX + radioX * 0.8315, centroY + radioY * 0.5556)
-    Call Trazo(centroX + radioX * 0.7071, centroY + radioY * 0.7071)
-    Call Trazo(centroX + radioX * 0.5556, centroY + radioY * 0.8315)
-    Call Trazo(centroX + radioX * 0.3827, centroY + radioY * 0.9239)
-    Call Trazo(centroX + radioX * 0.1951, centroY + radioY * 0.9808)
-    Call Trazo(centroX, centroY + radioY)
-    Call Trazo(centroX - radioX * 0.1951, centroY + radioY * 0.9808)
-    Call Trazo(centroX - radioX * 0.3827, centroY + radioY * 0.9239)
-    Call Trazo(centroX - radioX * 0.5556, centroY + radioY * 0.8315)
-    Call Trazo(centroX - radioX * 0.7071, centroY + radioY * 0.7071)
-    Call Trazo(centroX - radioX * 0.8315, centroY + radioY * 0.5556)
-    Call Trazo(centroX - radioX * 0.9239, centroY + radioY * 0.3827)
-    Call Trazo(centroX - radioX * 0.9808, centroY + radioY * 0.1951)
-    Call Trazo(centroX - radioX, centroY)
-    Call Trazo(centroX - radioX * 0.9808, centroY - radioY * 0.1951)
-    Call Trazo(centroX - radioX * 0.9239, centroY - radioY * 0.3827)
-    Call Trazo(centroX - radioX * 0.8315, centroY - radioY * 0.5556)
-    Call Trazo(centroX - radioX * 0.7071, centroY - radioY * 0.7071)
-    Call Trazo(centroX - radioX * 0.5556, centroY - radioY * 0.8315)
-    Call Trazo(centroX - radioX * 0.3827, centroY - radioY * 0.9239)
-    Call Trazo(centroX - radioX * 0.1951, centroY - radioY * 0.9808)
-    Call Trazo(centroX, centroY - radioY)
-    Call Trazo(centroX + radioX * 0.1951, centroY - radioY * 0.9808)
-    Call Trazo(centroX + radioX * 0.3827, centroY - radioY * 0.9239)
-    Call Trazo(centroX + radioX * 0.5556, centroY - radioY * 0.8315)
-    Call Trazo(centroX + radioX * 0.7071, centroY - radioY * 0.7071)
-    Call Trazo(centroX + radioX * 0.8315, centroY - radioY * 0.5556)
-    Call Trazo(centroX + radioX * 0.9239, centroY - radioY * 0.3827)
-    Call Trazo(centroX + radioX * 0.9808, centroY - radioY * 0.1951)
-    Call Trazo(centroX + radioX, centroY)
+Function DibujarOvalo(ovalX As Real, ovalY As Real, radioX As Real, radioY As Real)
+    Call InicioTrazo(ovalX + radioX, ovalY)
+    Call Trazo(ovalX + radioX * 0.9808, ovalY + radioY * 0.1951)
+    Call Trazo(ovalX + radioX * 0.9239, ovalY + radioY * 0.3827)
+    Call Trazo(ovalX + radioX * 0.8315, ovalY + radioY * 0.5556)
+    Call Trazo(ovalX + radioX * 0.7071, ovalY + radioY * 0.7071)
+    Call Trazo(ovalX + radioX * 0.5556, ovalY + radioY * 0.8315)
+    Call Trazo(ovalX + radioX * 0.3827, ovalY + radioY * 0.9239)
+    Call Trazo(ovalX + radioX * 0.1951, ovalY + radioY * 0.9808)
+    Call Trazo(ovalX, ovalY + radioY)
+    Call Trazo(ovalX - radioX * 0.1951, ovalY + radioY * 0.9808)
+    Call Trazo(ovalX - radioX * 0.3827, ovalY + radioY * 0.9239)
+    Call Trazo(ovalX - radioX * 0.5556, ovalY + radioY * 0.8315)
+    Call Trazo(ovalX - radioX * 0.7071, ovalY + radioY * 0.7071)
+    Call Trazo(ovalX - radioX * 0.8315, ovalY + radioY * 0.5556)
+    Call Trazo(ovalX - radioX * 0.9239, ovalY + radioY * 0.3827)
+    Call Trazo(ovalX - radioX * 0.9808, ovalY + radioY * 0.1951)
+    Call Trazo(ovalX - radioX, ovalY)
+    Call Trazo(ovalX - radioX * 0.9808, ovalY - radioY * 0.1951)
+    Call Trazo(ovalX - radioX * 0.9239, ovalY - radioY * 0.3827)
+    Call Trazo(ovalX - radioX * 0.8315, ovalY - radioY * 0.5556)
+    Call Trazo(ovalX - radioX * 0.7071, ovalY - radioY * 0.7071)
+    Call Trazo(ovalX - radioX * 0.5556, ovalY - radioY * 0.8315)
+    Call Trazo(ovalX - radioX * 0.3827, ovalY - radioY * 0.9239)
+    Call Trazo(ovalX - radioX * 0.1951, ovalY - radioY * 0.9808)
+    Call Trazo(ovalX, ovalY - radioY)
+    Call Trazo(ovalX + radioX * 0.1951, ovalY - radioY * 0.9808)
+    Call Trazo(ovalX + radioX * 0.3827, ovalY - radioY * 0.9239)
+    Call Trazo(ovalX + radioX * 0.5556, ovalY - radioY * 0.8315)
+    Call Trazo(ovalX + radioX * 0.7071, ovalY - radioY * 0.7071)
+    Call Trazo(ovalX + radioX * 0.8315, ovalY - radioY * 0.5556)
+    Call Trazo(ovalX + radioX * 0.9239, ovalY - radioY * 0.3827)
+    Call Trazo(ovalX + radioX * 0.9808, ovalY - radioY * 0.1951)
+    Call Trazo(ovalX + radioX, ovalY)
     Call FinTrazo
 Fend
 
