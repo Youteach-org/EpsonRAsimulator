@@ -9,7 +9,7 @@ Global Real altura, escala, escalaMax, margen
 Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
 Global Real holguraBorrado
-Global Real retiroCarga, inclinacionCarga
+Global Real retiroCarga, inclinacionCarga, elevacionInicial
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
@@ -228,6 +228,7 @@ Function Parametros
     margen = 30
     retiroCarga = 60
     inclinacionCarga = 90
+    elevacionInicial = 30
     insercion = 0
     separacion = 40
     aproxZ = 60
@@ -577,11 +578,14 @@ Function CalcularAgarre
     P3 = P4 +X(separacion + insercion)
     P2 = P3 +Z(aproxZ)
     P5 = P4 +Z(5)
-    P30 = P5
+    ' Despegar primero el tablero horizontal, sin variar orientacion.
+    P30 = P4 +Z(elevacionInicial)
     For indice = 31 To 36
         grados = (indice - 30) * inclinacionCarga / 6.0
         radianes = grados * piValor / 180
-        zSegura = CZ(P30) + largo * Sin(radianes)
+        ' Conservar la altura final anterior, sin sumar 25 mm al extremo.
+        ' Holgura inferior nominal decrece de elevacionInicial a 5 mm.
+        zSegura = CZ(P30) + (largo + 5 - elevacionInicial) * Sin(radianes)
         ' Elevar el agarre exclusivamente en Z, conservar X e Y.
         P(indice) = P30 +Z(zSegura - CZ(P30))
         If variante = 1 Then
@@ -1166,7 +1170,7 @@ Function ComprobarHorizontal
     SimGet objeto$.RotationX, borCheckRX
     SimGet objeto$.RotationY, borCheckRY
     SimGet objeto$.RotationZ, borCheckRZ
-    If Abs(borCheckX - bx) > 1 Or Abs(borCheckY - by) > 1 Or borCheckZ < bz + margen Then
+    If Abs(borCheckX - bx) > 1 Or Abs(borCheckY - by) > 1 Or borCheckZ < bz + margen - 0.5 Then
         MsgBox "Tablero no alineado sobre la esponja. Descenso cancelado."
         Quit All
     EndIf
@@ -1236,7 +1240,15 @@ Function Manipular
     AccelS 30
     SpeedR 4
     AccelR 10, 10
+    Print "PRIMERA ETAPA: ELEVACION HORIZONTAL ", elevacionInicial, " MM"
     Move P30
+    SimGet objeto$.PositionZ, zFinal
+    If Abs(zFinal - bz - elevacionInicial) > 1 Then
+        MsgBox "El pizarron no alcanzo la altura de despegue. Giro cancelado."
+        Quit All
+    EndIf
+    Call ComprobarHorizontal
+    Print "SEGUNDA ETAPA: INCLINACION DEL PIZARRON"
     For indice = 31 To 36
         Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * 15
         Print "J2 ACTUAL/DESTINO: ", Agl(2), PAgl(P(indice), 2)
