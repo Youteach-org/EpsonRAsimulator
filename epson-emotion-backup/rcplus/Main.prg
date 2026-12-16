@@ -648,6 +648,8 @@ Function BuscarAgarre
     Real mejorSeparacion, mejorAprox
     Double j6Referencia, giroCandidato, giroMaximo
     Double mejorGiro, costoCandidato, mejorCosto
+    Double semianchoReal, semilargoReal
+    Real retiroReal
     Tool 2
     j6Referencia = Agl(6)
     mejorPunto = 0
@@ -655,13 +657,21 @@ Function BuscarAgarre
     mejorGiro = 1000000
     mejorCosto = 1000000
     sentido = -1
+    ' Elegir la misma configuracion del montaje anterior, sin mover nada.
+    ' Solo los calculos de referencia usan las dimensiones anteriores.
+    semianchoReal = hx
+    semilargoReal = hy
+    retiroReal = retiroCarga
+    hx = 147.5
+    hy = 198.5
+    retiroCarga = 60
     For distancia = 0 To 2
         separacion = 40 - 10 * distancia
         For nivel = 0 To 2
             aproxZ = 60 - 20 * nivel
             For variante = 1 To 2
                 For configuracion = 1 To 8
-                    Call CalcularAgarre
+                    Call CalcularAgarreReferencia
                     Call VerificarAgarre
                     If agarreValido = 1 Then
                         Call AjustarEntradaAgarre
@@ -697,23 +707,28 @@ Function BuscarAgarre
             Next variante
         Next nivel
     Next distancia
+    hx = semianchoReal
+    hy = semilargoReal
+    retiroCarga = retiroReal
     If encontrado = 0 Then
         Print "AGARRE NO ALCANZABLE. P", mejorPunto
-        MsgBox "No se encontro una trayectoria de agarre alcanzable."
+        MsgBox "No se encontro la configuracion de referencia anterior. No se cambia de lado."
         Quit All
     EndIf
     configuracion = mejorConfig
     variante = mejorVariante
     separacion = mejorSeparacion
     aproxZ = mejorAprox
+    ' Recalcular los puntos con las dimensiones actuales, misma postura.
     Call CalcularAgarre
     Call AjustarEntradaAgarre
     Call VerificarAgarre
     If agarreValido = 0 Then
-        MsgBox "La configuracion de agarre elegida no paso la comprobacion final."
+        Print "PUNTO NUEVO RECHAZADO: P", puntoError
+        MsgBox "Un punto nuevo no es alcanzable con el agarre anterior. No se cambiara la postura."
         Quit All
     EndIf
-    Print "AGARRE CON MENOR GIRO J6"
+    Print "AGARRE DEL MISMO LADO Y CONFIGURACION DE REFERENCIA"
     Print "J6 REFERENCIA: ", j6Referencia
     Print "J6 P2: ", PAgl(P2, 6)
     Print "J6 P3: ", PAgl(P3, 6)
@@ -722,6 +737,64 @@ Function BuscarAgarre
     Print "CONFIGURACION: ", configuracion
     Print "VARIANTE: ", variante
     Print "P4 XYZ: ", CX(P4), CY(P4), CZ(P4)
+Fend
+
+Function CalcularAgarreReferencia
+    Integer indice
+    Real grados, radianes, radio, largo
+    Real zSegura, uGiro
+    radio = hx - insercion
+    largo = hx + radio
+    If variante = 1 Then
+        P80 = XY(bx + radio, by, bz, 0, -90, 0)
+    Else
+        P80 = XY(bx + radio, by, bz, 180, 90, 0)
+    EndIf
+    Call AsignarConfiguracion(configuracion)
+    P4 = P80
+    P3 = P4 +X(separacion + insercion)
+    P2 = P3 +Z(aproxZ)
+    P5 = P4 +Z(5)
+    P30 = P5
+    For indice = 31 To 36
+        grados = (indice - 30) * 15
+        radianes = grados * piValor / 180
+        zSegura = CZ(P30) + largo * Sin(radianes)
+        ' Mantener el agarre del lado derecho; alejar la carga hacia +Y.
+        P(indice) = P30 +Y(retiroCarga * Sin(radianes)) +Z(zSegura - CZ(P30))
+        If variante = 1 Then
+            CU(P(indice)) = 180
+            CV(P(indice)) = -90 + grados
+            CW(P(indice)) = 180
+        Else
+            ' Continuidad de orientacion desde la variante 2 del agarre.
+            CU(P(indice)) = 0
+            CV(P(indice)) = 90 - grados
+            CW(P(indice)) = 180
+        EndIf
+    Next indice
+    For indice = 37 To 42
+        P(indice) = P36
+        uGiro = CU(P36) + sentido * frente * (indice - 36) / 6
+        If uGiro > 180 Then
+            uGiro = uGiro - 360
+        EndIf
+        If uGiro < -180 Then
+            uGiro = uGiro + 360
+        EndIf
+        CU(P(indice)) = uGiro
+    Next indice
+    ' Retorno fuera del cuerpo: conservar Y exterior y recuperar horizontal
+    ' descendiendo progresivamente, sin bajar el borde al suelo.
+    For indice = 43 To 48
+        P(indice) = P(78 - indice)
+        grados = (48 - indice) * 15
+        radianes = grados * piValor / 180
+        CY(P(indice)) = by + retiroCarga
+        CZ(P(indice)) = bz + margen + (largo + 5 - margen) * Sin(radianes)
+    Next indice
+    ' Solo despues de recuperar horizontal, alinear sobre la esponja.
+    P49 = P4 +Z(margen)
 Fend
 
 ' Mantiene orientacion cartesiana y familia de muneca.
