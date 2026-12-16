@@ -68,3 +68,6 @@ Captura muestra mensaje generico del manejador. No identifica si falla nombre de
 
 ## Nombre real del borrador
 Usuario confirma que la mano se llama `borrador` debido al limite de longitud del nombre en RC+. Se sustituyen las referencias anteriores en rcplus/Main.prg, sin cambiar puntos ni geometria. Pendiente verificar SimGet/TLSet en RC+. Commit 9d090eede1dacaefd40903b30bf1674f9dace5a6.
+
+## Nombre plumon y TCP de ambos adaptadores
+Usuario confirma nombres `plumon` y `borrador`. Se reutiliza lectura SimGet de montaje de ambas manos y transformacion CAD, Tool1 desde centro del anillo (9.45,20.5,35) y eje Y CAD. Se supone punta a 40 mm del centro, eligiendo extremo por proyeccion hacia TCP nominal anterior (40,0,150); NO es longitud medida y debe validarse visualmente. Tool3 conserva cara inclinada nominal. main11 comprueba ambos TCP sin mover; main4 y ciclo calculan Tool1 antes de dibujo. No se cambia el HOME, el tablero ni las trayectorias. No hay compilador RC+ disponible. Commit 91e68c36433dbdcfa74dff5c5041a7c9edee311b.
