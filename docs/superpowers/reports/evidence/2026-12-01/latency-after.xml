@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="mx.youteachtk.epsonrasimulator.runtime.PickupRangeLatencyTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:59:42.027Z" hostname="BATCOMPUTER" time="2.603">
+  <properties/>
+  <testcase name="measureHeldFuseRangesAtReportedPickup" classname="mx.youteachtk.epsonrasimulator.runtime.PickupRangeLatencyTest" time="2.603"/>
+  <system-out><![CDATA[PICKUP_RANGE axis=0 geometryMs=21.9306 firstSafeMs=124.3626 totalMs=208.1533 safe=-425.71734422780094..-423.27988525072897
+PICKUP_RANGE axis=1 geometryMs=16.5945 firstSafeMs=102.5052 totalMs=196.064 safe=106.42499522875613..116.17499518084428
+PICKUP_RANGE axis=2 geometryMs=16.9308 firstSafeMs=18.9572 totalMs=533.201 safe=48.79999585550863..527.6167382317203
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -12,10 +12,14 @@ import mx.youteachtk.epsonrasimulator.runtime.workcell.WorkcellEntity
 import mx.youteachtk.epsonrasimulator.runtime.workcell.WorkcellEntityId
 
 sealed interface RuntimeCommand {
+    data object RemoveTrainingCell : RuntimeCommand
+    data class ConfigureTrainingCell(val config: mx.youteachtk.epsonrasimulator.runtime.training.TrainingCellConfig) : RuntimeCommand
     data class SelectRobot(val robotId: String) : RuntimeCommand
     data class SetJointValue(val index: Int, val value: Double) : RuntimeCommand
     data class SetJointState(val values: List<Double>) : RuntimeCommand
     data object ResetJoints : RuntimeCommand
+    /** Clear only the manual rejection notice; never resume a program or move geometry. */
+    data object AcknowledgeManualCollision : RuntimeCommand
     data class SaveTeachPoint(val point: TeachPoint) : RuntimeCommand
     data class RemoveTeachPoint(val name: String) : RuntimeCommand
     data class SetConnectionMode(val mode: ConnectionMode) : RuntimeCommand
@@ -46,6 +50,13 @@ sealed interface RuntimeCommand {
         val label: String?
     ) : RuntimeCommand
 
+    data class SetUserSequence(val sequence: mx.youteachtk.epsonrasimulator.runtime.training.UserTrainingSequence) : RuntimeCommand
+    data object LoadUserSequenceExample : RuntimeCommand
+    data object StartUserSequence : RuntimeCommand
+    data class StartCartesianJog(val targets: List<mx.youteachtk.epsonrasimulator.domain.JointState>) : RuntimeCommand
+    data object GoHome : RuntimeCommand
+    data class SetGripperOpening(val mm: Double, val closed: Boolean? = null) : RuntimeCommand
+
     data class LoadTask(val program: TaskProgram) : RuntimeCommand
     data class StartTask(val id: TaskId) : RuntimeCommand
     data class PauseTask(val id: TaskId) : RuntimeCommand
@@ -63,6 +74,8 @@ sealed interface RuntimeCommand {
     data class UpsertWorkcellEntity(
         val entity: WorkcellEntity
     ) : RuntimeCommand
+
+    data object RefillSchoolFuses : RuntimeCommand
 
     data class RemoveWorkcellEntity(
         val id: WorkcellEntityId
