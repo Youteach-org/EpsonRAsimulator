@@ -105,6 +105,7 @@ Function main4
     Call AcomodarPizarron
     Call DefinirBorrador
     Call BuscarBorrado(0)
+    Call DefinirPlumon
     Call BuscarDibujo
     Call BuscarAgarre
     Tool 0
@@ -154,6 +155,15 @@ Function main8
     Call AcomodarPizarron
 Fend
 
+' main11: leer ambos adaptadores y calcular TCP, sin movimiento.
+Function main11
+    Call Parametros
+    Call DefinirPlumon
+    Call DefinirBorrador
+    Tool 0
+    MsgBox "plumon y borrador reconocidos. TCP nominales calculados."
+Fend
+
 Function Parametros
     piValor = 3.14159265
     gCentroX = 0
@@ -183,7 +193,6 @@ Fend
 
 Function ConfigurarTools
     Tool 0
-    TLSet 1, XY(40, 0, 150, 0, 0, 0)
     TLSet 2, XY(0, 0, 100, giroMordazas, 0, 0)
 Fend
 
@@ -528,7 +537,8 @@ Function EjecutarCiclo(figura As Integer)
     Call DefinirBorrador
     Print "ETAPA 3: VALIDAR DESTINOS DEL BORRADOR"
     Call BuscarBorrado(figura)
-    Print "ETAPA 4: VALIDAR DESTINOS DEL PLUMON"
+    Print "ETAPA 4: CALCULAR TCP Y DESTINOS DEL PLUMON"
+    Call DefinirPlumon
     Call BuscarDibujo
     Print "ETAPA 5: VALIDAR AGARRE Y RETORNO"
     Call BuscarAgarre
@@ -555,13 +565,23 @@ Function EjecutarCiclo(figura As Integer)
     Print "CICLO TERMINADO"
 Fend
 
-' Tool3: superficie inclinada del STL original (nominal).
+' Tool1 y Tool3: montaje CAD nominal; solo simulador.
 ' Se supone montaje Tool0, escala 1 y rotaciones Rz*Ry*Rx.
 ' La cara exterior del soporte es x+y=21.2132, z=10..60.
 ' No incluye espesor del fieltro ni medicion de la punta del plumon.
+Function DefinirPlumon
+    Call DefinirHerramienta(1)
+Fend
+
 Function DefinirBorrador
+    Call DefinirHerramienta(3)
+Fend
+
+Function DefinirHerramienta(tipoTCP As Integer)
     String robot$, mano$, etapaBor$, mensajeBor$
     Integer codigoBor
+    Double signoPlumon
+    Double proyPlumon
     Double mx
     Double my
     Double mz
@@ -601,8 +621,12 @@ Function DefinirBorrador
     Double borCadY
     Double borCadZ
     robot$ = RobotName$()
-    mano$ = "borrador"
-    Print "LEYENDO MONTAJE DEL BORRADOR: ", mano$
+    If tipoTCP = 1 Then
+        mano$ = "plumon"
+    Else
+        mano$ = "borrador"
+    EndIf
+    Print "LEYENDO MONTAJE: ", mano$
     OnErr GoTo ErrorBorradorCAD
     etapaBor$ = "SimGet PositionX"
     SimGet robot$.mano$.PositionX, mx
@@ -632,20 +656,47 @@ Function DefinirBorrador
     r31 = -sb
     r32 = cb * sa
     r33 = cb * ca
-    borCadX = 10.6066
-    borCadY = 10.6066
-    borCadZ = 35
+    If tipoTCP = 1 Then
+        ' Centro del anillo: X=9.45, Y=20.5, Z=35.
+        ' Punta nominal a 40 mm del centro. Elegir extremo
+        ' mas cercano a la referencia anterior (40,0,150).
+        borCadX = 9.45
+        borCadY = 20.5
+        borCadZ = 35
+        borTcpX = mx + r11 * borCadX + r12 * borCadY + r13 * borCadZ
+        borTcpY = my + r21 * borCadX + r22 * borCadY + r23 * borCadZ
+        borTcpZ = mz + r31 * borCadX + r32 * borCadY + r33 * borCadZ
+        proyPlumon = (40 - borTcpX) * r12 - borTcpY * r22 + (150 - borTcpZ) * r32
+        signoPlumon = 1
+        If proyPlumon < 0 Then
+            signoPlumon = -1
+        EndIf
+        borCadY = 20.5 + signoPlumon * 40
+        ' X herramienta = X CAD, Y = -signo*Z CAD,
+        ' Z = signo*Y CAD, hacia punta nominal.
+        a11 = r11
+        a21 = r21
+        a31 = r31
+        a12 = -signoPlumon * r13
+        a22 = -signoPlumon * r23
+        a32 = -signoPlumon * r33
+        a33 = signoPlumon * r32
+    Else
+        borCadX = 10.6066
+        borCadY = 10.6066
+        borCadZ = 35
+        ' X=-Z CAD, Y=(X-Y)/sqrt(2), Z=-(X+Y)/sqrt(2)
+        a11 = -r13
+        a21 = -r23
+        a31 = -r33
+        a12 = (r11 - r12) * 0.70710678
+        a22 = (r21 - r22) * 0.70710678
+        a32 = (r31 - r32) * 0.70710678
+        a33 = -(r31 + r32) * 0.70710678
+    EndIf
     borTcpX = mx + r11 * borCadX + r12 * borCadY + r13 * borCadZ
     borTcpY = my + r21 * borCadX + r22 * borCadY + r23 * borCadZ
     borTcpZ = mz + r31 * borCadX + r32 * borCadY + r33 * borCadZ
-    ' R de Tool3: X=-Z del CAD, Y=(X-Y)/sqrt(2), Z=-(X+Y)/sqrt(2)
-    a11 = -r13
-    a21 = -r23
-    a31 = -r33
-    a12 = (r11 - r12) * 0.70710678
-    a22 = (r21 - r22) * 0.70710678
-    a32 = (r31 - r32) * 0.70710678
-    a33 = -(r31 + r32) * 0.70710678
     borNorma = Sqr(a11 * a11 + a21 * a21)
     borTcpV = Atan2(borNorma, -a31) * 180 / piValor
     If borNorma > 0.00001 Then
@@ -657,10 +708,15 @@ Function DefinirBorrador
     EndIf
     etapaBor$ = "Tool 0"
     Tool 0
-    etapaBor$ = "TLSet 3"
-    TLSet 3, XY(borTcpX, borTcpY, borTcpZ, borTcpU, borTcpV, borTcpW)
-    Print "TCP3 NOMINAL X Y Z: ", borTcpX, borTcpY, borTcpZ
-    Print "TCP3 NOMINAL U V W: ", borTcpU, borTcpV, borTcpW
+    If tipoTCP = 1 Then
+        etapaBor$ = "TLSet 1"
+        TLSet 1, XY(borTcpX, borTcpY, borTcpZ, borTcpU, borTcpV, borTcpW)
+    Else
+        etapaBor$ = "TLSet 3"
+        TLSet 3, XY(borTcpX, borTcpY, borTcpZ, borTcpU, borTcpV, borTcpW)
+    EndIf
+    Print mano$, " TCP NOMINAL XYZ: ", borTcpX, borTcpY, borTcpZ
+    Print mano$, " TCP NOMINAL UVW: ", borTcpU, borTcpV, borTcpW
     Exit Function
 ErrorBorradorCAD:
     codigoBor = Err
