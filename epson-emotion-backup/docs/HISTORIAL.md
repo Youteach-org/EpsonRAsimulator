@@ -65,3 +65,6 @@ Captura muestra error 7251 en OpenCom #1001 al ejecutar main; usuario solicita p
 
 ## Error en DefinirBorrador
 Captura muestra mensaje generico del manejador. No identifica si falla nombre de mano, SimGet, calculo o TLSet. Se mantiene el nombre esperado Adaptador_Borrador y se agrega mensaje emergente con Err, etapa exacta y nombres de robot/mano. No se omite el borrado ni se inventa un TCP. Sin prueba RC+. Commit d1a5df1a26e91f9a324e200236176a72f571b66a.
+
+## Nombre real del borrador
+Usuario confirma que la mano se llama `borrador` debido al limite de longitud del nombre en RC+. Se sustituyen las referencias anteriores en rcplus/Main.prg, sin cambiar puntos ni geometria. Pendiente verificar SimGet/TLSet en RC+. Commit 9d090eede1dacaefd40903b30bf1674f9dace5a6.
