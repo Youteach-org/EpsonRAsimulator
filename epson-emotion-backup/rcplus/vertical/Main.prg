@@ -7,6 +7,8 @@ Global Real gCentroX, gCentroY, suelo, esponja
 Global Real altura, escala, escalaMax, margen
 Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
+Global Real holguraBorrado
+Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
 
@@ -89,10 +91,33 @@ Function main4
     Call Parametros
     Call ConfigurarTools
     Call LeerPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(0)
     Call BuscarDibujo
     Call BuscarAgarre
     Tool 0
     Print "DESTINOS COMPROBADOS SIN MOVIMIENTO"
+Fend
+
+' main5: borrado aislado de la figura 1, sin ESP32 ni Pick.
+Function main5
+    Call Parametros
+    Call LeerPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(figuraBorrado)
+    Call ConfigurarMotor
+    Call BorrarFigura(figuraBorrado)
+    Call HomeAbajo
+Fend
+
+' main6: calcula y comprueba destinos de borrado sin mover.
+Function main6
+    Call Parametros
+    Call LeerPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(0)
+    Tool 0
+    Print "BORRADO: DIAGNOSTICO TERMINADO SIN MOVIMIENTO"
 Fend
 
 Function Parametros
@@ -112,6 +137,8 @@ Function Parametros
     agarreValido = 0
     dibujoValido = 0
     soloPrueba = 0
+    holguraBorrado = 2
+    figuraBorrado = 1
 Fend
 
 Function Configurar
@@ -423,9 +450,11 @@ Fend
 
 Function EjecutarCiclo(figura As Integer)
     Call LeerPizarron
-    Call HomeAbajo
+    Call DefinirBorrador
+    Call BuscarBorrado(figura)
     Call BuscarDibujo
     Call BuscarAgarre
+    Call HomeAbajo
     Tool 1
     SpeedS 20
     AccelS 50
@@ -438,7 +467,161 @@ Function EjecutarCiclo(figura As Integer)
     Call HomeAbajo
     Call Manipular
     Call HomeAbajo
+    Call LeerPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(figura)
+    Call BorrarFigura(figura)
+    Call HomeAbajo
     Print "CICLO TERMINADO"
+Fend
+
+' Tool3: superficie inclinada del STL original (nominal).
+' Se supone montaje Tool0, escala 1 y rotaciones Rz*Ry*Rx.
+' La cara exterior del soporte es x+y=21.2132, z=10..60.
+' No incluye espesor del fieltro ni medicion de la punta del plumon.
+Function DefinirBorrador
+    String robot$, mano$
+    Double mx, my, mz, angX, angY, angZ
+    Double ca, sa, cb, sb, cc, sc
+    Double r11, r12, r13, r21, r22, r23, r31, r32, r33
+    Double a11, a12, a21, a22, a31, a32, a33
+    Double tx, ty, tz, tu, tv, tw, norma, cxCad, cyCad, czCad
+    robot$ = RobotName$()
+    mano$ = "Adaptador_Borrador"
+    Print "LEYENDO MONTAJE DEL BORRADOR: ", mano$
+    OnErr GoTo ErrorBorradorCAD
+    SimGet robot$.mano$.PositionX, mx
+    SimGet robot$.mano$.PositionY, my
+    SimGet robot$.mano$.PositionZ, mz
+    SimGet robot$.mano$.RotationX, angX
+    SimGet robot$.mano$.RotationY, angY
+    SimGet robot$.mano$.RotationZ, angZ
+    ca = Cos(angX * piValor / 180)
+    sa = Sin(angX * piValor / 180)
+    cb = Cos(angY * piValor / 180)
+    sb = Sin(angY * piValor / 180)
+    cc = Cos(angZ * piValor / 180)
+    sc = Sin(angZ * piValor / 180)
+    r11 = cc * cb
+    r12 = cc * sb * sa - sc * ca
+    r13 = cc * sb * ca + sc * sa
+    r21 = sc * cb
+    r22 = sc * sb * sa + cc * ca
+    r23 = sc * sb * ca - cc * sa
+    r31 = -sb
+    r32 = cb * sa
+    r33 = cb * ca
+    cxCad = 10.6066
+    cyCad = 10.6066
+    czCad = 35
+    tx = mx + r11 * cxCad + r12 * cyCad + r13 * czCad
+    ty = my + r21 * cxCad + r22 * cyCad + r23 * czCad
+    tz = mz + r31 * cxCad + r32 * cyCad + r33 * czCad
+    ' R de Tool3: X=-Z del CAD, Y=(X-Y)/sqrt(2), Z=-(X+Y)/sqrt(2)
+    a11 = -r13
+    a21 = -r23
+    a31 = -r33
+    a12 = (r11 - r12) * 0.70710678
+    a22 = (r21 - r22) * 0.70710678
+    a32 = (r31 - r32) * 0.70710678
+    a33 = -(r31 + r32) * 0.70710678
+    norma = Sqr(a11 * a11 + a21 * a21)
+    tv = Atan2(norma, -a31) * 180 / piValor
+    If norma > 0.00001 Then
+        tu = Atan2(a11, a21) * 180 / piValor
+        tw = Atan2(a33, a32) * 180 / piValor
+    Else
+        tu = Atan2(a22, -a12) * 180 / piValor
+        tw = 0
+    EndIf
+    Tool 0
+    TLSet 3, XY(tx, ty, tz, tu, tv, tw)
+    Print "TCP3 NOMINAL X Y Z: ", tx, ty, tz
+    Print "TCP3 NOMINAL U V W: ", tu, tv, tw
+    Exit Function
+ErrorBorradorCAD:
+    Print "ERROR LEYENDO ADAPTADOR BORRADOR O DEFINIENDO TOOL3: ", Err
+    Print "NOMBRE DE MANO ESPERADO: Adaptador_Borrador"
+    Quit All
+Fend
+
+' Genera el plano de borrado con Z de Tool3 hacia +Y.
+' Prueba 4 giros de la herramienta alrededor de su normal
+' y las 8 configuraciones cinematicas existentes.
+' figura=0 comprueba las seis figuras.
+Function BuscarBorrado(figura As Integer)
+    Integer giroB, opcionB, pruebaB
+    Tool 3
+    soloPrueba = 1
+    Print "BUSCANDO POSTURA PARA BORRADOR"
+    For giroB = 1 To 4
+        For opcionB = 1 To 8
+            Select giroB
+                Case 1
+                    P80 = XY(bx, by - hy - holguraBorrado, bz, 0, 0, -90)
+                Case 2
+                    P80 = XY(bx, by - hy - holguraBorrado, bz, 180, 0, 90)
+                Case 3
+                    P80 = XY(bx, by - hy - holguraBorrado, bz, 0, 90, -90)
+                Case 4
+                    P80 = XY(bx, by - hy - holguraBorrado, bz, 0, -90, -90)
+            Send
+            Call AsignarConfiguracion(opcionB)
+            P60 = P80
+            P61 = P60 -Y(altura + 40)
+            P62 = P60 -Y(altura)
+            P1 = P60
+            dibujoValido = 1
+            If Not TargetOK(P60) Then
+                dibujoValido = 0
+            EndIf
+            If Not TargetOK(P61) Then
+                dibujoValido = 0
+            EndIf
+            If Not TargetOK(P62) Then
+                dibujoValido = 0
+            EndIf
+            If dibujoValido = 1 Then
+                If figura = 0 Then
+                    For pruebaB = 1 To 6
+                        If dibujoValido = 1 Then
+                            Call DibujarFigura(pruebaB)
+                        EndIf
+                    Next pruebaB
+                Else
+                    Call DibujarFigura(figura)
+                EndIf
+            EndIf
+            If dibujoValido = 1 Then
+                soloPrueba = 0
+                Print "BORRADOR: DESTINOS ALCANZABLES"
+                Print "GIRO Y CONFIGURACION: ", giroB, opcionB
+                Print "P60 XYZ: ", CX(P60), CY(P60), CZ(P60)
+                Print "P60 UVW: ", CU(P60), CV(P60), CW(P60)
+                Exit Function
+            EndIf
+        Next opcionB
+    Next giroB
+    soloPrueba = 0
+    Print "NO HAY POSTURA ALCANZABLE PARA EL BORRADOR"
+    Quit All
+Fend
+
+Function BorrarFigura(figura As Integer)
+    Tool 3
+    P1 = P60
+    Speed 5
+    Accel 5, 5
+    SpeedS 10
+    AccelS 50
+    CP Off
+    Print "INICIANDO BORRADO DE FIGURA: ", figura
+    Go P61
+    Move P62
+    Call DibujarFigura(figura)
+    Move P62
+    Move P61
+    Print "TRAYECTORIA DE BORRADO TERMINADA"
 Fend
 
 Function ComprobarRetorno
