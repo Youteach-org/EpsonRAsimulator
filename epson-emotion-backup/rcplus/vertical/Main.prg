@@ -494,11 +494,44 @@ Fend
 ' No incluye espesor del fieltro ni medicion de la punta del plumon.
 Function DefinirBorrador
     String robot$, mano$
-    Double mx, my, mz, angX, angY, angZ
-    Double ca, sa, cb, sb, cc, sc
-    Double r11, r12, r13, r21, r22, r23, r31, r32, r33
-    Double a11, a12, a21, a22, a31, a32, a33
-    Double tx, ty, tz, tu, tv, tw, norma, cxCad, cyCad, czCad
+    Double mx
+    Double my
+    Double mz
+    Double angX
+    Double angY
+    Double angZ
+    Double ca
+    Double sa
+    Double cb
+    Double sb
+    Double cc
+    Double sc
+    Double r11
+    Double r12
+    Double r13
+    Double r21
+    Double r22
+    Double r23
+    Double r31
+    Double r32
+    Double r33
+    Double a11
+    Double a12
+    Double a21
+    Double a22
+    Double a31
+    Double a32
+    Double a33
+    Double borTcpX
+    Double borTcpY
+    Double borTcpZ
+    Double borTcpU
+    Double borTcpV
+    Double borTcpW
+    Double borNorma
+    Double borCadX
+    Double borCadY
+    Double borCadZ
     robot$ = RobotName$()
     mano$ = "Adaptador_Borrador"
     Print "LEYENDO MONTAJE DEL BORRADOR: ", mano$
@@ -524,12 +557,12 @@ Function DefinirBorrador
     r31 = -sb
     r32 = cb * sa
     r33 = cb * ca
-    cxCad = 10.6066
-    cyCad = 10.6066
-    czCad = 35
-    tx = mx + r11 * cxCad + r12 * cyCad + r13 * czCad
-    ty = my + r21 * cxCad + r22 * cyCad + r23 * czCad
-    tz = mz + r31 * cxCad + r32 * cyCad + r33 * czCad
+    borCadX = 10.6066
+    borCadY = 10.6066
+    borCadZ = 35
+    borTcpX = mx + r11 * borCadX + r12 * borCadY + r13 * borCadZ
+    borTcpY = my + r21 * borCadX + r22 * borCadY + r23 * borCadZ
+    borTcpZ = mz + r31 * borCadX + r32 * borCadY + r33 * borCadZ
     ' R de Tool3: X=-Z del CAD, Y=(X-Y)/sqrt(2), Z=-(X+Y)/sqrt(2)
     a11 = -r13
     a21 = -r23
@@ -538,19 +571,19 @@ Function DefinirBorrador
     a22 = (r21 - r22) * 0.70710678
     a32 = (r31 - r32) * 0.70710678
     a33 = -(r31 + r32) * 0.70710678
-    norma = Sqr(a11 * a11 + a21 * a21)
-    tv = Atan2(norma, -a31) * 180 / piValor
-    If norma > 0.00001 Then
-        tu = Atan2(a11, a21) * 180 / piValor
-        tw = Atan2(a33, a32) * 180 / piValor
+    borNorma = Sqr(a11 * a11 + a21 * a21)
+    borTcpV = Atan2(borNorma, -a31) * 180 / piValor
+    If borNorma > 0.00001 Then
+        borTcpU = Atan2(a11, a21) * 180 / piValor
+        borTcpW = Atan2(a33, a32) * 180 / piValor
     Else
-        tu = Atan2(a22, -a12) * 180 / piValor
-        tw = 0
+        borTcpU = Atan2(a22, -a12) * 180 / piValor
+        borTcpW = 0
     EndIf
     Tool 0
-    TLSet 3, XY(tx, ty, tz, tu, tv, tw)
-    Print "TCP3 NOMINAL X Y Z: ", tx, ty, tz
-    Print "TCP3 NOMINAL U V W: ", tu, tv, tw
+    TLSet 3, XY(borTcpX, borTcpY, borTcpZ, borTcpU, borTcpV, borTcpW)
+    Print "TCP3 NOMINAL X Y Z: ", borTcpX, borTcpY, borTcpZ
+    Print "TCP3 NOMINAL U V W: ", borTcpU, borTcpV, borTcpW
     Exit Function
 ErrorBorradorCAD:
     Print "ERROR LEYENDO ADAPTADOR BORRADOR O DEFINIENDO TOOL3: ", Err
