@@ -376,26 +376,25 @@ Function AsignarConfiguracion(opcion As Integer)
 Fend
 
 Function BuscarDibujo
-    Integer orientacion, figura
+    Integer orientacion, figura, nivelRuta
     Double nivelEntrada
     Tool 1
     soloPrueba = 1
     ' Capturar la postura actual con la herramienta activa.
     P23 = Here
-    nivelEntrada = CZ(P23)
-    If nivelEntrada < bz + hz + 140 Then
-        nivelEntrada = bz + hz + 140
-    EndIf
-    P24 = P23
-    CZ(P24) = nivelEntrada
-    P25 = P24
-    CX(P25) = bx
-    CY(P25) = by
-    If Not TargetOK(P24) Or Not TargetOK(P25) Then
-        soloPrueba = 0
-        MsgBox "No hay acceso alto desde la postura actual. Revise HOME y espacio libre."
-        Quit All
-    EndIf
+    ' No mantener la mano a la altura de HOME durante toda la traslacion.
+    ' Buscar destinos de transito mas bajos. Solo simulador.
+    For nivelRuta = 0 To 3
+        nivelEntrada = bz + hz + 160 + nivelRuta * 20
+        P25 = P23
+        CX(P25) = bx
+        CY(P25) = by
+        CZ(P25) = nivelEntrada
+        P24 = P23
+        CX(P24) = (CX(P23) + CX(P25)) / 2
+        CY(P24) = (CY(P23) + CY(P25)) / 2
+        CZ(P24) = (CZ(P23) + CZ(P25)) / 2
+        If TargetOK(P24) And TargetOK(P25) Then
     ' Cuatro orientaciones del plumon; LJM prioriza menor giro J6.
     For orientacion = 1 To 4
         Select orientacion
@@ -428,9 +427,14 @@ Function BuscarDibujo
             soloPrueba = 0
             Print "ENTRADA PLUMON: P23 P24 P25 P26 P20"
             Print "ALTURA DE TRANSITO: ", nivelEntrada
+            Print "P23 XYZ: ", CX(P23), CY(P23), CZ(P23)
+            Print "P24 XYZ: ", CX(P24), CY(P24), CZ(P24)
+            Print "P25 XYZ: ", CX(P25), CY(P25), CZ(P25)
             Exit Function
         EndIf
     Next orientacion
+        EndIf
+    Next nivelRuta
     soloPrueba = 0
     MsgBox "No se encontro una postura alcanzable para dibujar por la entrada alta."
     Quit All
@@ -448,14 +452,14 @@ Function EntrarDibujo
     AccelS 30
     SpeedR 5
     AccelR 20, 20
-    etapaEntrada$ = "P24: elevar sin girar"
+    etapaEntrada$ = "P24: acercamiento intermedio sin girar"
     Print etapaEntrada$
-    If Abs(CZ(P24) - CZ(Here)) > 0.1 Then
+    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
         Move P24
     EndIf
-    etapaEntrada$ = "P25: trasladar sobre el tablero"
+    etapaEntrada$ = "P25: transito inferior sobre el tablero"
     Print etapaEntrada$
-    If Abs(CX(P25) - CX(Here)) > 0.1 Or Abs(CY(P25) - CY(Here)) > 0.1 Then
+    If Abs(CX(P25) - CX(Here)) > 0.1 Or Abs(CY(P25) - CY(Here)) > 0.1 Or Abs(CZ(P25) - CZ(Here)) > 0.1 Then
         Move P25
     EndIf
     etapaEntrada$ = "P26: orientar plumon en alto"
@@ -484,10 +488,10 @@ Function SalirDibujo
     If Abs(CU(P25) - CU(Here)) > 0.1 Or Abs(CV(P25) - CV(Here)) > 0.1 Or Abs(CW(P25) - CW(Here)) > 0.1 Then
         Move P25 ROT
     EndIf
-    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Then
+    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
         Move P24
     EndIf
-    If Abs(CZ(P23) - CZ(Here)) > 0.1 Then
+    If Abs(CX(P23) - CX(Here)) > 0.1 Or Abs(CY(P23) - CY(Here)) > 0.1 Or Abs(CZ(P23) - CZ(Here)) > 0.1 Then
         Move P23
     EndIf
     Call HomeAbajo
