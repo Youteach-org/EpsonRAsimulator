@@ -50,3 +50,6 @@ Usuario montó cuerpo fijo, soportes y adaptadores impresos del plumón y borrad
 
 ## Correccion de declaracion de borrador
 Captura muestra en rojo Double tx, ty, tz, tu, tv, tw, norma, cxCad, cyCad, czCad. Se sustituyeron por nombres borTcpX etc. y se declararon individualmente. Manual confirma Atan2(X,Y) y SimGet Robot.Hand.Property; las formulas existentes ya seguian ese orden. Sin compilador RC+ disponible, causa especifica y compilacion aun pendientes. Commit caa1010ce056ca9ec9d8e1e4b9c47dd7ddb9de07.
+
+## Restauracion automatica del pizarron vertical
+El reset anterior solo colocaba centro y angulos y comprobaba dimensiones; main4/5/6/7 no restauraban el tablero. Se extrae AcomodarPizarron, se establecen HalfSizeX=147.5, HalfSizeY=1.5, HalfSizeZ=198.5 mediante SimSet (documentado para Box), centro nominal (0,400,248.5), angulos cero. main4/5/6/7 llaman a esta funcion al inicio, main8 solo restaura el objeto sin mover el brazo; main1 mantiene HOME. No se altera el retorno fisico ni el trazado. Requiere objeto Box llamado Pizarron y controlador virtual; no compilado. Commit d6f998ec8393ced80362ad4c09e4d6f10ae28790.
