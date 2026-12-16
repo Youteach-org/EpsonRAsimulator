@@ -10,6 +10,7 @@ Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
 Global Real holguraBorrado
 Global Real retiroCarga, ajusteXCarga, holguraCarga, salidaXCarga
+Global Real inclinacionCarga
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
@@ -229,6 +230,7 @@ Function Parametros
     retiroCarga = 100
     ajusteXCarga = 0
     salidaXCarga = 30
+    inclinacionCarga = 60
     holguraCarga = 10
     insercion = 0
     separacion = 40
@@ -582,7 +584,7 @@ Function CalcularAgarre
     P5 = P4 +Z(5)
     P30 = P5
     For indice = 31 To 36
-        grados = (indice - 30) * 15
+        grados = (indice - 30) * inclinacionCarga / 6.0
         radianes = grados * piValor / 180
         ' Completar separacion antes de la zona critica de 45 grados.
         fraccionRetiro = grados / 30.0
@@ -595,7 +597,7 @@ Function CalcularAgarre
         If grados <= 45 Then
             desplazamientoX = salidaXCarga * fraccionRetiro
         Else
-            fraccionFinal = (grados - 45) / 45.0
+            fraccionFinal = (grados - 45) / (inclinacionCarga - 45)
             desplazamientoX = salidaXCarga * (1 - fraccionFinal) - ajusteXCarga * fraccionFinal
         EndIf
         P(indice) = P30 +X(desplazamientoX) +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
@@ -625,7 +627,7 @@ Function CalcularAgarre
     ' descendiendo progresivamente, sin bajar el borde al suelo.
     For indice = 43 To 48
         P(indice) = P(78 - indice)
-        grados = (48 - indice) * 15
+        grados = (48 - indice) * inclinacionCarga / 6.0
         radianes = grados * piValor / 180
         CY(P(indice)) = by + retiroCarga
         CZ(P(indice)) = bz + margen + (largo + 5 + holguraCarga - margen) * Sin(radianes)
@@ -1290,14 +1292,14 @@ Function Manipular
     AccelR 10, 10
     Move P30
     For indice = 31 To 36
-        Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * 15
+        Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * inclinacionCarga / 6.0
         Print "J2 ACTUAL/DESTINO: ", Agl(2), PAgl(P(indice), 2)
         Print "J4 ACTUAL/DESTINO: ", Agl(4), PAgl(P(indice), 4)
         Print "XYZ DESTINO: ", CX(P(indice)), CY(P(indice)), CZ(P(indice))
         Move P(indice) ROT
         Call InformarCarga
     Next indice
-    Print "FIGURA DERECHA"
+    Print "INCLINACION DE PRESENTACION: ", inclinacionCarga
     If frente <> 0 Then
         For indice = 37 To 42
             Print "PRESENTACION P", indice
