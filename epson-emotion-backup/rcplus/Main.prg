@@ -560,7 +560,8 @@ Fend
 ' La cara exterior del soporte es x+y=21.2132, z=10..60.
 ' No incluye espesor del fieltro ni medicion de la punta del plumon.
 Function DefinirBorrador
-    String robot$, mano$
+    String robot$, mano$, etapaBor$, mensajeBor$
+    Integer codigoBor
     Double mx
     Double my
     Double mz
@@ -603,12 +604,19 @@ Function DefinirBorrador
     mano$ = "Adaptador_Borrador"
     Print "LEYENDO MONTAJE DEL BORRADOR: ", mano$
     OnErr GoTo ErrorBorradorCAD
+    etapaBor$ = "SimGet PositionX"
     SimGet robot$.mano$.PositionX, mx
+    etapaBor$ = "SimGet PositionY"
     SimGet robot$.mano$.PositionY, my
+    etapaBor$ = "SimGet PositionZ"
     SimGet robot$.mano$.PositionZ, mz
+    etapaBor$ = "SimGet RotationX"
     SimGet robot$.mano$.RotationX, angX
+    etapaBor$ = "SimGet RotationY"
     SimGet robot$.mano$.RotationY, angY
+    etapaBor$ = "SimGet RotationZ"
     SimGet robot$.mano$.RotationZ, angZ
+    etapaBor$ = "Calculo de rotacion"
     ca = Cos(angX * piValor / 180)
     sa = Sin(angX * piValor / 180)
     cb = Cos(angY * piValor / 180)
@@ -647,15 +655,18 @@ Function DefinirBorrador
         borTcpU = Atan2(a22, -a12) * 180 / piValor
         borTcpW = 0
     EndIf
+    etapaBor$ = "Tool 0"
     Tool 0
+    etapaBor$ = "TLSet 3"
     TLSet 3, XY(borTcpX, borTcpY, borTcpZ, borTcpU, borTcpV, borTcpW)
     Print "TCP3 NOMINAL X Y Z: ", borTcpX, borTcpY, borTcpZ
     Print "TCP3 NOMINAL U V W: ", borTcpU, borTcpV, borTcpW
     Exit Function
 ErrorBorradorCAD:
-    Print "ERROR LEYENDO ADAPTADOR BORRADOR O DEFINIENDO TOOL3: ", Err
-    Print "NOMBRE DE MANO ESPERADO: Adaptador_Borrador"
-    MsgBox "No se pudo leer el montaje Adaptador_Borrador o calcular Tool3. Consultar numero de error en Ejecucion."
+    codigoBor = Err
+    mensajeBor$ = "Error " + Str$(codigoBor) + " en " + etapaBor$ + ". Robot: " + robot$ + ". Mano: " + mano$
+    Print mensajeBor$
+    MsgBox mensajeBor$
     Quit All
 Fend
 
