@@ -222,7 +222,7 @@ Function Parametros
     gCentroX = 0
     gCentroY = 320
     suelo = 0
-    esponja = 90
+    esponja = 140
     altura = 15
     escalaMax = 1.5
     margen = 30
