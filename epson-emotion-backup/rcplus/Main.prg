@@ -697,10 +697,11 @@ Function CalcularAgarre
         EndIf
         CU(P(indice)) = uGiro
     Next indice
-    ' P43-P48: recuperar horizontal a altura de presentacion.
+    ' P43-P48: recuperar horizontal usando las alturas de la elevacion.
+    ' No forzar la altura maxima en poses de muneca casi horizontales.
+    ' El borde inferior queda nominalmente sobre la esponja.
     For indice = 43 To 48
         P(indice) = P(78 - indice)
-        CZ(P(indice)) = CZ(P36)
     Next indice
     P49 = P4 +Z(margen)
 Fend
@@ -813,8 +814,9 @@ Function BuscarAgarre
         EndIf
     EndIf
     If agarreValido = 0 Then
-        Print "PUNTO RECHAZADO EN ELEVACION VERTICAL: P", puntoError
-        MsgBox "Elevacion en Z fuera de alcance. No se cambiara el lado ni se movera el robot."
+        Print "PUNTO RECHAZADO EN MANIPULACION: P", puntoError
+        Print "XYZ RECHAZADO: ", CX(P(puntoError)), CY(P(puntoError)), CZ(P(puntoError))
+        MsgBox "Punto de agarre, elevacion, presentacion o retorno fuera de alcance. Consulte P y XYZ en Ejecucion."
         Quit All
     EndIf
     Print "ELEVACION EN Z SIN DESPLAZAMIENTO XY"
@@ -1358,12 +1360,13 @@ Function Manipular
         Next indice
     EndIf
     For indice = 43 To 48
+        Print "RETORNO P", indice, " Z: ", CZ(P(indice))
         Move P(indice) ROT
     Next indice
     Call ComprobarHorizontal
     Print "PIZARRON HORIZONTAL SOBRE ESPONJA"
+    ' P48 ya coincide con el punto de despegue P30.
     SpeedS 5
-    Move P49
     Move P5
     SpeedS 2
     Move P4
