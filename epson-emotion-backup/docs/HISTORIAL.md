@@ -164,3 +164,35 @@ Captura confirma inicio en HOME y tablero (0,320,101.5); P46 pertenece al retorn
 
 ## Prueba de manipulacion reportada e integracion del ciclo
 Usuario reporta que main3 ya funciona y levanta el pizarron, aparentemente sin choques visibles. Al activar comprobacion de colisiones del Pizarron, reporta deteccion de contacto sin interferencia visible; par y fase de contacto no confirmados, no considerar falso positivo demostrado. Se congela Main.prg de commit 765f11a3f4a83b4a004b181b6d485b4a91d163a0 (blob e923e50c27cba6335e1c0a3930064fe023db0855). No modificar agarre, elevacion horizontal30, giro, retorno, HOME, TCP, apoyo100, dimensiones ni reset. El ciclo main ya invoca EjecutarCiclo(1): validar, dibujar, SalirDibujo (HOME), Manipular (misma funcion de main3), HomeAbajo, releer tablero, preparar borrador, borrar figura y HOME. main10 usa mismo ciclo para ESP32. Siguiente prueba main completo sin serial, colisiones activas; no declarar validada la integracion ni el contacto de tablero hasta observar prueba. No se cambia Main.prg.
+
+## Ciclo completo confirmado por usuario; entrega con mapeo
+# Epson Emotion — entrega de simulacion y calibracion
+
+## Estado
+El usuario confirma que main3 y el ciclo main completo funcionan en su simulador. Fuente probada: 765f11a3f4a83b4a004b181b6d485b4a91d163a0. Se preservan literalmente las funciones de movimiento, reset, herramientas, puntos derivados, figuras y borrado. El nuevo codigo no ha sido compilado localmente.
+
+## Funciones de ejecucion
+- main: ciclo completo de figura 1 sin ESP32.
+- main1: reset de simulacion y HOME original (recuperacion limitada ya existente).
+- main3: agarre, despegue 30 mm, giro, presentacion y retorno.
+- main4: mapa de puntos calculados, sin movimiento ni reset de objeto; empezar en HOME con tablero restaurado. Configura TCP CAD nominales del simulador.
+- main10: ciclo continuo por ESP32, puerto 1001 de simulacion configurado 9600 8N1. El firmware archivado transmite un byte ASCII sin salto de linea; ReadBin recibe 49..54. Se purga buffer al iniciar y tras ciclo para evitar acumulacion. USB diagnostico de ESP32 no es puerto de comandos UART. No implica ACK del Epson.
+
+## Calibracion fisica (sin movimiento automatico)
+Antes: calibrar Tool 1 punta de plumon, Tool 2 centro de mordazas, Tool 3 cara de borrador en administrador RC+, mantener HOME original. No ejecutar ConfigurarTools ni los main de simulacion en robot fisico.
+
+| Punto ensenado | TCP | Referencia |
+|---|---|---|
+| P90 | 1 | Centro de cara superior del tablero |
+| P91 | 2 | Centro del borde lateral +X, entre mordazas, orientacion correcta |
+| P92 | 3 | Centro de cara superior con cara del borrador |
+
+Mover manualmente bajo supervision; ejecutar MapearCentroPlumon, MapearAgarre o MapearCentroBorrador en cada postura. Las funciones capturan Here y no mueven. Guardar puntos en archivo .pts del proyecto usando RC+. RevisarCalibracion comprueba coherencia nominal de XYZ (2 mm tolerancia propuesta, no tolerancia de proceso) e imprime centro y borde; no sustituye calibracion ni valida orientaciones, colisiones, fuerza ni recorrido. No alimenta automaticamente main: main sigue siendo simulacion y usa SimGet/SimSet.
+
+## Puntos calculados en simulador
+P1 centro dibujo; P20 aproximacion; P23-26 ruta de entrada; P2/P3/P4 aproximacion lateral y agarre; P5 despegue 5; P30 horizontal +30; P31-36 inclinacion; P37-42 presentacion; P43-48 retorno; P60-62 borrado. P90-92 reservados a referencias fisicas y no se sobrescriben durante ciclo.
+
+## Pendiente para habilitar robot real
+Confirmar asignacion y polaridad de entradaAgarre/salidaPinza y realimentacion de cierre/apertura, puerto fisico RS-232 y adaptacion electrica (no asumir 1001 ni conectar UART TTL directo a RS-232), calibrar TCP y validar todas las trayectorias con geometria y colisiones completas. El codigo actual no ordena pinza real y no debe ejecutarse como ciclo fisico. El contacto reportado por deteccion de Pizarron no se considera falso positivo confirmado.
+
+Commit del Main.prg: 7a28a6293d143a4db8ddffc271aff46df70685bd
