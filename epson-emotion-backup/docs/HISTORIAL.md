@@ -83,3 +83,6 @@ Usuario reporta herramientas giradas 90 grados en J6 al volver a HOME. Se elimin
 
 ## HOME corregido manualmente por el usuario
 El usuario confirma que ya restauro manualmente su HOME. Se conserva exclusivamente Home, HomeDef y AtHome; se eliminan incluso las consultas HomeSet y se renombran funciones de consulta para evitar ambiguedad. main9 solo informa AtHome y pulsos actuales. No cambia ninguna trayectoria, dimensiones, TCP ni ajuste de colisiones. Revision estatica confirma 58 funciones, ninguna llamada ausente y ninguna instruccion HomeSet/HomeClr/Hordr. Sin prueba RC+. Commit c472c026a77e743d3aaab275c780f0d26944b7a0.
+
+## Ajuste de velocidad solicitado
+Se aumentan velocidades y aceleraciones nominales: transito 50 mm/s, dibujo y borrado 40, manipulacion 30, giro 20 grados/s, HOME 15%. Insercion lateral 5 mm/s, deposito final 2 mm/s; espera de exhibicion 4 s. Se conserva Power Low, CP Off y todos los puntos, figuras, herramientas y HOME. Comparacion estatica confirma que solo cambiaron instrucciones Speed/Accel. Power Low puede limitar velocidades reales. Solo simulador, no validado localmente, no usar en robot fisico. Commit cb3b77b0b9abd1efcc5e9387f204f1cd1c3f6cca.
