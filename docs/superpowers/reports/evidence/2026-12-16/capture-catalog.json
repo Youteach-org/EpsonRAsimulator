@@ -1,0 +1,4310 @@
+{
+  "capture_sha256": "4a65f9fde385cac57a283beddac314440c68e2dbaaddc9523739717e893627be",
+  "streams": [
+    {
+      "flow": [
+        "0",
+        "127.0.0.1",
+        "10001",
+        "127.0.0.1",
+        "55774"
+      ],
+      "payload_segments": 5731,
+      "bytes": 16214344,
+      "sha256": "20373e7f6f721143849fe0a93f50f21a6a95c3ebbcd2ab0cb366eb5b4a0e2bb3",
+      "frames": 5731,
+      "operations": [
+        {
+          "opcode": "0x000F",
+          "count": 1,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0010",
+          "count": 133,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 133
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 133,
+              "variable_offsets": [
+                0,
+                1,
+                2
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.6970575064176532
+        },
+        {
+          "opcode": "0x0019",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "300": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 300,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.03118414601699438
+        },
+        {
+          "opcode": "0x001B",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "7144": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 7144,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.031184258464832606
+        },
+        {
+          "opcode": "0x0065",
+          "count": 25,
+          "fields_a": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 25
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 25,
+              "variable_offsets": [
+                0,
+                1
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.14187745755165393
+        },
+        {
+          "opcode": "0x0066",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 4
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 4,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 2819.384270669953
+        },
+        {
+          "opcode": "0x0071",
+          "count": 3,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "6": 1,
+            "11": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 6,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 11,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.15249438499398218
+        },
+        {
+          "opcode": "0x0074",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "1": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.30437624156404086
+        },
+        {
+          "opcode": "0x0079",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "1": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0084",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "1": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 269.15895527177054
+        },
+        {
+          "opcode": "0x0087",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "32": 4
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 32,
+              "count": 4,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 290.2900382964979
+        },
+        {
+          "opcode": "0x0089",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "132": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 132,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0090",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "52": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 52,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0098",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 4
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 4,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.09354400038574624
+        },
+        {
+          "opcode": "0x00AC",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.3043781190781103
+        },
+        {
+          "opcode": "0x00AE",
+          "count": 1,
+          "fields_a": [
+            3
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00B2",
+          "count": 1,
+          "fields_a": [
+            3
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "8": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 8,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00C0",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.3044147241857025
+        },
+        {
+          "opcode": "0x00CC",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "376": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 376,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00D0",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "88": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 88,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00D3",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "656": 1,
+            "2640": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 656,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 2640,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 48.93656442147266
+        },
+        {
+          "opcode": "0x00D6",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "264": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 264,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 2048.0
+        },
+        {
+          "opcode": "0x00E0",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "8": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 8,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00E9",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00FC",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0104",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 4
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 4,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 259.70922600619195
+        },
+        {
+          "opcode": "0x0109",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x010C",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0114",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x011D",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0122",
+          "count": 8,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "559": 8
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 559,
+              "count": 8,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 260.34252272223455
+        },
+        {
+          "opcode": "0x012B",
+          "count": 3,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "420": 1,
+            "480": 1,
+            "7380": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 420,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 480,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 7380,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.038795827967440154
+        },
+        {
+          "opcode": "0x014C",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0157",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 59.72835111003517
+        },
+        {
+          "opcode": "0x015A",
+          "count": 8,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "1328": 8
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 1328,
+              "count": 8,
+              "variable_offsets": [
+                17,
+                33
+              ]
+            }
+          ],
+          "mean_rate_hz": 261.06013426399323
+        },
+        {
+          "opcode": "0x0162",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "52": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 52,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x019E",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x01A1",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x01F5",
+          "count": 2,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "32": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 32,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.07457388531812231
+        },
+        {
+          "opcode": "0x020E",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1,
+            "3240": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 3240,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 387.3929989840214
+        },
+        {
+          "opcode": "0x0221",
+          "count": 28,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "12": 28
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 12,
+              "count": 28,
+              "variable_offsets": [
+                0,
+                1,
+                4,
+                5,
+                8
+              ]
+            }
+          ],
+          "mean_rate_hz": 4652.487901072265
+        },
+        {
+          "opcode": "0x0229",
+          "count": 15,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "152": 15
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 152,
+              "count": 15,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.12601069303795737
+        },
+        {
+          "opcode": "0x0237",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "142": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 142,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.031183237190004844
+        },
+        {
+          "opcode": "0x0245",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1,
+            "5369": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 5369,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 307.477750898028
+        },
+        {
+          "opcode": "0x025A",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x025D",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0260",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0263",
+          "count": 5,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "72": 5
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 72,
+              "count": 5,
+              "variable_offsets": [
+                22,
+                35,
+                36,
+                37,
+                38,
+                39
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.034387687553627845
+        },
+        {
+          "opcode": "0x0266",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x027A",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "360": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 360,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.030846816867176056
+        },
+        {
+          "opcode": "0x028C",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "420": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 420,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x028E",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "448": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 448,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0292",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "420": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 420,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0294",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0296",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0298",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "4032": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4032,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x02C0",
+          "count": 25,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 25
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 25,
+              "variable_offsets": [
+                0
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.20078003661552668
+        },
+        {
+          "opcode": "0x02DB",
+          "count": 25,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 25
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 25,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.20076825708319768
+        },
+        {
+          "opcode": "0x02DC",
+          "count": 25,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 25
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 25,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.1992321410067383
+        },
+        {
+          "opcode": "0x02EE",
+          "count": 11,
+          "fields_a": [
+            0,
+            65533
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 11
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 11,
+              "variable_offsets": [
+                0,
+                2
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.08282244435353198
+        },
+        {
+          "opcode": "0x02F1",
+          "count": 25,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "94": 25
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 94,
+              "count": 25,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.19923214692152286
+        },
+        {
+          "opcode": "0x02F3",
+          "count": 24,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "5": 6,
+            "6": 1,
+            "7": 1,
+            "15": 1,
+            "17": 1,
+            "20": 1,
+            "26": 1,
+            "31": 7,
+            "78": 2,
+            "115": 1,
+            "121": 1,
+            "143": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 5,
+              "count": 6,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 6,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 7,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 15,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 17,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 20,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 26,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 31,
+              "count": 7,
+              "variable_offsets": [
+                5,
+                12,
+                22
+              ]
+            },
+            {
+              "wire_body_size": 78,
+              "count": 2,
+              "variable_offsets": [
+                6,
+                14,
+                36
+              ]
+            },
+            {
+              "wire_body_size": 115,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 121,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 143,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.4396040957148101
+        },
+        {
+          "opcode": "0x02F8",
+          "count": 27,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1,
+            "10": 1,
+            "11": 2,
+            "12": 1,
+            "17": 1,
+            "29": 7,
+            "30": 1,
+            "41": 1,
+            "49": 2,
+            "53": 1,
+            "54": 1,
+            "72": 2,
+            "74": 1,
+            "75": 1,
+            "88": 1,
+            "93": 1,
+            "170": 1,
+            "176": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 10,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 11,
+              "count": 2,
+              "variable_offsets": [
+                2,
+                4
+              ]
+            },
+            {
+              "wire_body_size": 12,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 17,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 29,
+              "count": 7,
+              "variable_offsets": [
+                7,
+                12,
+                22
+              ]
+            },
+            {
+              "wire_body_size": 30,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 41,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 49,
+              "count": 2,
+              "variable_offsets": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                42,
+                43
+              ]
+            },
+            {
+              "wire_body_size": 53,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 54,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 72,
+              "count": 2,
+              "variable_offsets": [
+                8,
+                15,
+                35
+              ]
+            },
+            {
+              "wire_body_size": 74,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 75,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 88,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 93,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 170,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 176,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.5032025456537709
+        },
+        {
+          "opcode": "0x02F9",
+          "count": 3,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "264": 3
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 264,
+              "count": 3,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.06105969025589857
+        },
+        {
+          "opcode": "0x0301",
+          "count": 15,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 15
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 15,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 80881.89531680441
+        },
+        {
+          "opcode": "0x0308",
+          "count": 1,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x030B",
+          "count": 1,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x030F",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.30437637409368595
+        },
+        {
+          "opcode": "0x0321",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0323",
+          "count": 5225,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "3072": 5225
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 3072,
+              "count": 5225,
+              "variable_offsets": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "mean_rate_hz": 29.63802514153809
+        },
+        {
+          "opcode": "0x0340",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0372",
+          "count": 8,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "48": 8
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 48,
+              "count": 8,
+              "variable_offsets": [
+                11,
+                19
+              ]
+            }
+          ],
+          "mean_rate_hz": 3561.3934983017953
+        },
+        {
+          "opcode": "0x03AE",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B1",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "1248": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 1248,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B4",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "64": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 64,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B7",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B9",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "160": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 160,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03BE",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "1392": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 1392,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x06E9",
+          "count": 1,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x138B",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x1395",
+          "count": 3,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            3465
+          ],
+          "declared_lengths": {
+            "44": 1,
+            "72": 1,
+            "528": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 44,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 72,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 528,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 136.51333626259174
+        }
+      ],
+      "poses": [
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ],
+        [
+          2.5410581841814328e-14,
+          415.0,
+          570.0,
+          0.0,
+          -90.0,
+          -90.0
+        ]
+      ]
+    },
+    {
+      "flow": [
+        "0",
+        "127.0.0.1",
+        "55774",
+        "127.0.0.1",
+        "10001"
+      ],
+      "payload_segments": 5665,
+      "bytes": 114485,
+      "sha256": "723634d9f6523deaa9a5be697876947385eb5cc21609e91fbf7447b169ffe1e8",
+      "frames": 5665,
+      "operations": [
+        {
+          "opcode": "0x0010",
+          "count": 189,
+          "fields_a": [
+            0
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 189
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 189,
+              "variable_offsets": [
+                0,
+                1,
+                2
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.9922564314409947
+        },
+        {
+          "opcode": "0x0018",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "44": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 44,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.031183955437149375
+        },
+        {
+          "opcode": "0x001A",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.03118429254712104
+        },
+        {
+          "opcode": "0x001C",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.031184315964246746
+        },
+        {
+          "opcode": "0x0070",
+          "count": 3,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 3
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 3,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.1524844585463562
+        },
+        {
+          "opcode": "0x0073",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.3043767054183037
+        },
+        {
+          "opcode": "0x0078",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x007F",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "180": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 180,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0083",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 276.1227123107307
+        },
+        {
+          "opcode": "0x0086",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 4
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 4,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 268.452636968766
+        },
+        {
+          "opcode": "0x0088",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x008F",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0097",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2,
+            "38": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 38,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.09354394197002645
+        },
+        {
+          "opcode": "0x00A8",
+          "count": 43,
+          "fields_a": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 43
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 43,
+              "variable_offsets": [
+                0,
+                1
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.22107910749382959
+        },
+        {
+          "opcode": "0x00AB",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.3043399548718473
+        },
+        {
+          "opcode": "0x00AD",
+          "count": 1,
+          "fields_a": [
+            3
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00B1",
+          "count": 1,
+          "fields_a": [
+            3
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00B3",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.3043501796435689
+        },
+        {
+          "opcode": "0x00BF",
+          "count": 2,
+          "fields_a": [
+            2,
+            4
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.3044143927783101
+        },
+        {
+          "opcode": "0x00CB",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00CF",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00D2",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 123.86828504769498
+        },
+        {
+          "opcode": "0x00D5",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": [
+                0
+              ]
+            }
+          ],
+          "mean_rate_hz": 1791.6719350704827
+        },
+        {
+          "opcode": "0x00DF",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00E8",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x00FB",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0101",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "52": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 52,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.031013539593570623
+        },
+        {
+          "opcode": "0x0103",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 4
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 4,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 239.00529944726196
+        },
+        {
+          "opcode": "0x0108",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x010B",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0113",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x011C",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0121",
+          "count": 8,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 8
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 8,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 252.80815595508713
+        },
+        {
+          "opcode": "0x012A",
+          "count": 3,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 3
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 3,
+              "variable_offsets": [
+                0
+              ]
+            }
+          ],
+          "mean_rate_hz": 0.03879586744072533
+        },
+        {
+          "opcode": "0x014B",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0155",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0156",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 59.55280420275451
+        },
+        {
+          "opcode": "0x0159",
+          "count": 8,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 8
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 8,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 259.9851943681927
+        },
+        {
+          "opcode": "0x0161",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0199",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "1": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x019D",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x01A0",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x01F4",
+          "count": 2,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.07457372355760576
+        },
+        {
+          "opcode": "0x020D",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 332.9869799936488
+        },
+        {
+          "opcode": "0x0220",
+          "count": 32,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 32
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 32,
+              "variable_offsets": [
+                0,
+                2
+              ]
+            }
+          ],
+          "mean_rate_hz": 5215.122092090486
+        },
+        {
+          "opcode": "0x0228",
+          "count": 15,
+          "fields_a": [
+            1,
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "42": 15
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 42,
+              "count": 15,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.1260101351793154
+        },
+        {
+          "opcode": "0x0236",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "29": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 29,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.031183658906961717
+        },
+        {
+          "opcode": "0x0244",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 277.86048360384234
+        },
+        {
+          "opcode": "0x0259",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x025C",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x025F",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0262",
+          "count": 5,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 5
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 5,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.034387693474223595
+        },
+        {
+          "opcode": "0x0265",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0279",
+          "count": 2,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 2
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 2,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.030846320729048266
+        },
+        {
+          "opcode": "0x027C",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x027D",
+          "count": 4,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 4
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 4,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.025787691604267755
+        },
+        {
+          "opcode": "0x027F",
+          "count": 5,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 5
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 5,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.03438754031470599
+        },
+        {
+          "opcode": "0x028B",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x028D",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0291",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0293",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0295",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0297",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x029D",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x029E",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x02BC",
+          "count": 3,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "10": 2,
+            "12": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 10,
+              "count": 2,
+              "variable_offsets": [
+                6,
+                7,
+                8
+              ]
+            },
+            {
+              "wire_body_size": 12,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 51.936699769682264
+        },
+        {
+          "opcode": "0x02C8",
+          "count": 22,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "4": 1,
+            "5": 1,
+            "6": 4,
+            "7": 3,
+            "8": 3,
+            "9": 2,
+            "10": 3,
+            "11": 1,
+            "14": 1,
+            "15": 1,
+            "18": 1,
+            "24": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 5,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 6,
+              "count": 4,
+              "variable_offsets": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "wire_body_size": 7,
+              "count": 3,
+              "variable_offsets": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "wire_body_size": 8,
+              "count": 3,
+              "variable_offsets": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            },
+            {
+              "wire_body_size": 9,
+              "count": 2,
+              "variable_offsets": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            },
+            {
+              "wire_body_size": 10,
+              "count": 3,
+              "variable_offsets": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ]
+            },
+            {
+              "wire_body_size": 11,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 14,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 15,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 18,
+              "count": 1,
+              "variable_offsets": []
+            },
+            {
+              "wire_body_size": 24,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 0.19716857711134184
+        },
+        {
+          "opcode": "0x0320",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "9": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 9,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0322",
+          "count": 5225,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 5225
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 5225,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 29.63803829104561
+        },
+        {
+          "opcode": "0x033F",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x0371",
+          "count": 8,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 8
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 8,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": 2796.73537816727
+        },
+        {
+          "opcode": "0x03AD",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B0",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B3",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B6",
+          "count": 1,
+          "fields_a": [
+            1
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03B8",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x03BD",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x138A",
+          "count": 1,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 1
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 1,
+              "variable_offsets": []
+            }
+          ],
+          "mean_rate_hz": null
+        },
+        {
+          "opcode": "0x1394",
+          "count": 3,
+          "fields_a": [
+            2
+          ],
+          "fields_b": [
+            24931
+          ],
+          "declared_lengths": {
+            "0": 3
+          },
+          "body_variation": [
+            {
+              "wire_body_size": 4,
+              "count": 3,
+              "variable_offsets": [
+                0
+              ]
+            }
+          ],
+          "mean_rate_hz": 128.87904254175052
+        }
+      ],
+      "poses": []
+    }
+  ],
+  "candidate_pairs_not_semantic_proof": [
+    {
+      "request": "0x0018",
+      "response": "0x0019",
+      "count": 2
+    },
+    {
+      "request": "0x001A",
+      "response": "0x001B",
+      "count": 2
+    },
+    {
+      "request": "0x0070",
+      "response": "0x0071",
+      "count": 3
+    },
+    {
+      "request": "0x0073",
+      "response": "0x0074",
+      "count": 2
+    },
+    {
+      "request": "0x0078",
+      "response": "0x0079",
+      "count": 1
+    },
+    {
+      "request": "0x0083",
+      "response": "0x0084",
+      "count": 2
+    },
+    {
+      "request": "0x0086",
+      "response": "0x0087",
+      "count": 4
+    },
+    {
+      "request": "0x0088",
+      "response": "0x0089",
+      "count": 1
+    },
+    {
+      "request": "0x008F",
+      "response": "0x0090",
+      "count": 1
+    },
+    {
+      "request": "0x0097",
+      "response": "0x0098",
+      "count": 4
+    },
+    {
+      "request": "0x00AB",
+      "response": "0x00AC",
+      "count": 2
+    },
+    {
+      "request": "0x00AD",
+      "response": "0x00AE",
+      "count": 1
+    },
+    {
+      "request": "0x00B1",
+      "response": "0x00B2",
+      "count": 1
+    },
+    {
+      "request": "0x00BF",
+      "response": "0x00C0",
+      "count": 2
+    },
+    {
+      "request": "0x00CB",
+      "response": "0x00CC",
+      "count": 1
+    },
+    {
+      "request": "0x00CF",
+      "response": "0x00D0",
+      "count": 1
+    },
+    {
+      "request": "0x00D2",
+      "response": "0x00D3",
+      "count": 2
+    },
+    {
+      "request": "0x00D5",
+      "response": "0x00D6",
+      "count": 2
+    },
+    {
+      "request": "0x00DF",
+      "response": "0x00E0",
+      "count": 1
+    },
+    {
+      "request": "0x00E8",
+      "response": "0x00E9",
+      "count": 1
+    },
+    {
+      "request": "0x00FB",
+      "response": "0x00FC",
+      "count": 1
+    },
+    {
+      "request": "0x0103",
+      "response": "0x0104",
+      "count": 4
+    },
+    {
+      "request": "0x0108",
+      "response": "0x0109",
+      "count": 1
+    },
+    {
+      "request": "0x010B",
+      "response": "0x010C",
+      "count": 1
+    },
+    {
+      "request": "0x0113",
+      "response": "0x0114",
+      "count": 1
+    },
+    {
+      "request": "0x011C",
+      "response": "0x011D",
+      "count": 1
+    },
+    {
+      "request": "0x0121",
+      "response": "0x0122",
+      "count": 8
+    },
+    {
+      "request": "0x012A",
+      "response": "0x012B",
+      "count": 3
+    },
+    {
+      "request": "0x014B",
+      "response": "0x014C",
+      "count": 1
+    },
+    {
+      "request": "0x0156",
+      "response": "0x0157",
+      "count": 2
+    },
+    {
+      "request": "0x0159",
+      "response": "0x015A",
+      "count": 8
+    },
+    {
+      "request": "0x0161",
+      "response": "0x0162",
+      "count": 1
+    },
+    {
+      "request": "0x019D",
+      "response": "0x019E",
+      "count": 1
+    },
+    {
+      "request": "0x01A0",
+      "response": "0x01A1",
+      "count": 1
+    },
+    {
+      "request": "0x01F4",
+      "response": "0x01F5",
+      "count": 2
+    },
+    {
+      "request": "0x020D",
+      "response": "0x020E",
+      "count": 2
+    },
+    {
+      "request": "0x0220",
+      "response": "0x0221",
+      "count": 28
+    },
+    {
+      "request": "0x0228",
+      "response": "0x0229",
+      "count": 15
+    },
+    {
+      "request": "0x0236",
+      "response": "0x0237",
+      "count": 2
+    },
+    {
+      "request": "0x0244",
+      "response": "0x0245",
+      "count": 2
+    },
+    {
+      "request": "0x0259",
+      "response": "0x025A",
+      "count": 1
+    },
+    {
+      "request": "0x025C",
+      "response": "0x025D",
+      "count": 1
+    },
+    {
+      "request": "0x025F",
+      "response": "0x0260",
+      "count": 1
+    },
+    {
+      "request": "0x0262",
+      "response": "0x0263",
+      "count": 5
+    },
+    {
+      "request": "0x0265",
+      "response": "0x0266",
+      "count": 1
+    },
+    {
+      "request": "0x0279",
+      "response": "0x027A",
+      "count": 2
+    },
+    {
+      "request": "0x028B",
+      "response": "0x028C",
+      "count": 1
+    },
+    {
+      "request": "0x028D",
+      "response": "0x028E",
+      "count": 1
+    },
+    {
+      "request": "0x0291",
+      "response": "0x0292",
+      "count": 1
+    },
+    {
+      "request": "0x0293",
+      "response": "0x0294",
+      "count": 1
+    },
+    {
+      "request": "0x0295",
+      "response": "0x0296",
+      "count": 1
+    },
+    {
+      "request": "0x0297",
+      "response": "0x0298",
+      "count": 1
+    },
+    {
+      "request": "0x0320",
+      "response": "0x0321",
+      "count": 1
+    },
+    {
+      "request": "0x0322",
+      "response": "0x0323",
+      "count": 5225
+    },
+    {
+      "request": "0x033F",
+      "response": "0x0340",
+      "count": 1
+    },
+    {
+      "request": "0x0371",
+      "response": "0x0372",
+      "count": 8
+    },
+    {
+      "request": "0x03AD",
+      "response": "0x03AE",
+      "count": 1
+    },
+    {
+      "request": "0x03B0",
+      "response": "0x03B1",
+      "count": 1
+    },
+    {
+      "request": "0x03B3",
+      "response": "0x03B4",
+      "count": 1
+    },
+    {
+      "request": "0x03B6",
+      "response": "0x03B7",
+      "count": 1
+    },
+    {
+      "request": "0x03B8",
+      "response": "0x03B9",
+      "count": 1
+    },
+    {
+      "request": "0x03BD",
+      "response": "0x03BE",
+      "count": 1
+    },
+    {
+      "request": "0x138A",
+      "response": "0x138B",
+      "count": 1
+    },
+    {
+      "request": "0x1394",
+      "response": "0x1395",
+      "count": 3
+    }
+  ],
+  "unpaired_server_frames_not_proven_unsolicited": {
+    "0x000F": 1,
+    "0x0010": 133,
+    "0x0065": 25,
+    "0x0066": 4,
+    "0x02C0": 25,
+    "0x02DB": 25,
+    "0x02DC": 25,
+    "0x02EE": 11,
+    "0x02F1": 25,
+    "0x02F3": 24,
+    "0x02F8": 27,
+    "0x02F9": 3,
+    "0x0301": 15,
+    "0x0308": 1,
+    "0x030B": 1,
+    "0x030F": 2,
+    "0x06E9": 1
+  }
+}

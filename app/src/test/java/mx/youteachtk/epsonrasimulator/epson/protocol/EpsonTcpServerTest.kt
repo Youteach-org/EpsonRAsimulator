@@ -1,0 +1,57 @@
+package mx.youteachtk.epsonrasimulator.epson.protocol
+
+import java.net.Socket
+import java.io.ByteArrayInputStream
+import org.junit.Assert.*
+import org.junit.Test
+
+class EpsonTcpServerTest {
+    private fun query(op: Long = 0x70) = EpsonFrame(1, 123, op, 1, 0, ByteArray(4))
+
+    @Test fun realSocketFragmentedRequestsReconnectAndStop() {
+        val server = EpsonTcpServer { request -> request.copy(opcode = request.opcode + 1) }
+        val port = server.start(0)
+        repeat(2) {
+            Socket("127.0.0.1", port).use { socket ->
+                socket.soTimeout = 2000
+                val raw = EpsonFrameCodec.encode(query())
+                raw.forEach { socket.getOutputStream().write(it.toInt()) }
+                assertEquals(0x71L, EpsonFrameCodec.read(socket.getInputStream())!!.opcode)
+            }
+        }
+        server.close()
+        assertFalse(server.status().running)
+        assertEquals(2L, server.status().received)
+        assertEquals(2L, server.status().sent)
+    }
+
+    @Test fun unsupportedRequestClosesWithoutSuccessAndCanReconnect() {
+        val server = EpsonTcpServer { throw UnsupportedOperationException("Unmapped operation") }
+        val port = server.start(0)
+        Socket("127.0.0.1", port).use { socket ->
+            socket.soTimeout = 2000
+            socket.getOutputStream().write(EpsonFrameCodec.encode(query(0xdead)))
+            assertEquals(-1, socket.getInputStream().read())
+        }
+        assertEquals(0L, server.status().sent)
+        assertTrue(server.status().lastError.orEmpty().contains("Unmapped"))
+        server.close()
+    }
+
+    @Test fun closeInterruptsIdleClientAndAllowsRestart() {
+        val server = EpsonTcpServer { it }
+        val port = server.start(0)
+        Socket("127.0.0.1", port).use {
+            server.close()
+            assertFalse(server.status().running)
+        }
+        assertTrue(server.start(0) > 0)
+        server.close()
+    }
+
+    @Test fun listenerUsesSmallerPayloadLimitThanOfflineCodec() {
+        val bytes = EpsonFrameCodec.encode(query().copy(declaredLength = 1024, wireBody = ByteArray(1024)))
+        try { EpsonFrameCodec.read(ByteArrayInputStream(bytes), maxPayload = 128); fail("bound") }
+        catch (_: IllegalArgumentException) { }
+    }
+}

@@ -1,0 +1,114 @@
+package mx.youteachtk.epsonrasimulator.epson.protocol
+
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+
+data class EpsonServerStatus(
+    val running: Boolean = false,
+    val port: Int = 0,
+    val peer: String? = null,
+    val received: Long = 0,
+    val sent: Long = 0,
+    val lastOpcode: Long? = null,
+    val lastError: String? = null,
+    val log: List<String> = emptyList()
+)
+
+/** Simulation-only loopback listener. No outbound connection or physical controller access.
+ * One peer at a time; bounded frames, idle timeout, bounded diagnostics, explicit stop.
+ * The injected handler owns protocol policy. Unsupported requests close without fake success.
+ */
+class EpsonTcpServer(
+    private val greeting: (() -> EpsonFrame)? = null,
+    private val handler: (EpsonFrame) -> EpsonFrame
+) : AutoCloseable {
+    private val lock = Any()
+    private var listener: ServerSocket? = null
+    private var client: Socket? = null
+    private var worker: Thread? = null
+    private var current = EpsonServerStatus()
+
+    fun status(): EpsonServerStatus = synchronized(lock) { current.copy(log = current.log.toList()) }
+
+    fun start(port: Int = 10001): Int = synchronized(lock) {
+        require(port in 0..65535)
+        check(listener == null) { "Server already running" }
+        val socket = ServerSocket()
+        try {
+            socket.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 1)
+        } catch (error: Exception) { socket.close(); throw error }
+        listener = socket
+        current = EpsonServerStatus(running = true, port = socket.localPort,
+            log = listOf("SIMULATION • loopback listener started; RC+ compatibility unverified"))
+        worker = Thread({ serve(socket) }, "Epson-simulation-TCP").apply { isDaemon = true; start() }
+        socket.localPort
+    }
+
+    private fun record(message: String) {
+        current = current.copy(log = (current.log + message.take(300)).takeLast(200))
+    }
+
+    private fun serve(server: ServerSocket) {
+        while (!server.isClosed) {
+            val peer = try { server.accept() } catch (_: Exception) { break }
+            val active = synchronized(lock) {
+                if (listener !== server) false else {
+                    client = peer
+                    current = current.copy(peer = peer.remoteSocketAddress.toString())
+                    record("TCP peer accepted (not proof of RC+ negotiation)")
+                    true
+                }
+            }
+            if (!active) { peer.close(); break }
+            peer.use {
+                try {
+                    peer.soTimeout = 3000
+                    peer.tcpNoDelay = true
+                    fun send(frame: EpsonFrame) {
+                        peer.getOutputStream().write(EpsonFrameCodec.encode(frame))
+                        synchronized(lock) {
+                            current = current.copy(sent = current.sent + 1)
+                            record("TX 0x${frame.opcode.toString(16)} len=${frame.declaredLength}")
+                        }
+                    }
+                    greeting?.let { send(it()) }
+                    while (!server.isClosed) {
+                        val request = EpsonFrameCodec.read(peer.getInputStream(), maxPayload = 65536) ?: break
+                        synchronized(lock) {
+                            current = current.copy(received = current.received + 1, lastOpcode = request.opcode)
+                            record("RX 0x${request.opcode.toString(16)} A=${request.fieldA} B=${request.fieldB} len=${request.declaredLength}")
+                        }
+                        send(handler(request))
+                    }
+                } catch (error: Exception) {
+                    synchronized(lock) {
+                        if (!server.isClosed) {
+                            current = current.copy(lastError = (error.message ?: error.javaClass.simpleName).take(300))
+                            record("Session closed: ${current.lastError}")
+                        }
+                    }
+                } finally {
+                    synchronized(lock) {
+                        if (client === peer) client = null
+                        current = current.copy(peer = null)
+                        record("TCP peer disconnected")
+                    }
+                }
+            }
+        }
+    }
+
+    override fun close() {
+        val oldWorker = synchronized(lock) {
+            listener?.close()
+            client?.close()
+            listener = null
+            client = null
+            current = current.copy(running = false, peer = null)
+            worker.also { worker = null }
+        }
+        if (oldWorker !== Thread.currentThread()) oldWorker?.join(1000)
+    }
+}

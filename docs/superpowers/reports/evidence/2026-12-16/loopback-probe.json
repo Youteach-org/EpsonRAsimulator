@@ -1,0 +1,11 @@
+[
+  {
+    "accepted": "('127.0.0.1', 50391)"
+  },
+  {
+    "client_first_bytes": "none before timeout; peer may expect server greeting"
+  },
+  {
+    "probe_timeout": true
+  }
+]

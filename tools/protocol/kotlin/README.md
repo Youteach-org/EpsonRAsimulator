@@ -1,0 +1,1 @@
+Imported from user-supplied Epson_RA_Protocolo_v0_1.zip (2026-12-16). Only package changed initially. CodecCaptureTest accepts reassembled stream paths; its fixed pose assertions apply ONLY to the supplied static capture. Raw captures remain in ignored .work. Production codec is in app/src/main/java/mx/youteachtk/epsonrasimulator/epson/protocol.

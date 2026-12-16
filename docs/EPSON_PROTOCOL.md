@@ -1,0 +1,29 @@
+# Epson RC+ protocol evidence
+
+Baseline: RC+ 7.5.3. Research only; no claim of native controller compatibility.
+
+## Capture verified locally
+
+User capture `EPSON_RA_20261215_210749.pcapng` was found on Desktop. Raw capture and reconstructed streams are not committed because they can contain project data. Reproduction: `python tools/protocol/capture_analysis.py CAPTURE .work/capture --tshark PATH_TO_TSHARK`.
+
+TCP stream 0, localhost 55774 -> 10001. Reassembled without gaps or conflicting overlaps: client 114485 bytes / 5665 frames / 79 opcodes; server 16214344 bytes / 5731 frames / 81 opcodes. Exact byte roundtrip passes in Python. Catalog and first 100 chronological frame metadata records are in `superpowers/reports/evidence/2026-12-16/`.
+
+Header little-endian: A u16, B u16, opcode u32, parameter u32, declared body size u32. Total size = 16 + max(4, declared size). Preserve minimum body even with declared zero. Pose queries 0x228 have 42-byte BODY, responses 0x229 have 152-byte BODY (58/168 total). First six response doubles are XYZUVW in this static sample; tail semantics and nonzero orientations require validation.
+
+0x320 request names SRC_VC70 and requests 3072; response 0x321 parameter is then reused in requests 0x322. This looks like a resource handle/address but its meaning is NOT established. 5225 responses 0x323 have 3072-byte bodies; this is not evidence those bytes are joint positions. No movements identified in this static capture.
+
+## Initial sequence
+
+Server sends 0x000F before client requests; client sends 0x0010 then 0x00A8. Server emits configuration/event frames before generic 0x0065 reply, then version request 0x0070 / reply 0x0071. Unknown bootstrap operations must not receive invented success.
+
+## Independent loopback experiment
+
+Read-only reflection of installed IWBPController23 exposes SpelConnectETH3(PcPassword, Address, TimeOut, ShareMode, EventFlgs, PortNo, StartMode, out ControllerName, out MacAddress). A new COM object was directed ONLY to 127.0.0.1:11001; no user project loaded or modified. Passive listener accepted TCP, received nothing before timeout. A separate diagnostic experiment sent a constructed 0x000F greeting (A=0, B=0x1234, parameter=2, minimum-body word=1500); client then emitted 0x0010 and 0x00A8 using B=0. Capture had B=0x6163. Therefore B is not a universal constant. This is an incomplete bootstrap test, not successful RC+ connection. Probe timed out and its own process was terminated; no existing RC+ process was stopped. Do not replay this greeting as a complete controller implementation.
+
+Static inspection also located a native 0x228/0x229 request pair in WBProxy70.exe at image addresses 0x42168e..0x421698, with request size 0x2a and subsequent allocation for 19 elements of COM type 5 (double). This supports response size 152, not semantics of all 19 values. WBMsg exports send/post/extra-buffer helpers; WBConnector and WBRemoteQueue are native libraries. No license or protection bypass performed.
+
+## Imported codec
+
+`app/src/main/java/mx/youteachtk/epsonrasimulator/epson/protocol/EpsonFrameCodec.kt` comes from the user's Epson_RA_Protocolo_v0_1.zip. Package adapted; added optional maximum payload bound so live sockets can use 64 KiB while offline decoder retains original 16 MiB limit. Original executable capture checks preserved under tools/protocol/kotlin and wrapped as ImportedCaptureTest. Set EPSON_CAPTURE_DIR to ignored `.work/capture` to run original checks.
+
+Unknown semantics: A/channel rules, B identity/session rules, bootstrap flags, 0x65 errors, periodic block, pose tail/configuration, movement opcodes, source/compiled transfer, physical Ethernet versus virtual negotiation. Correlation catalog is explicitly heuristic, not opcode documentation.
