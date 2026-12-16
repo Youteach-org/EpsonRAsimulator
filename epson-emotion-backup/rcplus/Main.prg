@@ -1102,10 +1102,15 @@ Function Manipular
         MsgBox "El agarre virtual no desplazo el pizarron como se esperaba."
         Quit All
     EndIf
-    SpeedS 30
+    ' Levantamiento y giro en baja potencia: reducir velocidades solo con carga.
+    SpeedS 8
+    AccelS 30
+    SpeedR 4
+    AccelR 10, 10
     Move P30
     For indice = 31 To 36
-        Print "GIRO EN PLANO: ", (indice - 30) * 15
+        Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * 15
+        Print "J2 ACTUAL/DESTINO: ", Agl(2), PAgl(P(indice), 2)
         Move P(indice) ROT
     Next indice
     Print "FIGURA DERECHA"
