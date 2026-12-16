@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="mx.youteachtk.epsonrasimulator.epson.protocol.ImportedCaptureTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-16T14:34:23.098Z" hostname="BATCOMPUTER" time="0.134">
+  <properties/>
+  <testcase name="originalCaptureRoundTrip" classname="mx.youteachtk.epsonrasimulator.epson.protocol.ImportedCaptureTest" time="0.126"/>
+  <system-out><![CDATA[Synthetic framing and truncation tests: PASS
+stream-0-55774-to-10001.bin: 5665 frames, 79 opcodes, 0 matching poses, 114485 bytes; round-trip PASS (7-byte reads)
+stream-0-10001-to-55774.bin: 5731 frames, 81 opcodes, 15 matching poses, 16214344 bytes; round-trip PASS (7-byte reads)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

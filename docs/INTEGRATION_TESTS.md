@@ -7,7 +7,7 @@
 - Imported Kotlin codec: focused Gradle test run passed (`epson-codec.log`, 1m58s). Added fragmentation, minimum-body preservation, unsigned lengths, all truncated prefixes and pose-tail preservation tests.
 - TCP server red gate: focused test compile failed with missing EpsonTcpServer before implementation (`epson-server-red.log`).
 - TCP server green gate: PASS, 4 real-socket/lifecycle/bound tests; focused run also passed 5 codec tests and 4 existing catalog tests (`epson-server-green.log`, 1m48s).
-- Original Kotlin full-capture harness: integrated as ImportedCaptureTest, pending run with EPSON_CAPTURE_DIR.
+- Original Kotlin full-capture harness: PASS with EPSON_CAPTURE_DIR, 1 test, zero skipped/failures/errors. Original 7-byte fragmented reads reconstructed all 5665/5731 frames byte-for-byte and verified 15 static poses. Gradle successful in 48s; see epson-original-capture.log and imported-capture.xml.
 - Isolated Windows vendor COM -> local diagnostic listener: TCP accepted and initial frames observed after experimental greeting. COMPLETE NEGOTIATION FAILED / NOT IMPLEMENTED. Neither probe ran a robot program.
 - Android UI, SharedRuntime wire queries, movement, APK and device acceptance: NOT IMPLEMENTED / NOT RUN in this checkpoint.
 

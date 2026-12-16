@@ -41,3 +41,5 @@ Spec: ../specs/2026-12-16-controller-emulation.md
 - D listener infrastructure implemented, four socket/lifecycle tests passed; Epson session/operation handler NOT implemented.
 - C loopback COM transport probe accepted TCP and initial frames, no completed negotiation. No physical endpoint or user project changes.
 - E/F not implemented/run. G documents and continuation prompt prepared for GitHub checkpoint. This is not completion of the master plan.
+
+- Original Kotlin capture harness subsequently passed: 5665/5731 frames, 15 poses, exact roundtrip with 7-byte reads, no skipped tests.
