@@ -9,7 +9,7 @@ Global Real altura, escala, escalaMax, margen
 Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
 Global Real holguraBorrado
-Global Real retiroCarga
+Global Real retiroCarga, ajusteXCarga, holguraCarga
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
@@ -227,6 +227,8 @@ Function Parametros
     escalaMax = 1.5
     margen = 30
     retiroCarga = 100
+    ajusteXCarga = 0
+    holguraCarga = 10
     insercion = 0
     separacion = 40
     aproxZ = 60
@@ -586,8 +588,8 @@ Function CalcularAgarre
         If fraccionRetiro > 1 Then
             fraccionRetiro = 1
         EndIf
-        zSegura = CZ(P30) + largo * Sin(radianes) + margen * fraccionRetiro
-        P(indice) = P30 +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
+        zSegura = CZ(P30) + largo * Sin(radianes) + holguraCarga * fraccionRetiro
+        P(indice) = P30 -X(ajusteXCarga * fraccionRetiro) +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
         If variante = 1 Then
             CU(P(indice)) = 180
             CV(P(indice)) = -90 + grados
@@ -617,7 +619,7 @@ Function CalcularAgarre
         grados = (48 - indice) * 15
         radianes = grados * piValor / 180
         CY(P(indice)) = by + retiroCarga
-        CZ(P(indice)) = bz + margen + (largo + 5) * Sin(radianes)
+        CZ(P(indice)) = bz + margen + (largo + 5 + holguraCarga - margen) * Sin(radianes)
     Next indice
     ' Solo despues de recuperar horizontal, alinear sobre la esponja.
     P49 = P4 +Z(margen)
@@ -650,6 +652,8 @@ Function BuscarAgarre
     Double mejorGiro, costoCandidato, mejorCosto
     Double semianchoReal, semilargoReal
     Real retiroReal
+    Integer pasoY, pasoX, rutaNueva, pasoHolgura
+    Integer rechazoNuevo
     Tool 2
     j6Referencia = Agl(6)
     mejorPunto = 0
@@ -675,7 +679,9 @@ Function BuscarAgarre
                     Call VerificarAgarre
                     If agarreValido = 1 Then
                         Call AjustarEntradaAgarre
-                        Call VerificarAgarre
+                        If agarreValido = 1 Then
+                            Call VerificarAgarre
+                        EndIf
                     EndIf
                     If agarreValido = 1 Then
                         giroMaximo = Abs(PAgl(P2, 6) - j6Referencia)
@@ -719,15 +725,47 @@ Function BuscarAgarre
     variante = mejorVariante
     separacion = mejorSeparacion
     aproxZ = mejorAprox
-    ' Recalcular los puntos con las dimensiones actuales, misma postura.
-    Call CalcularAgarre
-    Call AjustarEntradaAgarre
-    Call VerificarAgarre
-    If agarreValido = 0 Then
-        Print "PUNTO NUEVO RECHAZADO: P", puntoError
-        MsgBox "Un punto nuevo no es alcanzable con el agarre anterior. No se cambiara la postura."
+    ' Mantener configuracion, variante, P4 y entrada lateral +X.
+    ' Solo adaptar coordenadas de carga a la nueva longitud del tablero.
+    rutaNueva = 0
+    rechazoNuevo = 0
+    For pasoHolgura = 0 To 1
+        If rutaNueva = 0 Then
+            holguraCarga = 10 - 5 * pasoHolgura
+            For pasoY = 0 To 4
+                If rutaNueva = 0 Then
+                    retiroCarga = 100 - 15 * pasoY
+                    For pasoX = 0 To 4
+                        If rutaNueva = 0 Then
+                            ajusteXCarga = 25 * pasoX
+                            Call CalcularAgarre
+                            Call VerificarAgarre
+                            If agarreValido = 1 Then
+                                Call AjustarEntradaAgarre
+                                If agarreValido = 1 Then
+                                    Call VerificarAgarre
+                                EndIf
+                            EndIf
+                            If agarreValido = 1 Then
+                                rutaNueva = 1
+                            Else
+                                rechazoNuevo = puntoError
+                            EndIf
+                        EndIf
+                    Next pasoX
+                EndIf
+            Next pasoY
+        EndIf
+    Next pasoHolgura
+    If rutaNueva = 0 Then
+        Print "ULTIMO PUNTO RECHAZADO: P", rechazoNuevo
+        MsgBox "No hay ruta de carga alcanzable con la postura anterior. No se cambiara de lado."
         Quit All
     EndIf
+    Print "RETIRO Y CARGA: ", retiroCarga
+    Print "AJUSTE X CARGA: ", ajusteXCarga
+    Print "HOLGURA ADICIONAL Z: ", holguraCarga
+    Print "P36 XYZ: ", CX(P36), CY(P36), CZ(P36)
     Print "AGARRE DEL MISMO LADO Y CONFIGURACION DE REFERENCIA"
     Print "J6 REFERENCIA: ", j6Referencia
     Print "J6 P2: ", PAgl(P2, 6)
@@ -801,19 +839,36 @@ Fend
 ' Ajusta vueltas de J4/J6 de la entrada y la trayectoria de carga.
 Function AjustarEntradaAgarre
     Integer indiceAgarre
+    OnErr GoTo FalloAjusteAgarre
+    ' No convertir puntos que ya fueron rechazados por el controlador.
+    If agarreValido = 0 Then
+        Exit Function
+    EndIf
+    puntoError = 2
     P2 = LJM(P2, Here, 2)
+    puntoError = 3
     P3 = LJM(P3, P2, 2)
+    puntoError = 4
     P4 = LJM(P4, P3, 2)
+    puntoError = 5
     P5 = LJM(P5, P4, 2)
+    puntoError = 30
     P30 = LJM(P30, P5, 2)
     For indiceAgarre = 31 To 42
+        puntoError = indiceAgarre
         P(indiceAgarre) = LJM(P(indiceAgarre), P(indiceAgarre - 1), 2)
     Next indiceAgarre
-    ' Retorno por los mismos puntos de giro y luego horizontal.
+    puntoError = 43
     P43 = LJM(P43, P36, 2)
     For indiceAgarre = 44 To 49
+        puntoError = indiceAgarre
         P(indiceAgarre) = LJM(P(indiceAgarre), P(indiceAgarre - 1), 2)
     Next indiceAgarre
+    puntoError = 0
+    Exit Function
+FalloAjusteAgarre:
+    agarreValido = 0
+    Exit Function
 Fend
 
 Function DibujarFigura(figura As Integer)
