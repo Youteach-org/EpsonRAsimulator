@@ -364,14 +364,96 @@ Fend
 Function ReiniciarSimulacion
     Call ComprobarHomeDefinido
     Tool 0
-    ' No mover ni recolocar objetos desde una postura de colision.
-    ' La recuperacion de una postura desconocida requiere verificar el espacio.
     If Not AtHome Then
-        MsgBox "Robot fuera de HOME. En el simulador, retirar primero la pinza de los obstaculos y recuperar HOME. No se movera el robot ni se recolocara el pizarron."
+        Call RetirarDesdeAgarre
+    EndIf
+    Tool 0
+    If Not AtHome Then
+        MsgBox "No se alcanzo HOME. No se restablecera el pizarron."
         Quit All
     EndIf
     Call AcomodarPizarron
     Print "INICIO EN HOME CONFIGURADO"
+Fend
+
+' Recuperacion limitada a los puntos de entrada ya calculados.
+' No se ordena una trayectoria desde una postura desconocida.
+Function RetirarDesdeAgarre
+    Integer puntoActual, candidato, ejeRetiro, coincide
+    String objeto$
+    Double recX, recY, recZ, recRX, recRY, recRZ
+    objeto$ = "Pizarron"
+    Tool 2
+    puntoActual = 0
+    OnErr GoTo FalloRetiro
+    SimGet objeto$.PositionX, recX
+    SimGet objeto$.PositionY, recY
+    SimGet objeto$.PositionZ, recZ
+    SimGet objeto$.RotationX, recRX
+    SimGet objeto$.RotationY, recRY
+    SimGet objeto$.RotationZ, recRZ
+    If Abs(recX - gCentroX) > 1 Or Abs(recY - gCentroY) > 1 Or Abs(recZ - (suelo + esponja + 1.5)) > 1 Then
+        GoTo RetiroNoReconocido
+    EndIf
+    If Cos(recRX * piValor / 180) < 0.9998 Or Cos(recRY * piValor / 180) < 0.9998 Or Cos(recRZ * piValor / 180) < 0.9998 Then
+        GoTo RetiroNoReconocido
+    EndIf
+    If Not PDef(P2) Or Not PDef(P3) Or Not PDef(P4) Then
+        GoTo RetiroNoReconocido
+    EndIf
+    ' Confirmar que los puntos pertenecen al montaje actual.
+    If Abs(CX(P4) - (gCentroX + 198.5 - insercion)) > 1 Or Abs(CY(P4) - gCentroY) > 1 Or Abs(CZ(P4) - recZ) > 1 Then
+        GoTo RetiroNoReconocido
+    EndIf
+    If CX(P3) <= CX(P4) Or Abs(CY(P3) - CY(P4)) > 0.5 Or Abs(CZ(P3) - CZ(P4)) > 0.5 Then
+        GoTo RetiroNoReconocido
+    EndIf
+    If Abs(CX(P2) - CX(P3)) > 0.5 Or Abs(CY(P2) - CY(P3)) > 0.5 Or CZ(P2) <= CZ(P3) Then
+        GoTo RetiroNoReconocido
+    EndIf
+    For candidato = 2 To 4
+        If TargetOK(P(candidato)) Then
+            coincide = 1
+            For ejeRetiro = 1 To 6
+                If Abs(PAgl(P(candidato), ejeRetiro) - Agl(ejeRetiro)) > 0.1 Then
+                    coincide = 0
+                EndIf
+            Next ejeRetiro
+            If coincide = 1 Then
+                puntoActual = candidato
+            EndIf
+        EndIf
+    Next candidato
+    If puntoActual = 0 Then
+        GoTo RetiroNoReconocido
+    EndIf
+    If Not TargetOK(P2) Or Not TargetOK(P3) Then
+        GoTo RetiroNoReconocido
+    EndIf
+    Call LiberarPizarron
+    SimSet ResetCollision
+    Speed 5
+    Accel 5, 5
+    SpeedS 5
+    AccelS 30
+    CP Off
+    If puntoActual = 4 Then
+        Print "RETIRADA LATERAL P4 A P3"
+        Move P3
+    EndIf
+    If puntoActual >= 3 Then
+        Print "RETIRADA VERTICAL P3 A P2"
+        Move P2
+    EndIf
+    Call HomeAbajo
+    Exit Function
+RetiroNoReconocido:
+    MsgBox "Postura de recuperacion no reconocida. Retirar manualmente el robot en el simulador. No se movera ni recolocara el tablero."
+    Quit All
+FalloRetiro:
+    Print "ERROR DE RETIRADA: ", Err
+    MsgBox "Retirada interrumpida. No se ordenara otro movimiento."
+    Quit All
 Fend
 
 Function LeerPizarron
