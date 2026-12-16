@@ -1,5 +1,6 @@
 ' EPSON EMOTION - C4 - PIZARRON HORIZONTAL SOBRE ESPONJA
-' SOLO SIMULADOR RC+ - BORRADO POR TRAZOS 2026-12-15
+' SOLO SIMULADOR RC+ - HOME DEL USUARIO INALTERABLE
+' El HOME se configura exclusivamente en el Administrador del robot.
 ' Caja X=295, Y=397, Z=3 mm; rotacion inicial 0,0,0
 Global Double bx, by, bz, hx, hy, hz
 Global Double gRotX, gRotY, gRotZ
@@ -111,7 +112,7 @@ Fend
 ' main5: borrado aislado de la figura 1, sin ESP32 ni Pick.
 Function main5
     Call Parametros
-    Call GuardarInicio
+    Call ComprobarHomeDefinido
     Call AcomodarPizarron
     Call DefinirBorrador
     Call BuscarBorrado(figuraBorrado)
@@ -136,7 +137,7 @@ Fend
 ' Ejecutar despues de comprobar main6 y main5.
 Function main7
     Call Parametros
-    Call GuardarInicio
+    Call ComprobarHomeDefinido
     holguraBorrado = 0
     Call AcomodarPizarron
     Call DefinirBorrador
@@ -165,7 +166,7 @@ Fend
 ' main12: probar solo entrada y retorno de dibujo sin tocar el tablero.
 Function main12
     Call Configurar
-    Call GuardarInicio
+    Call ComprobarHomeDefinido
     Call HomeAbajo
     Call LeerPizarron
     Call DefinirPlumon
@@ -237,31 +238,32 @@ Function HomeAbajo
         Quit All
     EndIf
     Print "HOME DEL CONTROLADOR RESTAURADO"
-    Print "J6 ACTUAL: ", Pls(6), " J6 HOME: ", HomeSet(6)
+    Print "J6 ACTUAL: ", Pls(6)
 Fend
 
-Function RegistrarHome
+Function ConsultarHome
     Integer ejeHome
     If HomeDef = False Then
         MsgBox "HOME no definido en el controlador."
         Quit All
     EndIf
     For ejeHome = 1 To 6
-        Print "J", ejeHome, " ACTUAL: ", Pls(ejeHome), " HOME: ", HomeSet(ejeHome)
+        Print "J", ejeHome, " ACTUAL: ", Pls(ejeHome)
     Next ejeHome
+    Print "EN HOME: ", AtHome
     Print "HOME CONSULTADO SIN MODIFICARLO"
 Fend
 
-Function GuardarInicio
+Function ComprobarHomeDefinido
     If HomeDef = False Then
         MsgBox "HOME no definido en el controlador."
         Quit All
     EndIf
 Fend
 
-' main9: consultar HOME configurado y pulsos actuales, sin movimiento.
+' main9: verificar AtHome y mostrar pulsos actuales, sin movimiento.
 Function main9
-    Call RegistrarHome
+    Call ConsultarHome
 Fend
 
 Function AbrirPuertoESP
@@ -316,7 +318,7 @@ Function AcomodarPizarron
 Fend
 
 Function ReiniciarSimulacion
-    Call GuardarInicio
+    Call ComprobarHomeDefinido
     Call AcomodarPizarron
     Call HomeAbajo
     Print "INICIO EN HOME CONFIGURADO"
