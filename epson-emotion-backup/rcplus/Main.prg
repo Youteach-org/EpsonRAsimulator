@@ -196,6 +196,26 @@ Function main13
     Print "DIBUJO TERMINADO EN HOME"
 Fend
 
+' main14: comprobar orientacion de mordazas desde fuera del tablero.
+' No agarra, no levanta y no entra hasta P4. Solo simulador.
+Function main14
+    Call Configurar
+    Call ReiniciarSimulacion
+    Call BuscarAgarre
+    Tool 2
+    Speed 5
+    Accel 5, 5
+    SpeedS 10
+    AccelS 50
+    CP Off
+    Go P2
+    Move P3
+    Print "J6 EN APROXIMACION DE AGARRE: ", Agl(6)
+    MsgBox "Comprobar una mordaza arriba y otra abajo del pizarron. Aceptar para retirar."
+    Move P2
+    Call HomeAbajo
+Fend
+
 Function Parametros
     piValor = 3.14159265
     gCentroX = 0
@@ -208,7 +228,7 @@ Function Parametros
     insercion = 0
     separacion = 40
     aproxZ = 60
-    giroMordazas = 90
+    giroMordazas = 0
     frente = 90
     agarreValido = 0
     dibujoValido = 0
