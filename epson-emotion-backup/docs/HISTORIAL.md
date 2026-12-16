@@ -53,3 +53,6 @@ Captura muestra en rojo Double tx, ty, tz, tu, tv, tw, norma, cxCad, cyCad, czCa
 
 ## Restauracion automatica del pizarron vertical
 El reset anterior solo colocaba centro y angulos y comprobaba dimensiones; main4/5/6/7 no restauraban el tablero. Se extrae AcomodarPizarron, se establecen HalfSizeX=147.5, HalfSizeY=1.5, HalfSizeZ=198.5 mediante SimSet (documentado para Box), centro nominal (0,400,248.5), angulos cero. main4/5/6/7 llaman a esta funcion al inicio, main8 solo restaura el objeto sin mover el brazo; main1 mantiene HOME. No se altera el retorno fisico ni el trazado. Requiere objeto Box llamado Pizarron y controlador virtual; no compilado. Commit d6f998ec8393ced80362ad4c09e4d6f10ae28790.
+
+## Diagnostico de paradas
+Se agregaron MsgBox antes de las diez salidas Quit All y un mensaje de fin normal en main6, ademas de identificadores de etapa del ciclo completo. Se conserva la validacion previa de borrado y la deteccion de colisiones: no se fuerza una trayectoria rechazada. Sin compilacion ni ejecucion local; motivo de parada reportado por usuario no confirmado. Commit f64a96d61c28e6a427cdfefc404ffcd4989dd7cc.
