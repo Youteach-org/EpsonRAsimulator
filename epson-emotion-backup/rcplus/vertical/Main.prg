@@ -1,5 +1,5 @@
 ' EPSON EMOTION - C4 - PIZARRON VERTICAL
-' SOLO SIMULADOR RC+ - REVISION DE SINTAXIS 2026-12-15
+' SOLO SIMULADOR RC+ - BORRADO POR TRAZOS 2026-12-15
 ' Caja X=295, Y=3, Z=397 mm; rotacion inicial 0,0,0
 Global Double bx, by, bz, hx, hy, hz
 Global Double gRotX, gRotY, gRotZ
@@ -118,6 +118,19 @@ Function main6
     Call BuscarBorrado(0)
     Tool 0
     Print "BORRADO: DIAGNOSTICO TERMINADO SIN MOVIMIENTO"
+Fend
+
+' main7: contacto nominal de borrado; SOLO SIMULADOR.
+' Ejecutar despues de comprobar main6 y main5.
+Function main7
+    Call Parametros
+    holguraBorrado = 0
+    Call LeerPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(figuraBorrado)
+    Call ConfigurarMotor
+    Call BorrarFigura(figuraBorrado)
+    Call HomeAbajo
 Fend
 
 Function Parametros
