@@ -1,0 +1,124 @@
+{
+  "method": "static file parsing only",
+  "files": [
+    {
+      "file": "exe/WBProxy70.exe",
+      "sha256": "9f8ada5cec76b11e4f9b820621bb69c2764ae65a57afe735668dbf597ee8b1a6",
+      "size": 641288,
+      "machine": "0x14c",
+      "has_clr_header": false,
+      "selected_imports": {
+        "WS2_32.dll": [
+          "WSACleanup",
+          "WSAEnumNetworkEvents",
+          "WSAEventSelect",
+          "WSAGetLastError",
+          "WSARecv",
+          "WSASend",
+          "WSASocketA",
+          "WSAStartup",
+          "closesocket",
+          "connect",
+          "htons",
+          "inet_addr",
+          "inet_ntoa",
+          "setsockopt",
+          "shutdown"
+        ],
+        "SETUPAPI.dll": [
+          "SetupDiDestroyDeviceInfoList",
+          "SetupDiEnumDeviceInterfaces",
+          "SetupDiGetClassDevsA",
+          "SetupDiGetDeviceInterfaceDetailA"
+        ],
+        "KERNEL32.dll": [
+          "CreateFileA",
+          "CreateFileW",
+          "DeviceIoControl",
+          "ReadFile",
+          "WriteFile"
+        ]
+      },
+      "selected_symbols": [
+        ".?AVCTcpSession@@",
+        ".?AVCUsbSession@@",
+        "ConnectUSB",
+        "ConnectUSB2",
+        "TcpReceivePriority",
+        "UsbReceivePriority",
+        "WBP_USB"
+      ]
+    },
+    {
+      "file": "exe/PCDaemon70.dll",
+      "sha256": "f0884b2c1b8393baaf16a7f59bbe606763f48d6bafb8573425d24b04597035c5",
+      "size": 112128,
+      "machine": "0x14c",
+      "has_clr_header": true,
+      "selected_imports": {},
+      "selected_symbols": []
+    },
+    {
+      "file": "exe/PCDaemon70WrapInterface.dll",
+      "sha256": "89a7b2310718189f33fcca53cff171a9db61ff34bcc013df43f279a63a6a340b",
+      "size": 5120,
+      "machine": "0x14c",
+      "has_clr_header": true,
+      "selected_imports": {},
+      "selected_symbols": []
+    },
+    {
+      "file": "exe/RCAPINet.dll",
+      "sha256": "2fbabbb87d1d1473ef5bc268bdf81f17a25c91862a4d2b00f097a8ad2d18e924",
+      "size": 154624,
+      "machine": "0x14c",
+      "has_clr_header": true,
+      "selected_imports": {},
+      "selected_symbols": []
+    },
+    {
+      "file": "exe/SRCMcd70.dll",
+      "sha256": "77b0e63d96c581ae68286245d41190ec26b4dd16b2ab51f56fd1ca0892ed1609",
+      "size": 403968,
+      "machine": "0x14c",
+      "has_clr_header": false,
+      "selected_imports": {
+        "KERNEL32.dll": [
+          "CreateFileA",
+          "CreateFileW",
+          "ReadFile",
+          "WriteFile"
+        ]
+      },
+      "selected_symbols": []
+    },
+    {
+      "file": "exe/erc70PServer.exe",
+      "sha256": "e44eab80440cf99c9be31762be89bed720ae4122024bf2f152a22c292ca48140",
+      "size": 162816,
+      "machine": "0x14c",
+      "has_clr_header": true,
+      "selected_imports": {},
+      "selected_symbols": [
+        "ConnectUSB"
+      ]
+    },
+    {
+      "file": "Controller/Drivers/Win10_x64/eprobot1x64.sys",
+      "sha256": "5623f76893cb219bd140053a83f57bf411f12f29a028a75777e0dac38273f7a6",
+      "size": 43256,
+      "machine": "0x8664",
+      "has_clr_header": false,
+      "selected_imports": {},
+      "selected_symbols": []
+    }
+  ],
+  "driver": {
+    "file": "Controller/Drivers/Win10_x64/eprobot1x64.inf",
+    "sha256": "1efbc1a33dec75e57cbc3172cc65a1fb0aa3abd08ba2eb553b1fd3d908a44d10",
+    "hardware_ids": [
+      "USB\\VID_04B8&PID_0526"
+    ],
+    "version": "06/20/2022,1.2.0.0"
+  }
+}
