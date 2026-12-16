@@ -11,13 +11,24 @@ Global Real holguraBorrado
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
+Global Preserve Integer gHomeRegistrado
+Global Preserve Long gHomePulso1, gHomePulso2, gHomePulso3
+Global Preserve Long gHomePulso4, gHomePulso5, gHomePulso6
 
+' main: prueba completa SIN puerto serial.
 Function main
+    Call Configurar
+    Call ReiniciarSimulacion
+    Call EjecutarCiclo(1)
+Fend
+
+' main10: comunicacion ESP32, solo con puerto configurado.
+Function main10
     String dato$, linea$, gesto$
     Call Configurar
     Call ReiniciarSimulacion
     linea$ = ""
-    OpenCom #1001
+    Call AbrirPuertoESP
     Print "EPSON EMOTION"
     Print "ESPERANDO ESP32"
     Do
@@ -70,6 +81,7 @@ Fend
 Function main1
     Call Configurar
     Call ReiniciarSimulacion
+    Call HomeAbajo
     Print "RESET COMPLETADO"
 Fend
 
@@ -102,6 +114,7 @@ Fend
 ' main5: borrado aislado de la figura 1, sin ESP32 ni Pick.
 Function main5
     Call Parametros
+    Call GuardarInicio
     Call AcomodarPizarron
     Call DefinirBorrador
     Call BuscarBorrado(figuraBorrado)
@@ -125,6 +138,7 @@ Fend
 ' Ejecutar despues de comprobar main6 y main5.
 Function main7
     Call Parametros
+    Call GuardarInicio
     holguraBorrado = 0
     Call AcomodarPizarron
     Call DefinirBorrador
@@ -186,35 +200,54 @@ Function ConfigurarMotor
 Fend
 
 Function HomeAbajo
-    Real sentido1, sentido2, sentido3
     Tool 0
-    P90 = JA(0, 0, 0, 0, -90, 0)
-    P91 = JA(0, 0, 0, 0, 90, 0)
-    sentido1 = Cos(CV(P90) * piValor / 180)
-    sentido1 = sentido1 * Cos(CW(P90) * piValor / 180)
-    sentido2 = Cos(CV(P91) * piValor / 180)
-    sentido2 = sentido2 * Cos(CW(P91) * piValor / 180)
-    If sentido1 < sentido2 Then
-        P0 = P90
-    Else
-        P0 = P91
-    EndIf
-    sentido3 = Cos(CV(P0) * piValor / 180)
-    sentido3 = sentido3 * Cos(CW(P0) * piValor / 180)
-    If sentido3 > -0.99 Then
-        Print "ERROR: HOME NO VERTICAL"
-        MsgBox "HOME no vertical. No se inicia movimiento."
+    If gHomeRegistrado <> 1 Then
+        MsgBox "No hay HOME registrado. Detener y registrar postura inicial."
         Quit All
+    EndIf
+    If Pls(1) = gHomePulso1 And Pls(2) = gHomePulso2 And Pls(3) = gHomePulso3 Then
+        If Pls(4) = gHomePulso4 And Pls(5) = gHomePulso5 And Pls(6) = gHomePulso6 Then
+            Exit Function
+        EndIf
     EndIf
     Speed 5
     Accel 5, 5
-    Go P0
-    Print "HOME: PINZA HACIA ABAJO"
+    Pulse gHomePulso1, gHomePulso2, gHomePulso3, gHomePulso4, gHomePulso5, gHomePulso6
+    Print "HOME ORIGINAL RESTAURADO"
 Fend
 
 Function RegistrarHome
     Tool 0
-    HomeSet Pls(1), Pls(2), Pls(3), Pls(4), Pls(5), Pls(6)
+    gHomePulso1 = Pls(1)
+    gHomePulso2 = Pls(2)
+    gHomePulso3 = Pls(3)
+    gHomePulso4 = Pls(4)
+    gHomePulso5 = Pls(5)
+    gHomePulso6 = Pls(6)
+    P0 = Here
+    gHomeRegistrado = 1
+    Print "HOME GUARDADO SIN MOVIMIENTO. PULSOS J6: ", gHomePulso6
+Fend
+
+Function GuardarInicio
+    If gHomeRegistrado <> 1 Then
+        Call RegistrarHome
+    EndIf
+Fend
+
+' main9: guardar la postura actual como HOME, sin mover nada.
+Function main9
+    Call RegistrarHome
+Fend
+
+Function AbrirPuertoESP
+    OnErr GoTo ErrorPuerto
+    OpenCom #1001
+    Exit Function
+ErrorPuerto:
+    Print "ERROR DE PUERTO ESP32: ", Err
+    MsgBox "No se pudo abrir puerto 1001. Para simulacion sin ESP32 ejecute main."
+    Quit All
 Fend
 
 Function LiberarPizarron
@@ -259,9 +292,9 @@ Function AcomodarPizarron
 Fend
 
 Function ReiniciarSimulacion
+    Call GuardarInicio
     Call AcomodarPizarron
-    Call HomeAbajo
-    Call RegistrarHome
+    Print "INICIO SIN MOVIMIENTO DEL ROBOT"
 Fend
 
 Function LeerPizarron
@@ -499,8 +532,7 @@ Function EjecutarCiclo(figura As Integer)
     Call BuscarDibujo
     Print "ETAPA 5: VALIDAR AGARRE Y RETORNO"
     Call BuscarAgarre
-    Print "ETAPA 6: HOME Y DIBUJO"
-    Call HomeAbajo
+    Print "ETAPA 6: DIBUJO DESDE POSTURA ACTUAL"
     Tool 1
     SpeedS 20
     AccelS 50
