@@ -402,12 +402,14 @@ Function AsignarConfiguracion(opcion As Integer)
 Fend
 
 Function BuscarDibujo
-    Integer figura, nivelRuta
-    Double nivelEntrada
+    Integer orientacion, figura, nivelRuta
+    Integer rutaEncontrada
+    Double nivelEntrada, anguloRuta, costoRuta, mejorCosto
+    Double j6InicioRuta, j6MedioRuta
     Tool 1
     soloPrueba = 1
-    ' Conservar exactamente la orientacion y configuracion de HOME.
     P23 = Here
+    j6InicioRuta = Agl(6)
     For nivelRuta = 0 To 3
         nivelEntrada = bz + hz + 160 + nivelRuta * 20
         P25 = P23
@@ -418,37 +420,64 @@ Function BuscarDibujo
         CX(P24) = (CX(P23) + CX(P25)) / 2
         CY(P24) = (CY(P23) + CY(P25)) / 2
         CZ(P24) = (CZ(P23) + CZ(P25)) / 2
-        P26 = P25
-        P1 = P25
-        CZ(P1) = bz + hz
-        P20 = P1 +Z(altura + 40)
-        P22 = P1 +Z(altura)
-        dibujoValido = 1
-        If Not TargetOK(P24) Or Not TargetOK(P25) Then
-            dibujoValido = 0
+        rutaEncontrada = 0
+        mejorCosto = 1000000
+        If TargetOK(P24) And TargetOK(P25) Then
+            j6MedioRuta = PAgl(P25, 6)
+            ' Mantener la perpendicular del plumon; elegir el giro
+            ' sobre su eje que menos cambie J6 al aproximarse.
+            For orientacion = 0 To 23
+                anguloRuta = CU(P23) + orientacion * 15
+                P80 = XY(bx, by, bz + hz, anguloRuta, 0, 180)
+                P26 = P80
+                CZ(P26) = nivelEntrada
+                P26 = LJM(P26, P25, 4)
+                P1 = P26
+                CZ(P1) = bz + hz
+                P20 = P1 +Z(altura + 40)
+                P22 = P1 +Z(altura)
+                dibujoValido = 1
+                If Not TargetOK(P26) Or Not TargetOK(P20) Or Not TargetOK(P22) Or Not TargetOK(P1) Then
+                    dibujoValido = 0
+                EndIf
+                If dibujoValido = 1 Then
+                    costoRuta = Abs(PAgl(P26, 6) - j6MedioRuta)
+                    costoRuta = costoRuta + Abs(PAgl(P20, 6) - PAgl(P26, 6))
+                    costoRuta = costoRuta + Abs(PAgl(P1, 6) - j6InicioRuta)
+                    If costoRuta < mejorCosto Then
+                        For figura = 1 To 6
+                            If dibujoValido = 1 Then
+                                Call DibujarFigura(figura)
+                            EndIf
+                        Next figura
+                        If dibujoValido = 1 Then
+                            mejorCosto = costoRuta
+                            P27 = P26
+                            rutaEncontrada = 1
+                        EndIf
+                    EndIf
+                EndIf
+            Next orientacion
         EndIf
-        If Not TargetOK(P20) Or Not TargetOK(P22) Then
-            dibujoValido = 0
-        EndIf
-        For figura = 1 To 6
-            If dibujoValido = 1 Then
-                Call DibujarFigura(figura)
-            EndIf
-        Next figura
-        If dibujoValido = 1 Then
+        If rutaEncontrada = 1 Then
+            P26 = P27
+            P1 = P26
+            CZ(P1) = bz + hz
+            P20 = P1 +Z(altura + 40)
+            P22 = P1 +Z(altura)
+            dibujoValido = 1
             soloPrueba = 0
-            Print "ENTRADA SIN GIRO DE ORIENTACION"
-            Print "HOME UVW: ", CU(P23), CV(P23), CW(P23)
-            Print "DIBUJO UVW: ", CU(P1), CV(P1), CW(P1)
+            Print "J6 HOME: ", j6InicioRuta
+            Print "J6 TRANSITO: ", j6MedioRuta
+            Print "J6 ORIENTADO: ", PAgl(P26, 6)
+            Print "J6 DESCENSO: ", PAgl(P20, 6)
+            Print "J6 CENTRO DIBUJO: ", PAgl(P1, 6)
             Print "ALTURA DE TRANSITO: ", nivelEntrada
-            Print "P23 XYZ: ", CX(P23), CY(P23), CZ(P23)
-            Print "P24 XYZ: ", CX(P24), CY(P24), CZ(P24)
-            Print "P25 XYZ: ", CX(P25), CY(P25), CZ(P25)
             Exit Function
         EndIf
     Next nivelRuta
     soloPrueba = 0
-    MsgBox "No se encontro acceso al dibujo con la orientacion de HOME."
+    MsgBox "No se encontro postura alcanzable para dibujar."
     Quit All
 Fend
 
@@ -474,6 +503,11 @@ Function EntrarDibujo
     If Abs(CX(P25) - CX(Here)) > 0.1 Or Abs(CY(P25) - CY(Here)) > 0.1 Or Abs(CZ(P25) - CZ(Here)) > 0.1 Then
         Move P25
     EndIf
+    etapaEntrada$ = "P26: orientar plumon en alto"
+    Print etapaEntrada$
+    If Abs(CU(P26) - CU(Here)) > 0.1 Or Abs(CV(P26) - CV(Here)) > 0.1 Or Abs(CW(P26) - CW(Here)) > 0.1 Then
+        Move P26 ROT
+    EndIf
     etapaEntrada$ = "P20: descenso de aproximacion"
     Print etapaEntrada$
     Call MoverTrazo(20)
@@ -491,7 +525,10 @@ Function SalirDibujo
     AccelS 120
     SpeedR 20
     AccelR 40, 40
-    Call MoverTrazo(25)
+    Call MoverTrazo(26)
+    If Abs(CU(P25) - CU(Here)) > 0.1 Or Abs(CV(P25) - CV(Here)) > 0.1 Or Abs(CW(P25) - CW(Here)) > 0.1 Then
+        Move P25 ROT
+    EndIf
     If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
         Move P24
     EndIf
