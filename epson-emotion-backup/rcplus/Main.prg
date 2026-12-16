@@ -174,8 +174,7 @@ Function main12
     Call LeerPizarron
     Call DefinirPlumon
     Call BuscarDibujo
-    Call EntrarDibujo
-    Call SalirDibujo
+    Call DibujarJ6Fijo(0)
     Print "PRUEBA DE APROXIMACION Y RETORNO TERMINADA"
 Fend
 
@@ -186,11 +185,7 @@ Function main13
     Call DefinirPlumon
     Call BuscarDibujo
     Tool 1
-    Call EntrarDibujo
-    SpeedS 40
-    AccelS 100
     Call DibujarJ6Fijo(1)
-    Call SalirDibujo
     Print "DIBUJO TERMINADO EN HOME"
 Fend
 
@@ -468,59 +463,13 @@ Fend
 
 ' Solo simulador. No continuar automaticamente tras una colision.
 Function EntrarDibujo
-    String etapaEntrada$
-    Integer errorEntrada
-    OnErr GoTo FalloEntrada
-    Tool 1
-    Speed 15
-    Accel 15, 15
-    SpeedS 50
-    AccelS 120
-    SpeedR 20
-    AccelR 40, 40
-    etapaEntrada$ = "P24: acercamiento intermedio sin girar"
-    Print etapaEntrada$
-    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
-        Move P24
-    EndIf
-    etapaEntrada$ = "P25: transito inferior sobre el tablero"
-    Print etapaEntrada$
-    If Abs(CX(P25) - CX(Here)) > 0.1 Or Abs(CY(P25) - CY(Here)) > 0.1 Or Abs(CZ(P25) - CZ(Here)) > 0.1 Then
-        Move P25
-    EndIf
-    etapaEntrada$ = "P26: orientar plumon en alto"
-    Print etapaEntrada$
-    If Abs(CU(P26) - CU(Here)) > 0.1 Or Abs(CV(P26) - CV(Here)) > 0.1 Or Abs(CW(P26) - CW(Here)) > 0.1 Then
-        Move P26 ROT
-    EndIf
-    etapaEntrada$ = "P20: descenso de aproximacion"
-    Print etapaEntrada$
-    Call MoverTrazo(20)
-    Exit Function
-FalloEntrada:
-    errorEntrada = Err
-    Print "ENTRADA DETENIDA: ", etapaEntrada$, " ERROR: ", errorEntrada
-    MsgBox "Entrada detenida en " + etapaEntrada$ + ". Error " + Str$(errorEntrada) + ". No se ordenara HOME automatico tras un fallo."
+    MsgBox "Usar DibujarJ6Fijo para aproximar desde HOME."
     Quit All
 Fend
 
 Function SalirDibujo
-    Tool 1
-    SpeedS 50
-    AccelS 120
-    SpeedR 20
-    AccelR 40, 40
-    Call MoverTrazo(26)
-    If Abs(CU(P25) - CU(Here)) > 0.1 Or Abs(CV(P25) - CV(Here)) > 0.1 Or Abs(CW(P25) - CW(Here)) > 0.1 Then
-        Move P25 ROT
-    EndIf
-    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
-        Move P24
-    EndIf
-    If Abs(CX(P23) - CX(Here)) > 0.1 Or Abs(CY(P23) - CY(Here)) > 0.1 Or Abs(CZ(P23) - CZ(Here)) > 0.1 Then
-        Move P23
-    EndIf
-    Call HomeAbajo
+    MsgBox "El retorno se realiza dentro de DibujarJ6Fijo."
+    Quit All
 Fend
 
 Function CalcularAgarre
@@ -666,12 +615,8 @@ Function EjecutarCiclo(figura As Integer)
     Tool 1
     SpeedS 40
     AccelS 100
-    Call EntrarDibujo
-    SpeedS 40
-    AccelS 100
     Call DibujarJ6Fijo(figura)
-    Print "DIBUJO TERMINADO"
-    Call SalirDibujo
+    Print "DIBUJO TERMINADO EN HOME"
     Print "ETAPA 7: MANIPULAR Y DEVOLVER"
     Call Manipular
     Call HomeAbajo
@@ -1056,21 +1001,155 @@ Fend
 ' P77: fin segmento; P78: pose original de aproximacion.
 ' Solo simulador. Los segmentos PTP cortos aproximan la recta.
 Function DibujarJ6Fijo(figura As Integer)
+    Long inicioUno, inicioDos, inicioTres
+    Long inicioCuatro, inicioCinco
+    Tool 1
+    CP Off
+    If Not AtHome Then
+        MsgBox "El dibujo requiere comenzar en el HOME del usuario."
+        Quit All
+    EndIf
+    inicioUno = Pls(1)
+    inicioDos = Pls(2)
+    inicioTres = Pls(3)
+    inicioCuatro = Pls(4)
+    inicioCinco = Pls(5)
     gJ6Pulso = Pls(6)
     gJ6Angulo = Agl(6)
     gJ6FijoActivo = 1
+    gJ6Plan = 1
     P78 = Here
     P70 = P78
-    Print "J6 FIJO EN GRADOS: ", gJ6Angulo
-    Print "COMPROBANDO FIGURA SIN MOVER"
-    gJ6Plan = 1
-    Call RecorrerDibujoFijo(figura)
-    Print "PLAN J6 FIJO ALCANZABLE. INICIANDO TRAZOS"
-    P70 = P78
+    Print "J6 FIJO DESDE HOME: ", gJ6Angulo, " PULSOS: ", gJ6Pulso
+    ' Resolver todos los destinos de entrada antes de cualquier movimiento.
+    P72 = P24
+    Call ResolverDestinoJ6
+    P82 = P75
+    P70 = P75
+    P72 = P25
+    Call ResolverDestinoJ6
+    P83 = P75
+    P70 = P75
+    P72 = P26
+    Call ResolverDestinoJ6
+    P84 = P75
+    P70 = P75
+    P72 = P20
+    Call ResolverDestinoJ6
+    P85 = P75
+    P70 = P75
+    If figura <> 0 Then
+        Call RecorrerDibujoFijo(figura)
+    EndIf
+    Print "PLAN J6 FIJO ALCANZABLE. INICIANDO ENTRADA"
     gJ6Plan = 0
-    Call RecorrerDibujoFijo(figura)
+    Speed 15
+    Accel 15, 15
+    Call EjecutarPulsoFijo(82)
+    Call EjecutarPulsoFijo(83)
+    Call EjecutarPulsoFijo(84)
+    Call EjecutarPulsoFijo(85)
+    P70 = Here
+    If figura <> 0 Then
+        Call RecorrerDibujoFijo(figura)
+    EndIf
+    ' Volver por los destinos de entrada; todos con J6 invariable.
+    Call EjecutarPulsoFijo(85)
+    Call EjecutarPulsoFijo(84)
+    Call EjecutarPulsoFijo(83)
+    Call EjecutarPulsoFijo(82)
+    Call ComprobarPulsoJ6
+    Pulse inicioUno, inicioDos, inicioTres, inicioCuatro, inicioCinco, gJ6Pulso
+    Call ComprobarPulsoJ6
+    Tool 0
+    If Not AtHome Then
+        MsgBox "No se alcanzo HOME. No se ordenara otro movimiento."
+        Quit All
+    EndIf
     gJ6FijoActivo = 0
     Print "J6 INICIAL Y FINAL (PULSOS): ", gJ6Pulso, Pls(6)
+Fend
+
+' Resolver el destino de transito con CV y CW dados, U libre.
+' No ejecutar movimientos aqui. El punto P75 usa el pulso fijo.
+Function ResolverDestinoJ6
+    Integer intentoRuta, rutaResuelta
+    Double giroRuta, errorRuta, pendienteRuta, ajusteRuta
+    Double diferenciaRuta
+    Long rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco
+    giroRuta = CU(P72)
+    rutaResuelta = 0
+    For intentoRuta = 1 To 24
+        P73 = P72
+        CU(P73) = giroRuta
+        P73 = LJM(P73, P70, 2)
+        If Not TargetOK(P73) Then
+            Call FalloJ6Fijo
+        EndIf
+        errorRuta = gJ6Angulo - PAgl(P73, 6)
+        If Abs(errorRuta) <= 0.005 Then
+            rutaResuelta = 1
+            Exit For
+        EndIf
+        P74 = P73 +U(0.5)
+        P74 = LJM(P74, P70, 2)
+        If Not TargetOK(P74) Then
+            Call FalloJ6Fijo
+        EndIf
+        pendienteRuta = (PAgl(P74, 6) - PAgl(P73, 6)) / 0.5
+        If Abs(pendienteRuta) < 0.001 Then
+            Call FalloJ6Fijo
+        EndIf
+        ajusteRuta = errorRuta / pendienteRuta
+        If ajusteRuta > 15 Then
+            ajusteRuta = 15
+        EndIf
+        If ajusteRuta < -15 Then
+            ajusteRuta = -15
+        EndIf
+        giroRuta = giroRuta + ajusteRuta
+        If giroRuta > 180 Then
+            giroRuta = giroRuta - 360
+        EndIf
+        If giroRuta < -180 Then
+            giroRuta = giroRuta + 360
+        EndIf
+    Next intentoRuta
+    If rutaResuelta = 0 Then
+        Call FalloJ6Fijo
+    EndIf
+    rutaUno = PPls(P73, 1)
+    rutaDos = PPls(P73, 2)
+    rutaTres = PPls(P73, 3)
+    rutaCuatro = PPls(P73, 4)
+    rutaCinco = PPls(P73, 5)
+    P75 = Pulse(rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco, gJ6Pulso)
+    If Not TargetOK(P75) Then
+        Call FalloJ6Fijo
+    EndIf
+    diferenciaRuta = Sqr((CX(P75) - CX(P72)) ** 2 + (CY(P75) - CY(P72)) ** 2 + (CZ(P75) - CZ(P72)) ** 2)
+    If diferenciaRuta > 0.1 Then
+        Call FalloJ6Fijo
+    EndIf
+Fend
+
+Function ComprobarPulsoJ6
+    If Abs(Pls(6) - gJ6Pulso) > 2 Then
+        MsgBox "J6 no coincide con HOME. Movimiento cancelado."
+        Quit All
+    EndIf
+Fend
+
+Function EjecutarPulsoFijo(puntoRuta As Integer)
+    Long rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco
+    Call ComprobarPulsoJ6
+    rutaUno = PPls(P(puntoRuta), 1)
+    rutaDos = PPls(P(puntoRuta), 2)
+    rutaTres = PPls(P(puntoRuta), 3)
+    rutaCuatro = PPls(P(puntoRuta), 4)
+    rutaCinco = PPls(P(puntoRuta), 5)
+    Pulse rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco, gJ6Pulso
+    Call ComprobarPulsoJ6
 Fend
 
 Function RecorrerDibujoFijo(figura As Integer)
