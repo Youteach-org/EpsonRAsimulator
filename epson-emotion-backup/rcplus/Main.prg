@@ -1,5 +1,6 @@
 ' EPSON EMOTION - C4 - PIZARRON HORIZONTAL SOBRE ESPONJA
-' SOLO SIMULADOR RC+ - HOME DEL USUARIO INALTERABLE
+' CICLO SOLO SIMULADOR RC+ - CALIBRACION REAL SIN MOVIMIENTO
+' HOME DEL USUARIO INALTERABLE
 ' El HOME se configura exclusivamente en el Administrador del robot.
 ' Caja X=397, Y=295, Z=3 mm; rotacion inicial 0,0,0
 Global Double bx, by, bz, hx, hy, hz
@@ -23,53 +24,21 @@ Fend
 
 ' main10: comunicacion ESP32, solo con puerto configurado.
 Function main10
-    String dato$, linea$, gesto$
+    Integer datoESP
     Call Configurar
     Call ReiniciarSimulacion
-    linea$ = ""
     Call AbrirPuertoESP
-    Print "EPSON EMOTION"
-    Print "ESPERANDO ESP32"
+    Call LimpiarCom
+    Print "EPSON EMOTION - ESP32"
+    Print "ESPERANDO BYTE ASCII 1 A 6"
     Do
         If ChkCom(1001) > 0 Then
-            Read #1001, dato$, 1
-            If dato$ = Chr$(10) Then
-                gesto$ = ""
-                If Left$(linea$, 7) = "BT RX: " Then
-                    gesto$ = Mid$(linea$, 8, 1)
-                Else
-                    If Len(linea$) = 1 Then
-                        gesto$ = linea$
-                    EndIf
-                EndIf
-                Select gesto$
-                    Case "1"
-                        Call EjecutarCiclo(1)
-                        Call LimpiarCom
-                    Case "2"
-                        Call EjecutarCiclo(2)
-                        Call LimpiarCom
-                    Case "3"
-                        Call EjecutarCiclo(3)
-                        Call LimpiarCom
-                    Case "4"
-                        Call EjecutarCiclo(4)
-                        Call LimpiarCom
-                    Case "5"
-                        Call EjecutarCiclo(5)
-                        Call LimpiarCom
-                    Case "6"
-                        Call EjecutarCiclo(6)
-                        Call LimpiarCom
-                Send
-                linea$ = ""
-            Else
-                If dato$ <> Chr$(13) Then
-                    linea$ = linea$ + dato$
-                EndIf
-                If Len(linea$) > 100 Then
-                    linea$ = ""
-                EndIf
+            ReadBin #1001, datoESP
+            If datoESP >= 49 And datoESP <= 54 Then
+                Print "GESTO RECIBIDO: ", datoESP - 48
+                Call EjecutarCiclo(datoESP - 48)
+                Call LimpiarCom
+                Print "CICLO TERMINADO. ESPERANDO GESTO."
             EndIf
         Else
             Wait 0.01
@@ -83,11 +52,7 @@ Function main1
     Print "RESET COMPLETADO"
 Fend
 
-Function main2
-    Call Configurar
-    Call ReiniciarSimulacion
-    Call EjecutarCiclo(1)
-Fend
+
 
 Function main3
     Call Configurar
@@ -98,124 +63,41 @@ Function main3
 Fend
 
 Function main4
+    ' Mapa de la trayectoria probada. Sin ordenes de movimiento.
     Call Parametros
+    Call ComprobarHomeDefinido
+    Tool 0
+    If Not AtHome Then
+        MsgBox "Para mapear los puntos, empezar en HOME configurado."
+        Quit All
+    EndIf
     Call ConfigurarTools
-    Call AcomodarPizarron
-    Call DefinirBorrador
-    Call BuscarBorrado(0)
-    Call DefinirPlumon
-    Call BuscarDibujo
-    Call BuscarAgarre
-    Tool 0
-    Print "DESTINOS COMPROBADOS SIN MOVIMIENTO"
-Fend
-
-' main5: borrado aislado de la figura 1, sin ESP32 ni Pick.
-Function main5
-    Call Parametros
-    Call ComprobarHomeDefinido
-    Call AcomodarPizarron
-    Call DefinirBorrador
-    Call BuscarBorrado(figuraBorrado)
-    Call ConfigurarMotor
-    Call HomeAbajo
-    Call BorrarFigura(figuraBorrado)
-    Call HomeAbajo
-Fend
-
-' main6: calcula y comprueba destinos de borrado sin mover.
-Function main6
-    Call Parametros
-    Call AcomodarPizarron
-    Call DefinirBorrador
-    Call BuscarBorrado(0)
-    Tool 0
-    Print "BORRADO: DIAGNOSTICO TERMINADO SIN MOVIMIENTO"
-    MsgBox "Diagnostico main6 terminado. No se ordeno movimiento. Para probar borrado ejecutar main5."
-Fend
-
-' main7: contacto nominal de borrado; SOLO SIMULADOR.
-' Ejecutar despues de comprobar main6 y main5.
-Function main7
-    Call Parametros
-    Call ComprobarHomeDefinido
-    holguraBorrado = 0
-    Call AcomodarPizarron
-    Call DefinirBorrador
-    Call BuscarBorrado(figuraBorrado)
-    Call ConfigurarMotor
-    Call HomeAbajo
-    Call BorrarFigura(figuraBorrado)
-    Call HomeAbajo
-Fend
-
-' main8: solo restablece el pizarron, sin movimiento del brazo.
-Function main8
-    Call Parametros
-    Call AcomodarPizarron
-Fend
-
-' main11: leer ambos adaptadores y calcular TCP, sin movimiento.
-Function main11
-    Call Parametros
-    Call DefinirPlumon
-    Call DefinirBorrador
-    Tool 0
-    MsgBox "plumon y borrador reconocidos. TCP nominales calculados."
-Fend
-
-' main12: probar solo entrada y retorno de dibujo sin tocar el tablero.
-Function main12
-    Call Configurar
-    Call ComprobarHomeDefinido
-    Call HomeAbajo
     Call LeerPizarron
+    Call DefinirBorrador
+    Call BuscarBorrado(0)
     Call DefinirPlumon
     Call BuscarDibujo
-    Call EntrarDibujo
-    Call SalirDibujo
-    Print "PRUEBA DE APROXIMACION Y RETORNO TERMINADA"
-Fend
-
-' main13: prueba de dibujo sin agarre ni borrado.
-Function main13
-    Call Configurar
-    Call ReiniciarSimulacion
-    Call DefinirPlumon
-    Call BuscarDibujo
-    Tool 1
-    Call EntrarDibujo
-    SpeedS 40
-    AccelS 100
-    P22 = P1 +Z(altura)
-    Call MoverTrazo(22)
-    Call DibujarFigura(1)
-    P22 = P1 +Z(altura)
-    Call MoverTrazo(22)
-    Call MoverTrazo(20)
-    Call SalirDibujo
-    Print "DIBUJO TERMINADO EN HOME"
-Fend
-
-' main14: comprobar orientacion de mordazas desde fuera del tablero.
-' No agarra, no levanta y no entra hasta P4. Solo simulador.
-Function main14
-    Call Configurar
-    Call ReiniciarSimulacion
     Call BuscarAgarre
-    Tool 2
-    Speed 5
-    Accel 5, 5
-    SpeedS 10
-    AccelS 50
-    CP Off
-    Go P2
-    Move P3
-    Print "J6 EN APROXIMACION DE AGARRE: ", Agl(6)
-    MsgBox "Comprobar una mordaza arriba y otra abajo del pizarron. Aceptar para retirar."
-    Move P2
-    Call HomeAbajo
+    Call ImprimirMapa
+    Tool 0
+    Print "MAPA TERMINADO SIN MOVIMIENTO"
 Fend
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 Function Parametros
     piValor = 3.14159265
@@ -306,9 +188,7 @@ Function ComprobarHomeDefinido
 Fend
 
 ' main9: verificar AtHome y mostrar pulsos actuales, sin movimiento.
-Function main9
-    Call ConsultarHome
-Fend
+
 
 Function AbrirPuertoESP
     OnErr GoTo ErrorPuerto
@@ -1382,9 +1262,9 @@ Function Manipular
 Fend
 
 Function LimpiarCom
-    String basura$
+    Integer basuraESP
     Do While ChkCom(1001) > 0
-        Read #1001, basura$, 1
+        ReadBin #1001, basuraESP
     Loop
 Fend
 
@@ -1635,4 +1515,117 @@ Function Rayo
     Call Trazo(18, 40)
     Call Trazo(5, 40)
     Call FinTrazo
+Fend
+
+' ==============================================================
+' MAPEO: no ordena movimiento ni escribe HOME.
+' P90/P91/P92 son puntos de referencia ensenados, no se usan
+' automaticamente en el ciclo de simulacion.
+' ==============================================================
+
+Function ImprimirMapa
+    Integer mapaIndice
+    Tool 1
+    Print "=== TOOL 1 PLUMON ==="
+    Call ImprimirPunto(1)
+    Call ImprimirPunto(20)
+    For mapaIndice = 23 To 26
+        Call ImprimirPunto(mapaIndice)
+    Next mapaIndice
+    Tool 2
+    Print "=== TOOL 2 PINZA ==="
+    For mapaIndice = 2 To 5
+        Call ImprimirPunto(mapaIndice)
+    Next mapaIndice
+    For mapaIndice = 30 To 48
+        Call ImprimirPunto(mapaIndice)
+    Next mapaIndice
+    Tool 3
+    Print "=== TOOL 3 BORRADOR ==="
+    For mapaIndice = 60 To 62
+        Call ImprimirPunto(mapaIndice)
+    Next mapaIndice
+    Tool 0
+    Call ConsultarHome
+Fend
+
+Function ImprimirPunto(numeroMapa As Integer)
+    Print "P", numeroMapa, " XYZ: ", CX(P(numeroMapa)), CY(P(numeroMapa)), CZ(P(numeroMapa))
+    Print "UVW: ", CU(P(numeroMapa)), CV(P(numeroMapa)), CW(P(numeroMapa))
+    Print "J1 J2 J3: ", PAgl(P(numeroMapa), 1), PAgl(P(numeroMapa), 2), PAgl(P(numeroMapa), 3)
+    Print "J4 J5 J6: ", PAgl(P(numeroMapa), 4), PAgl(P(numeroMapa), 5), PAgl(P(numeroMapa), 6)
+Fend
+
+' Enseñar TCP reales 1, 2 y 3 en el administrador antes de usar
+' estas funciones. Posicionar MANUALMENTE con supervision.
+' No llamar ConfigurarTools ni DefinirHerramienta: son nominales CAD.
+Function MapearCentroPlumon
+    Tool 1
+    P90 = Here
+    Print "P90: centro de cara superior, punta del plumon"
+    Call ImprimirPunto(90)
+    Tool 0
+Fend
+
+Function MapearAgarre
+    Tool 2
+    P91 = Here
+    Print "P91: centro del borde +X, mordazas alineadas"
+    Call ImprimirPunto(91)
+    Tool 0
+Fend
+
+Function MapearCentroBorrador
+    Tool 3
+    P92 = Here
+    Print "P92: centro de cara superior, cara de borrador"
+    Call ImprimirPunto(92)
+    Tool 0
+Fend
+
+' Lectura de referencias reales, sin motores ni comandos de movimiento.
+' Las tres referencias deben ensenarse con sus TCP calibrados.
+Function RevisarCalibracion
+    Double diferenciaX, diferenciaY, diferenciaZ
+    If Not PDef(P90) Or Not PDef(P91) Or Not PDef(P92) Then
+        MsgBox "Faltan referencias P90, P91 o P92. Ensenarlas y guardar puntos del proyecto."
+        Quit All
+    EndIf
+    Call Parametros
+    Tool 1
+    bx = CX(P90)
+    by = CY(P90)
+    hz = 1.5
+    hx = 198.5
+    hy = 147.5
+    bz = CZ(P90) - hz
+    Print "CENTRO REAL DEL TABLERO XYZ: ", bx, by, bz
+    Print "CARA SUPERIOR Z: ", bz + hz
+    Print "BORDE +X NOMINAL: ", bx + hx
+    Call ImprimirPunto(90)
+    Tool 2
+    Call ImprimirPunto(91)
+    diferenciaX = Abs(CX(P91) - bx - hx)
+    diferenciaY = Abs(CY(P91) - by)
+    diferenciaZ = Abs(CZ(P91) - bz)
+    Print "DIFERENCIA AGARRE XYZ: ", diferenciaX, diferenciaY, diferenciaZ
+    If diferenciaX > 2 Or diferenciaY > 2 Or diferenciaZ > 2 Then
+        Tool 0
+        MsgBox "Agarre no coincide con borde nominal +X. Revisar centro, TCP y posicion fisica."
+        Quit All
+    EndIf
+    Tool 3
+    Call ImprimirPunto(92)
+    diferenciaX = Abs(CX(P92) - bx)
+    diferenciaY = Abs(CY(P92) - by)
+    diferenciaZ = Abs(CZ(P92) - bz - hz)
+    Print "DIFERENCIA BORRADOR XYZ: ", diferenciaX, diferenciaY, diferenciaZ
+    Tool 0
+    If diferenciaX > 2 Or diferenciaY > 2 Or diferenciaZ > 2 Then
+        MsgBox "Referencia del borrador no coincide con la superficie. Revisar TCP."
+        Quit All
+    EndIf
+    Print "REFERENCIAS GEOMETRICAS COHERENTES. NO ES VALIDACION DE COLISION."
+    Print "GUARDAR P90 P91 P92 EN ARCHIVO DE PUNTOS DEL PROYECTO."
+    Print "CICLO FISICO PENDIENTE DE VALIDAR IO DE PINZA Y PUERTO."
 Fend
