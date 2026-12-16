@@ -629,43 +629,104 @@ Function VerificarAgarre
 Fend
 
 Function BuscarAgarre
-    Integer distancia, nivel, giro, mejorPunto
+    Integer distancia, nivel, mejorPunto
+    Integer mejorConfig, mejorVariante, encontrado
+    Real mejorSeparacion, mejorAprox
+    Double j6Referencia, giroCandidato, giroMaximo
+    Double mejorGiro, costoCandidato, mejorCosto
     Tool 2
+    j6Referencia = Agl(6)
     mejorPunto = 0
+    encontrado = 0
+    mejorGiro = 1000000
+    mejorCosto = 1000000
+    sentido = -1
     For distancia = 0 To 2
         separacion = 40 - 10 * distancia
         For nivel = 0 To 2
             aproxZ = 60 - 20 * nivel
-            For giro = 2 To 2
-                sentido = 1
-                If giro = 2 Then
-                    sentido = -1
-                EndIf
-                For variante = 1 To 2
-                    For configuracion = 1 To 8
-                        Call CalcularAgarre
+            For variante = 1 To 2
+                For configuracion = 1 To 8
+                    Call CalcularAgarre
+                    Call VerificarAgarre
+                    If agarreValido = 1 Then
+                        Call AjustarEntradaAgarre
                         Call VerificarAgarre
-                        If agarreValido = 1 Then
-                            Print "AGARRE DERECHO VALIDO"
-                            Print "CONFIGURACION: ", configuracion
-                            Print "VARIANTE: ", variante
-                            Print "SENTIDO GIRO: ", sentido
-                            Print "P4: ", CX(P4), CY(P4), CZ(P4)
-                            Print "P36: ", CX(P36), CY(P36), CZ(P36)
-                            Exit Function
+                    EndIf
+                    If agarreValido = 1 Then
+                        giroMaximo = Abs(PAgl(P2, 6) - j6Referencia)
+                        giroCandidato = Abs(PAgl(P3, 6) - j6Referencia)
+                        If giroCandidato > giroMaximo Then
+                            giroMaximo = giroCandidato
                         EndIf
-                        If puntoError > mejorPunto Then
-                            mejorPunto = puntoError
-                            Print "PUNTO RECHAZADO: P", puntoError
+                        giroCandidato = Abs(PAgl(P4, 6) - j6Referencia)
+                        If giroCandidato > giroMaximo Then
+                            giroMaximo = giroCandidato
                         EndIf
-                    Next configuracion
-                Next variante
-            Next giro
+                        costoCandidato = Abs(PAgl(P2, 6) - j6Referencia)
+                        costoCandidato = costoCandidato + Abs(PAgl(P3, 6) - PAgl(P2, 6))
+                        costoCandidato = costoCandidato + Abs(PAgl(P4, 6) - PAgl(P3, 6))
+                        If giroMaximo < mejorGiro Or (giroMaximo = mejorGiro And costoCandidato < mejorCosto) Then
+                            mejorGiro = giroMaximo
+                            mejorCosto = costoCandidato
+                            mejorConfig = configuracion
+                            mejorVariante = variante
+                            mejorSeparacion = separacion
+                            mejorAprox = aproxZ
+                            encontrado = 1
+                        EndIf
+                    EndIf
+                    If puntoError > mejorPunto Then
+                        mejorPunto = puntoError
+                    EndIf
+                Next configuracion
+            Next variante
         Next nivel
     Next distancia
-    Print "AGARRE NO ALCANZABLE. P", mejorPunto
-    MsgBox "No se encontro una trayectoria de agarre alcanzable. Consultar punto rechazado en Ejecucion."
-    Quit All
+    If encontrado = 0 Then
+        Print "AGARRE NO ALCANZABLE. P", mejorPunto
+        MsgBox "No se encontro una trayectoria de agarre alcanzable."
+        Quit All
+    EndIf
+    configuracion = mejorConfig
+    variante = mejorVariante
+    separacion = mejorSeparacion
+    aproxZ = mejorAprox
+    Call CalcularAgarre
+    Call AjustarEntradaAgarre
+    Call VerificarAgarre
+    If agarreValido = 0 Then
+        MsgBox "La configuracion de agarre elegida no paso la comprobacion final."
+        Quit All
+    EndIf
+    Print "AGARRE CON MENOR GIRO J6"
+    Print "J6 REFERENCIA: ", j6Referencia
+    Print "J6 P2: ", PAgl(P2, 6)
+    Print "J6 P3: ", PAgl(P3, 6)
+    Print "J6 P4: ", PAgl(P4, 6)
+    Print "DESVIACION MAXIMA EN ENTRADA: ", mejorGiro
+    Print "CONFIGURACION: ", configuracion
+    Print "VARIANTE: ", variante
+    Print "P4 XYZ: ", CX(P4), CY(P4), CZ(P4)
+Fend
+
+' Mantiene orientacion cartesiana y familia de muneca.
+' Ajusta vueltas de J4/J6 de la entrada y la trayectoria de carga.
+Function AjustarEntradaAgarre
+    Integer indiceAgarre
+    P2 = LJM(P2, Here, 2)
+    P3 = LJM(P3, P2, 2)
+    P4 = LJM(P4, P3, 2)
+    P5 = LJM(P5, P4, 2)
+    P30 = LJM(P30, P5, 2)
+    For indiceAgarre = 31 To 42
+        P(indiceAgarre) = LJM(P(indiceAgarre), P(indiceAgarre - 1), 2)
+    Next indiceAgarre
+    ' Retorno por los mismos puntos de giro y luego horizontal.
+    P43 = LJM(P43, P36, 2)
+    For indiceAgarre = 44 To 49
+        P(indiceAgarre) = LJM(P(indiceAgarre), P(indiceAgarre - 1), 2)
+    Next indiceAgarre
 Fend
 
 Function DibujarFigura(figura As Integer)
