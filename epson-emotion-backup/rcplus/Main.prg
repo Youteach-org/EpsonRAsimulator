@@ -363,8 +363,14 @@ Fend
 
 Function ReiniciarSimulacion
     Call ComprobarHomeDefinido
+    Tool 0
+    ' No mover ni recolocar objetos desde una postura de colision.
+    ' La recuperacion de una postura desconocida requiere verificar el espacio.
+    If Not AtHome Then
+        MsgBox "Robot fuera de HOME. En el simulador, retirar primero la pinza de los obstaculos y recuperar HOME. No se movera el robot ni se recolocara el pizarron."
+        Quit All
+    EndIf
     Call AcomodarPizarron
-    Call HomeAbajo
     Print "INICIO EN HOME CONFIGURADO"
 Fend
 
