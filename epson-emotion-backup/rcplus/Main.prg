@@ -11,9 +11,6 @@ Global Real holguraBorrado
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
-Global Preserve Integer gHomeRegistrado
-Global Preserve Long gHomePulso1, gHomePulso2, gHomePulso3
-Global Preserve Long gHomePulso4, gHomePulso5, gHomePulso6
 
 ' main: prueba completa SIN puerto serial.
 Function main
@@ -81,7 +78,6 @@ Fend
 Function main1
     Call Configurar
     Call ReiniciarSimulacion
-    Call HomeAbajo
     Print "RESET COMPLETADO"
 Fend
 
@@ -120,6 +116,7 @@ Function main5
     Call DefinirBorrador
     Call BuscarBorrado(figuraBorrado)
     Call ConfigurarMotor
+    Call HomeAbajo
     Call BorrarFigura(figuraBorrado)
     Call HomeAbajo
 Fend
@@ -145,6 +142,7 @@ Function main7
     Call DefinirBorrador
     Call BuscarBorrado(figuraBorrado)
     Call ConfigurarMotor
+    Call HomeAbajo
     Call BorrarFigura(figuraBorrado)
     Call HomeAbajo
 Fend
@@ -168,6 +166,7 @@ Fend
 Function main12
     Call Configurar
     Call GuardarInicio
+    Call HomeAbajo
     Call LeerPizarron
     Call DefinirPlumon
     Call BuscarDibujo
@@ -222,41 +221,45 @@ Fend
 
 Function HomeAbajo
     Tool 0
-    If gHomeRegistrado <> 1 Then
-        MsgBox "No hay HOME registrado. Detener y registrar postura inicial."
+    If HomeDef = False Then
+        MsgBox "HOME no definido en el controlador. No se movera el robot."
         Quit All
     EndIf
-    If Pls(1) = gHomePulso1 And Pls(2) = gHomePulso2 And Pls(3) = gHomePulso3 Then
-        If Pls(4) = gHomePulso4 And Pls(5) = gHomePulso5 And Pls(6) = gHomePulso6 Then
-            Exit Function
-        EndIf
+    If AtHome Then
+        Print "YA ESTA EN HOME CONFIGURADO"
+        Exit Function
     EndIf
     Speed 5
     Accel 5, 5
-    Pulse gHomePulso1, gHomePulso2, gHomePulso3, gHomePulso4, gHomePulso5, gHomePulso6
-    Print "HOME ORIGINAL RESTAURADO"
+    Home
+    If Not AtHome Then
+        MsgBox "El robot no alcanzo el HOME configurado."
+        Quit All
+    EndIf
+    Print "HOME DEL CONTROLADOR RESTAURADO"
+    Print "J6 ACTUAL: ", Pls(6), " J6 HOME: ", HomeSet(6)
 Fend
 
 Function RegistrarHome
-    Tool 0
-    gHomePulso1 = Pls(1)
-    gHomePulso2 = Pls(2)
-    gHomePulso3 = Pls(3)
-    gHomePulso4 = Pls(4)
-    gHomePulso5 = Pls(5)
-    gHomePulso6 = Pls(6)
-    P0 = Here
-    gHomeRegistrado = 1
-    Print "HOME GUARDADO SIN MOVIMIENTO. PULSOS J6: ", gHomePulso6
+    Integer ejeHome
+    If HomeDef = False Then
+        MsgBox "HOME no definido en el controlador."
+        Quit All
+    EndIf
+    For ejeHome = 1 To 6
+        Print "J", ejeHome, " ACTUAL: ", Pls(ejeHome), " HOME: ", HomeSet(ejeHome)
+    Next ejeHome
+    Print "HOME CONSULTADO SIN MODIFICARLO"
 Fend
 
 Function GuardarInicio
-    If gHomeRegistrado <> 1 Then
-        Call RegistrarHome
+    If HomeDef = False Then
+        MsgBox "HOME no definido en el controlador."
+        Quit All
     EndIf
 Fend
 
-' main9: guardar la postura actual como HOME, sin mover nada.
+' main9: consultar HOME configurado y pulsos actuales, sin movimiento.
 Function main9
     Call RegistrarHome
 Fend
@@ -315,7 +318,8 @@ Fend
 Function ReiniciarSimulacion
     Call GuardarInicio
     Call AcomodarPizarron
-    Print "INICIO SIN MOVIMIENTO DEL ROBOT"
+    Call HomeAbajo
+    Print "INICIO EN HOME CONFIGURADO"
 Fend
 
 Function LeerPizarron
