@@ -90,7 +90,7 @@ Fend
 Function main4
     Call Parametros
     Call ConfigurarTools
-    Call LeerPizarron
+    Call AcomodarPizarron
     Call DefinirBorrador
     Call BuscarBorrado(0)
     Call BuscarDibujo
@@ -102,7 +102,7 @@ Fend
 ' main5: borrado aislado de la figura 1, sin ESP32 ni Pick.
 Function main5
     Call Parametros
-    Call LeerPizarron
+    Call AcomodarPizarron
     Call DefinirBorrador
     Call BuscarBorrado(figuraBorrado)
     Call ConfigurarMotor
@@ -113,7 +113,7 @@ Fend
 ' main6: calcula y comprueba destinos de borrado sin mover.
 Function main6
     Call Parametros
-    Call LeerPizarron
+    Call AcomodarPizarron
     Call DefinirBorrador
     Call BuscarBorrado(0)
     Tool 0
@@ -125,12 +125,18 @@ Fend
 Function main7
     Call Parametros
     holguraBorrado = 0
-    Call LeerPizarron
+    Call AcomodarPizarron
     Call DefinirBorrador
     Call BuscarBorrado(figuraBorrado)
     Call ConfigurarMotor
     Call BorrarFigura(figuraBorrado)
     Call HomeAbajo
+Fend
+
+' main8: solo restablece el pizarron, sin movimiento del brazo.
+Function main8
+    Call Parametros
+    Call AcomodarPizarron
 Fend
 
 Function Parametros
@@ -226,7 +232,8 @@ YaLiberado:
     Print "PIZARRON LIBERADO"
 Fend
 
-Function ReiniciarSimulacion
+' Restablece la caja vertical sin mover el robot.
+Function AcomodarPizarron
     String objeto$
     Double xReset, yReset, zReset
     objeto$ = "Pizarron"
@@ -234,17 +241,24 @@ Function ReiniciarSimulacion
     yReset = gCentroY
     zReset = suelo + esponja + 198.5
     Call LiberarPizarron
-    SimSet objeto$.PositionX, xReset
-    SimSet objeto$.PositionY, yReset
-    SimSet objeto$.PositionZ, zReset
     SimSet objeto$.RotationX, 0.0
     SimSet objeto$.RotationY, 0.0
     SimSet objeto$.RotationZ, 0.0
+    SimSet objeto$.HalfSizeX, 147.5
+    SimSet objeto$.HalfSizeY, 1.5
+    SimSet objeto$.HalfSizeZ, 198.5
+    SimSet objeto$.PositionX, xReset
+    SimSet objeto$.PositionY, yReset
+    SimSet objeto$.PositionZ, zReset
     SimSet ResetCollision
     Call LeerPizarron
+    Print "PIZARRON VERTICAL RESTAURADO"
+Fend
+
+Function ReiniciarSimulacion
+    Call AcomodarPizarron
     Call HomeAbajo
     Call RegistrarHome
-    Print "PIZARRON VERTICAL RESTAURADO"
 Fend
 
 Function LeerPizarron
