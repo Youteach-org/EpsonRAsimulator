@@ -1163,14 +1163,14 @@ Function MoverJ6Fijo(numeroPunto As Integer)
         If Not TargetOK(P75) Then
             Call FalloJ6Fijo
         EndIf
-        errorPosJ6 = Sqr((CX(P75) - CX(P72)) ^ 2 + (CY(P75) - CY(P72)) ^ 2 + (CZ(P75) - CZ(P72)) ^ 2)
+        errorPosJ6 = Sqr((CX(P75) - CX(P72)) ** 2 + (CY(P75) - CY(P72)) ** 2 + (CZ(P75) - CZ(P72)) ** 2)
         normalJ6 = Cos(CV(P75) * piValor / 180) * Cos(CW(P75) * piValor / 180)
         If errorPosJ6 > 0.1 Or normalJ6 > -0.99985 Then
             Call FalloJ6Fijo
         EndIf
         ' Comprobar tambien una muestra intermedia del segmento articular.
         P76 = Pulse(Int((PPls(P70, 1) + pulsoUno) / 2), Int((PPls(P70, 2) + pulsoDos) / 2), Int((PPls(P70, 3) + pulsoTres) / 2), Int((PPls(P70, 4) + pulsoCuatro) / 2), Int((PPls(P70, 5) + pulsoCinco) / 2), gJ6Pulso)
-        errorPosJ6 = Sqr((CX(P76) - (CX(P70) + CX(P72)) / 2) ^ 2 + (CY(P76) - (CY(P70) + CY(P72)) / 2) ^ 2 + (CZ(P76) - (CZ(P70) + CZ(P72)) / 2) ^ 2)
+        errorPosJ6 = Sqr((CX(P76) - (CX(P70) + CX(P72)) / 2) ** 2 + (CY(P76) - (CY(P70) + CY(P72)) / 2) ** 2 + (CZ(P76) - (CZ(P70) + CZ(P72)) / 2) ** 2)
         normalJ6 = Cos(CV(P76) * piValor / 180) * Cos(CW(P76) * piValor / 180)
         If errorPosJ6 > 0.25 Or normalJ6 > -0.99985 Then
             Call FalloJ6Fijo
