@@ -9,8 +9,7 @@ Global Real altura, escala, escalaMax, margen
 Global Real insercion, separacion, aproxZ
 Global Real piValor, giroMordazas, frente
 Global Real holguraBorrado
-Global Real retiroCarga, ajusteXCarga, holguraCarga, salidaXCarga
-Global Real inclinacionCarga, inicioGiroCarga
+Global Real retiroCarga, inclinacionCarga
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
@@ -227,12 +226,8 @@ Function Parametros
     altura = 15
     escalaMax = 1.5
     margen = 30
-    retiroCarga = 100
-    ajusteXCarga = 0
-    salidaXCarga = 30
-    inclinacionCarga = 60
-    inicioGiroCarga = 15
-    holguraCarga = 10
+    retiroCarga = 60
+    inclinacionCarga = 90
     insercion = 0
     separacion = 40
     aproxZ = 60
@@ -570,8 +565,6 @@ Function CalcularAgarre
     Integer indice
     Real grados, radianes, radio, largo
     Real zSegura, uGiro
-    Real fraccionRetiro, desplazamientoX, fraccionFinal
-    Real fraccionGiro, giroActual
     radio = hx - insercion
     largo = hx + radio
     If variante = 1 Then
@@ -588,39 +581,22 @@ Function CalcularAgarre
     For indice = 31 To 36
         grados = (indice - 30) * inclinacionCarga / 6.0
         radianes = grados * piValor / 180
-        ' Completar separacion antes de la zona critica de 45 grados.
-        fraccionRetiro = grados / 30.0
-        If fraccionRetiro > 1 Then
-            fraccionRetiro = 1
-        EndIf
-        zSegura = CZ(P30) + largo * Sin(radianes) + holguraCarga * fraccionRetiro
-        ' Salir hacia +X hasta 30 grados, sin plegar hacia el cuerpo.
-        ' Solo corregir X hacia dentro en la segunda mitad del giro.
-        If grados <= 45 Then
-            desplazamientoX = salidaXCarga * fraccionRetiro
-        Else
-            fraccionFinal = (grados - 45) / (inclinacionCarga - 45)
-            desplazamientoX = salidaXCarga * (1 - fraccionFinal) - ajusteXCarga * fraccionFinal
-        EndIf
-        P(indice) = P30 +X(desplazamientoX) +Y(retiroCarga * fraccionRetiro) +Z(zSegura - CZ(P30))
+        zSegura = CZ(P30) + largo * Sin(radianes)
+        ' Elevar el agarre exclusivamente en Z, conservar X e Y.
+        P(indice) = P30 +Z(zSegura - CZ(P30))
         If variante = 1 Then
             CU(P(indice)) = 180
             CV(P(indice)) = -90 + grados
             CW(P(indice)) = 180
         Else
-            ' Continuidad de orientacion desde la variante 2 del agarre.
             CU(P(indice)) = 0
             CV(P(indice)) = 90 - grados
             CW(P(indice)) = 180
         EndIf
-        ' Componer la rotacion global Z con la inclinacion global Y.
-        ' La cara gira hacia el publico durante la elevacion, no despues.
-        fraccionGiro = 0
-        If grados > inicioGiroCarga Then
-            fraccionGiro = (grados - inicioGiroCarga) / (inclinacionCarga - inicioGiroCarga)
-        EndIf
-        giroActual = sentido * frente * fraccionGiro
-        uGiro = CU(P(indice)) + giroActual
+    Next indice
+    For indice = 37 To 42
+        P(indice) = P36
+        uGiro = CU(P36) + sentido * frente * (indice - 36) / 6
         If uGiro > 180 Then
             uGiro = uGiro - 360
         EndIf
@@ -629,20 +605,11 @@ Function CalcularAgarre
         EndIf
         CU(P(indice)) = uGiro
     Next indice
-    ' La presentacion ya se alcanza en P36.
-    For indice = 37 To 42
-        P(indice) = P36
-    Next indice
-    ' Retorno fuera del cuerpo: conservar Y exterior y recuperar horizontal
-    ' descendiendo progresivamente, sin bajar el borde al suelo.
+    ' P43-P48: recuperar horizontal a altura de presentacion.
     For indice = 43 To 48
         P(indice) = P(78 - indice)
-        grados = (48 - indice) * inclinacionCarga / 6.0
-        radianes = grados * piValor / 180
-        CY(P(indice)) = by + retiroCarga
-        CZ(P(indice)) = bz + margen + (largo + 5 + holguraCarga - margen) * Sin(radianes)
+        CZ(P(indice)) = CZ(P36)
     Next indice
-    ' Solo despues de recuperar horizontal, alinear sobre la esponja.
     P49 = P4 +Z(margen)
 Fend
 
@@ -673,10 +640,6 @@ Function BuscarAgarre
     Double mejorGiro, costoCandidato, mejorCosto
     Double semianchoReal, semilargoReal
     Real retiroReal
-    Integer pasoY, pasoX, rutaNueva, pasoHolgura
-    Integer rechazoNuevo, pasoSalida, pasoGiro
-    Real mejorYcarga, mejorXcarga, mejorSalidaCarga, mejorHolguraCarga, mejorInicioGiro
-    Double costoCarga, mejorCostoCarga
     Tool 2
     j6Referencia = Agl(6)
     mejorPunto = 0
@@ -748,59 +711,7 @@ Function BuscarAgarre
     variante = mejorVariante
     separacion = mejorSeparacion
     aproxZ = mejorAprox
-    ' Mantener configuracion, variante, P4 y entrada lateral +X.
-    ' Solo adaptar coordenadas de carga a la nueva longitud del tablero.
-    rutaNueva = 0
-    rechazoNuevo = 0
-    mejorCostoCarga = 1000000
-    ' Comparar posturas de muneca, no aceptar el primer destino alcanzable.
-    For pasoGiro = 0 To 2
-        inicioGiroCarga = 15 * pasoGiro
-        For pasoHolgura = 0 To 1
-            holguraCarga = 10 - 5 * pasoHolgura
-            For pasoSalida = 0 To 1
-                salidaXCarga = 30 - 30 * pasoSalida
-                For pasoX = 0 To 3
-                    ajusteXCarga = 25 * pasoX
-                    For pasoY = 0 To 3
-                        retiroCarga = 100 - 20 * pasoY
-                        Call CalcularAgarre
-                        Call VerificarAgarre
-                        If agarreValido = 1 Then
-                            Call AjustarEntradaAgarre
-                            If agarreValido = 1 Then
-                                Call VerificarAgarre
-                            EndIf
-                        EndIf
-                        If agarreValido = 1 Then
-                            costoCarga = CostoMunecaCarga()
-                            If costoCarga < mejorCostoCarga Then
-                                mejorCostoCarga = costoCarga
-                                mejorYcarga = retiroCarga
-                                mejorXcarga = ajusteXCarga
-                                mejorSalidaCarga = salidaXCarga
-                                mejorHolguraCarga = holguraCarga
-                                mejorInicioGiro = inicioGiroCarga
-                                rutaNueva = 1
-                            EndIf
-                        Else
-                            rechazoNuevo = puntoError
-                        EndIf
-                    Next pasoY
-                Next pasoX
-            Next pasoSalida
-        Next pasoHolgura
-    Next pasoGiro
-    If rutaNueva = 0 Then
-        Print "ULTIMO PUNTO RECHAZADO: P", rechazoNuevo
-        MsgBox "No hay ruta de carga alcanzable con la postura anterior. No se cambiara de lado."
-        Quit All
-    EndIf
-    retiroCarga = mejorYcarga
-    ajusteXCarga = mejorXcarga
-    salidaXCarga = mejorSalidaCarga
-    holguraCarga = mejorHolguraCarga
-    inicioGiroCarga = mejorInicioGiro
+    ' Mantener el agarre y recalcular solo elevacion en Z.
     Call CalcularAgarre
     Call VerificarAgarre
     If agarreValido = 1 Then
@@ -810,15 +721,11 @@ Function BuscarAgarre
         EndIf
     EndIf
     If agarreValido = 0 Then
-        MsgBox "Ruta seleccionada no validada. No se movera el robot."
+        Print "PUNTO RECHAZADO EN ELEVACION VERTICAL: P", puntoError
+        MsgBox "Elevacion en Z fuera de alcance. No se cambiara el lado ni se movera el robot."
         Quit All
     EndIf
-    Print "INICIO GIRO COMBINADO: ", inicioGiroCarga
-    Print "COSTO ARTICULAR: ", mejorCostoCarga
-    Print "RETIRO Y CARGA: ", retiroCarga
-    Print "SALIDA X INICIAL: ", salidaXCarga
-    Print "AJUSTE X FINAL: ", ajusteXCarga
-    Print "HOLGURA ADICIONAL Z: ", holguraCarga
+    Print "ELEVACION EN Z SIN DESPLAZAMIENTO XY"
     Print "P36 XYZ: ", CX(P36), CY(P36), CZ(P36)
     Print "AGARRE DEL MISMO LADO Y CONFIGURACION DE REFERENCIA"
     Print "J6 REFERENCIA: ", j6Referencia
@@ -831,36 +738,7 @@ Function BuscarAgarre
     Print "P4 XYZ: ", CX(P4), CY(P4), CZ(P4)
 Fend
 
-' Heuristica de continuidad de muneca; NO es detector de colisiones.
-Function CostoMunecaCarga() As Double
-    Integer puntoCosto, anteriorCosto
-    Double costoTotal, cambio4, cambio5, cambio6, distancia5, maximo4
-    Double excursion4
-    costoTotal = 0
-    maximo4 = 0
-    anteriorCosto = 30
-    For puntoCosto = 31 To 49
-        If puntoCosto <= 36 Or puntoCosto >= 43 Then
-            cambio4 = Abs(PAgl(P(puntoCosto), 4) - PAgl(P(anteriorCosto), 4))
-            cambio5 = Abs(PAgl(P(puntoCosto), 5) - PAgl(P(anteriorCosto), 5))
-            cambio6 = Abs(PAgl(P(puntoCosto), 6) - PAgl(P(anteriorCosto), 6))
-            excursion4 = Abs(PAgl(P(puntoCosto), 4) - PAgl(P30, 4))
-            If excursion4 > maximo4 Then
-                maximo4 = excursion4
-            EndIf
-            distancia5 = Abs(PAgl(P(puntoCosto), 5))
-            costoTotal = costoTotal + 2 * cambio4 + cambio5 + cambio6
-            If distancia5 < 10 Then
-                costoTotal = costoTotal + 10 * (10 - distancia5)
-            EndIf
-            If cambio4 > 30 Then
-                costoTotal = costoTotal + 5 * (cambio4 - 30)
-            EndIf
-            anteriorCosto = puntoCosto
-        EndIf
-    Next puntoCosto
-    CostoMunecaCarga = costoTotal + 3 * maximo4
-Fend
+
 
 Function CalcularAgarreReferencia
     Integer indice
@@ -1360,29 +1238,32 @@ Function Manipular
     AccelR 10, 10
     Move P30
     For indice = 31 To 36
-        Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * inclinacionCarga / 6.0
+        Print "LEVANTAMIENTO P", indice, " ANGULO: ", (indice - 30) * 15
         Print "J2 ACTUAL/DESTINO: ", Agl(2), PAgl(P(indice), 2)
         Print "J4 ACTUAL/DESTINO: ", Agl(4), PAgl(P(indice), 4)
-        Print "J5 ACTUAL/DESTINO: ", Agl(5), PAgl(P(indice), 5)
         Print "XYZ DESTINO: ", CX(P(indice)), CY(P(indice)), CZ(P(indice))
         Move P(indice) ROT
-        Call InformarCarga
     Next indice
-    Print "INCLINACION DE PRESENTACION: ", inclinacionCarga
-    ' P36 ya incluye giro hacia publico. El retorno invierte ambos giros.
+    Print "FIGURA DERECHA"
+    If frente <> 0 Then
+        For indice = 37 To 42
+            Move P(indice) ROT
+        Next indice
+    EndIf
     Print "MOSTRANDO PIZARRON"
     Wait 4
+    If frente <> 0 Then
+        For indice = 41 To 36 Step -1
+            Move P(indice) ROT
+        Next indice
+    EndIf
     For indice = 43 To 48
-        Print "HORIZONTALIZAR FUERA DEL ROBOT P", indice
         Move P(indice) ROT
-        Call InformarCarga
     Next indice
-    Call ComprobarOrientacionCarga
-    Print "PIZARRON HORIZONTAL FUERA DEL ROBOT"
+    Call ComprobarHorizontal
+    Print "PIZARRON HORIZONTAL SOBRE ESPONJA"
     SpeedS 5
     Move P49
-    Call ComprobarHorizontal
-    Print "PIZARRON ALINEADO SOBRE ESPONJA"
     Move P5
     SpeedS 2
     Move P4
