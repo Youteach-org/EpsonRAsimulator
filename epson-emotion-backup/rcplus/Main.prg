@@ -164,6 +164,18 @@ Function main11
     MsgBox "plumon y borrador reconocidos. TCP nominales calculados."
 Fend
 
+' main12: probar solo entrada y retorno de dibujo sin tocar el tablero.
+Function main12
+    Call Configurar
+    Call GuardarInicio
+    Call LeerPizarron
+    Call DefinirPlumon
+    Call BuscarDibujo
+    Call EntrarDibujo
+    Call SalirDibujo
+    Print "PRUEBA DE APROXIMACION Y RETORNO TERMINADA"
+Fend
+
 Function Parametros
     piValor = 3.14159265
     gCentroX = 0
@@ -364,43 +376,121 @@ Function AsignarConfiguracion(opcion As Integer)
 Fend
 
 Function BuscarDibujo
-    Integer opcion, orientacion, figura
+    Integer orientacion, figura
+    Double nivelEntrada
     Tool 1
     soloPrueba = 1
-    For orientacion = 1 To 2
-        For opcion = 1 To 8
-            If orientacion = 1 Then
-                P80 = XY(bx, by, bz + hz, 0, 0, 180)
-            Else
-                P80 = XY(bx, by, bz + hz, 180, 0, 180)
-            EndIf
-            Call AsignarConfiguracion(opcion)
-            P1 = P80
-            P20 = P1 +Z(altura + 40)
-            dibujoValido = 1
-            P22 = P1 +Z(altura)
-            If Not TargetOK(P20) Then
-                dibujoValido = 0
-            EndIf
-            If Not TargetOK(P22) Then
-                dibujoValido = 0
-            EndIf
-            For figura = 1 To 6
-                If dibujoValido = 1 Then
-                    Call DibujarFigura(figura)
-                EndIf
-            Next figura
+    ' Capturar la postura actual con la herramienta activa.
+    P23 = Here
+    nivelEntrada = CZ(P23)
+    If nivelEntrada < bz + hz + 140 Then
+        nivelEntrada = bz + hz + 140
+    EndIf
+    P24 = P23
+    CZ(P24) = nivelEntrada
+    P25 = P24
+    CX(P25) = bx
+    CY(P25) = by
+    If Not TargetOK(P24) Or Not TargetOK(P25) Then
+        soloPrueba = 0
+        MsgBox "No hay acceso alto desde la postura actual. Revise HOME y espacio libre."
+        Quit All
+    EndIf
+    ' Cuatro orientaciones del plumon; LJM prioriza menor giro J6.
+    For orientacion = 1 To 4
+        Select orientacion
+            Case 1
+                P80 = XY(bx, by, bz + hz, CU(P23), 0, 180)
+            Case 2
+                P80 = XY(bx, by, bz + hz, CU(P23) + 180, 0, 180)
+            Case 3
+                P80 = XY(bx, by, bz + hz, CU(P23) + 90, 0, 180)
+            Case 4
+                P80 = XY(bx, by, bz + hz, CU(P23) - 90, 0, 180)
+        Send
+        P26 = P80
+        CZ(P26) = nivelEntrada
+        P26 = LJM(P26, P25, 4)
+        P1 = P26
+        CZ(P1) = bz + hz
+        P20 = P1 +Z(altura + 40)
+        P22 = P1 +Z(altura)
+        dibujoValido = 1
+        If Not TargetOK(P26) Or Not TargetOK(P20) Or Not TargetOK(P22) Then
+            dibujoValido = 0
+        EndIf
+        For figura = 1 To 6
             If dibujoValido = 1 Then
-                soloPrueba = 0
-                Print "PLANO DE DIBUJO X-Y VALIDO"
-                Exit Function
+                Call DibujarFigura(figura)
             EndIf
-        Next opcion
+        Next figura
+        If dibujoValido = 1 Then
+            soloPrueba = 0
+            Print "ENTRADA PLUMON: P23 P24 P25 P26 P20"
+            Print "ALTURA DE TRANSITO: ", nivelEntrada
+            Exit Function
+        EndIf
     Next orientacion
     soloPrueba = 0
-    Print "NO SE ENCONTRO CONFIGURACION DE DIBUJO"
-    MsgBox "No se encontro una postura alcanzable para dibujar."
+    MsgBox "No se encontro una postura alcanzable para dibujar por la entrada alta."
     Quit All
+Fend
+
+' Solo simulador. No continuar automaticamente tras una colision.
+Function EntrarDibujo
+    String etapaEntrada$
+    Integer errorEntrada
+    OnErr GoTo FalloEntrada
+    Tool 1
+    Speed 5
+    Accel 5, 5
+    SpeedS 10
+    AccelS 30
+    SpeedR 5
+    AccelR 20, 20
+    etapaEntrada$ = "P24: elevar sin girar"
+    Print etapaEntrada$
+    If Abs(CZ(P24) - CZ(Here)) > 0.1 Then
+        Move P24
+    EndIf
+    etapaEntrada$ = "P25: trasladar sobre el tablero"
+    Print etapaEntrada$
+    If Abs(CX(P25) - CX(Here)) > 0.1 Or Abs(CY(P25) - CY(Here)) > 0.1 Then
+        Move P25
+    EndIf
+    etapaEntrada$ = "P26: orientar plumon en alto"
+    Print etapaEntrada$
+    If Abs(CU(P26) - CU(Here)) > 0.1 Or Abs(CV(P26) - CV(Here)) > 0.1 Or Abs(CW(P26) - CW(Here)) > 0.1 Then
+        Move P26 ROT
+    EndIf
+    etapaEntrada$ = "P20: descenso de aproximacion"
+    Print etapaEntrada$
+    Move P20
+    Exit Function
+FalloEntrada:
+    errorEntrada = Err
+    Print "ENTRADA DETENIDA: ", etapaEntrada$, " ERROR: ", errorEntrada
+    MsgBox "Entrada detenida en " + etapaEntrada$ + ". Error " + Str$(errorEntrada) + ". No se ordenara HOME automatico tras un fallo."
+    Quit All
+Fend
+
+Function SalirDibujo
+    Tool 1
+    SpeedS 10
+    AccelS 30
+    SpeedR 5
+    AccelR 20, 20
+    Move P26
+    If Abs(CU(P25) - CU(Here)) > 0.1 Or Abs(CV(P25) - CV(Here)) > 0.1 Or Abs(CW(P25) - CW(Here)) > 0.1 Then
+        Move P25 ROT
+    EndIf
+    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Then
+        Move P24
+    EndIf
+    If Abs(CZ(P23) - CZ(Here)) > 0.1 Then
+        Move P23
+    EndIf
+    Call HomeAbajo
 Fend
 
 Function CalcularAgarre
@@ -546,13 +636,13 @@ Function EjecutarCiclo(figura As Integer)
     Tool 1
     SpeedS 20
     AccelS 50
-    Go P20
+    Call EntrarDibujo
     Move P1 +Z(altura)
     Call DibujarFigura(figura)
     Move P1 +Z(altura)
     Move P20
     Print "DIBUJO TERMINADO"
-    Call HomeAbajo
+    Call SalirDibujo
     Print "ETAPA 7: MANIPULAR Y DEVOLVER"
     Call Manipular
     Call HomeAbajo
