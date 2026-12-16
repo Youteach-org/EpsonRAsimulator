@@ -12,9 +12,6 @@ Global Real holguraBorrado
 Global Integer figuraBorrado
 Global Integer configuracion, variante, sentido
 Global Integer agarreValido, dibujoValido, soloPrueba, puntoError
-Global Integer gJ6FijoActivo, gJ6Plan
-Global Long gJ6Pulso
-Global Double gJ6Angulo
 
 ' main: prueba completa SIN puerto serial.
 Function main
@@ -174,7 +171,8 @@ Function main12
     Call LeerPizarron
     Call DefinirPlumon
     Call BuscarDibujo
-    Call DibujarJ6Fijo(0)
+    Call EntrarDibujo
+    Call SalirDibujo
     Print "PRUEBA DE APROXIMACION Y RETORNO TERMINADA"
 Fend
 
@@ -185,7 +183,16 @@ Function main13
     Call DefinirPlumon
     Call BuscarDibujo
     Tool 1
-    Call DibujarJ6Fijo(1)
+    Call EntrarDibujo
+    SpeedS 40
+    AccelS 100
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
+    Call DibujarFigura(1)
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
+    Call MoverTrazo(20)
+    Call SalirDibujo
     Print "DIBUJO TERMINADO EN HOME"
 Fend
 
@@ -206,8 +213,6 @@ Function Parametros
     agarreValido = 0
     dibujoValido = 0
     soloPrueba = 0
-    gJ6FijoActivo = 0
-    gJ6Plan = 0
     holguraBorrado = 2
     figuraBorrado = 1
 Fend
@@ -397,14 +402,12 @@ Function AsignarConfiguracion(opcion As Integer)
 Fend
 
 Function BuscarDibujo
-    Integer orientacion, figura, nivelRuta
+    Integer figura, nivelRuta
     Double nivelEntrada
     Tool 1
     soloPrueba = 1
-    ' Capturar la postura actual con la herramienta activa.
+    ' Conservar exactamente la orientacion y configuracion de HOME.
     P23 = Here
-    ' No mantener la mano a la altura de HOME durante toda la traslacion.
-    ' Buscar destinos de transito mas bajos. Solo simulador.
     For nivelRuta = 0 To 3
         nivelEntrada = bz + hz + 160 + nivelRuta * 20
         P25 = P23
@@ -415,28 +418,16 @@ Function BuscarDibujo
         CX(P24) = (CX(P23) + CX(P25)) / 2
         CY(P24) = (CY(P23) + CY(P25)) / 2
         CZ(P24) = (CZ(P23) + CZ(P25)) / 2
-        If TargetOK(P24) And TargetOK(P25) Then
-    ' Cuatro orientaciones del plumon; LJM prioriza menor giro J6.
-    For orientacion = 1 To 4
-        Select orientacion
-            Case 1
-                P80 = XY(bx, by, bz + hz, CU(P23), 0, 180)
-            Case 2
-                P80 = XY(bx, by, bz + hz, CU(P23) + 180, 0, 180)
-            Case 3
-                P80 = XY(bx, by, bz + hz, CU(P23) + 90, 0, 180)
-            Case 4
-                P80 = XY(bx, by, bz + hz, CU(P23) - 90, 0, 180)
-        Send
-        P26 = P80
-        CZ(P26) = nivelEntrada
-        P26 = LJM(P26, P25, 4)
-        P1 = P26
+        P26 = P25
+        P1 = P25
         CZ(P1) = bz + hz
         P20 = P1 +Z(altura + 40)
         P22 = P1 +Z(altura)
         dibujoValido = 1
-        If Not TargetOK(P26) Or Not TargetOK(P20) Or Not TargetOK(P22) Then
+        If Not TargetOK(P24) Or Not TargetOK(P25) Then
+            dibujoValido = 0
+        EndIf
+        If Not TargetOK(P20) Or Not TargetOK(P22) Then
             dibujoValido = 0
         EndIf
         For figura = 1 To 6
@@ -446,30 +437,68 @@ Function BuscarDibujo
         Next figura
         If dibujoValido = 1 Then
             soloPrueba = 0
-            Print "ENTRADA PLUMON: P23 P24 P25 P26 P20"
+            Print "ENTRADA SIN GIRO DE ORIENTACION"
+            Print "HOME UVW: ", CU(P23), CV(P23), CW(P23)
+            Print "DIBUJO UVW: ", CU(P1), CV(P1), CW(P1)
             Print "ALTURA DE TRANSITO: ", nivelEntrada
             Print "P23 XYZ: ", CX(P23), CY(P23), CZ(P23)
             Print "P24 XYZ: ", CX(P24), CY(P24), CZ(P24)
             Print "P25 XYZ: ", CX(P25), CY(P25), CZ(P25)
             Exit Function
         EndIf
-    Next orientacion
-        EndIf
     Next nivelRuta
     soloPrueba = 0
-    MsgBox "No se encontro una postura alcanzable para dibujar por la entrada alta."
+    MsgBox "No se encontro acceso al dibujo con la orientacion de HOME."
     Quit All
 Fend
 
 ' Solo simulador. No continuar automaticamente tras una colision.
 Function EntrarDibujo
-    MsgBox "Usar DibujarJ6Fijo para aproximar desde HOME."
+    String etapaEntrada$
+    Integer errorEntrada
+    OnErr GoTo FalloEntrada
+    Tool 1
+    Speed 15
+    Accel 15, 15
+    SpeedS 50
+    AccelS 120
+    SpeedR 20
+    AccelR 40, 40
+    etapaEntrada$ = "P24: acercamiento intermedio sin girar"
+    Print etapaEntrada$
+    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
+        Move P24
+    EndIf
+    etapaEntrada$ = "P25: transito inferior sobre el tablero"
+    Print etapaEntrada$
+    If Abs(CX(P25) - CX(Here)) > 0.1 Or Abs(CY(P25) - CY(Here)) > 0.1 Or Abs(CZ(P25) - CZ(Here)) > 0.1 Then
+        Move P25
+    EndIf
+    etapaEntrada$ = "P20: descenso de aproximacion"
+    Print etapaEntrada$
+    Call MoverTrazo(20)
+    Exit Function
+FalloEntrada:
+    errorEntrada = Err
+    Print "ENTRADA DETENIDA: ", etapaEntrada$, " ERROR: ", errorEntrada
+    MsgBox "Entrada detenida en " + etapaEntrada$ + ". Error " + Str$(errorEntrada) + ". No se ordenara HOME automatico tras un fallo."
     Quit All
 Fend
 
 Function SalirDibujo
-    MsgBox "El retorno se realiza dentro de DibujarJ6Fijo."
-    Quit All
+    Tool 1
+    SpeedS 50
+    AccelS 120
+    SpeedR 20
+    AccelR 40, 40
+    Call MoverTrazo(25)
+    If Abs(CX(P24) - CX(Here)) > 0.1 Or Abs(CY(P24) - CY(Here)) > 0.1 Or Abs(CZ(P24) - CZ(Here)) > 0.1 Then
+        Move P24
+    EndIf
+    If Abs(CX(P23) - CX(Here)) > 0.1 Or Abs(CY(P23) - CY(Here)) > 0.1 Or Abs(CZ(P23) - CZ(Here)) > 0.1 Then
+        Move P23
+    EndIf
+    Call HomeAbajo
 Fend
 
 Function CalcularAgarre
@@ -615,8 +644,17 @@ Function EjecutarCiclo(figura As Integer)
     Tool 1
     SpeedS 40
     AccelS 100
-    Call DibujarJ6Fijo(figura)
-    Print "DIBUJO TERMINADO EN HOME"
+    Call EntrarDibujo
+    SpeedS 40
+    AccelS 100
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
+    Call DibujarFigura(figura)
+    P22 = P1 +Z(altura)
+    Call MoverTrazo(22)
+    Call MoverTrazo(20)
+    Print "DIBUJO TERMINADO"
+    Call SalirDibujo
     Print "ETAPA 7: MANIPULAR Y DEVOLVER"
     Call Manipular
     Call HomeAbajo
@@ -995,293 +1033,7 @@ Fend
 
 ' Ajustar J4Flag y J6Flag respecto a la posicion REAL de inicio.
 ' No cambia XYZ, UVW, familia de muneca ni HOME.
-' Mantener el eje fisico 6 fijo durante la figura y las retiradas.
-' P70: referencia; P71: inicio segmento; P72: objetivo cartesiano.
-' P73/P74: candidatos IK; P75/P76: destino y punto medio por pulsos.
-' P77: fin segmento; P78: pose original de aproximacion.
-' Solo simulador. Los segmentos PTP cortos aproximan la recta.
-Function DibujarJ6Fijo(figura As Integer)
-    Long inicioUno, inicioDos, inicioTres
-    Long inicioCuatro, inicioCinco
-    Tool 1
-    CP Off
-    If Not AtHome Then
-        MsgBox "El dibujo requiere comenzar en el HOME del usuario."
-        Quit All
-    EndIf
-    inicioUno = Pls(1)
-    inicioDos = Pls(2)
-    inicioTres = Pls(3)
-    inicioCuatro = Pls(4)
-    inicioCinco = Pls(5)
-    gJ6Pulso = Pls(6)
-    gJ6Angulo = Agl(6)
-    gJ6FijoActivo = 1
-    gJ6Plan = 1
-    P78 = Here
-    P70 = P78
-    Print "J6 FIJO DESDE HOME: ", gJ6Angulo, " PULSOS: ", gJ6Pulso
-    ' Resolver todos los destinos de entrada antes de cualquier movimiento.
-    P72 = P24
-    Call ResolverDestinoJ6
-    P82 = P75
-    P70 = P75
-    P72 = P25
-    Call ResolverDestinoJ6
-    P83 = P75
-    P70 = P75
-    P72 = P26
-    Call ResolverDestinoJ6
-    P84 = P75
-    P70 = P75
-    P72 = P20
-    Call ResolverDestinoJ6
-    P85 = P75
-    P70 = P75
-    If figura <> 0 Then
-        Call RecorrerDibujoFijo(figura)
-    EndIf
-    Print "PLAN J6 FIJO ALCANZABLE. INICIANDO ENTRADA"
-    gJ6Plan = 0
-    Speed 15
-    Accel 15, 15
-    Call EjecutarPulsoFijo(82)
-    Call EjecutarPulsoFijo(83)
-    Call EjecutarPulsoFijo(84)
-    Call EjecutarPulsoFijo(85)
-    P70 = Here
-    If figura <> 0 Then
-        Call RecorrerDibujoFijo(figura)
-    EndIf
-    ' Volver por los destinos de entrada; todos con J6 invariable.
-    Call EjecutarPulsoFijo(85)
-    Call EjecutarPulsoFijo(84)
-    Call EjecutarPulsoFijo(83)
-    Call EjecutarPulsoFijo(82)
-    Call ComprobarPulsoJ6
-    Pulse inicioUno, inicioDos, inicioTres, inicioCuatro, inicioCinco, gJ6Pulso
-    Call ComprobarPulsoJ6
-    Tool 0
-    If Not AtHome Then
-        MsgBox "No se alcanzo HOME. No se ordenara otro movimiento."
-        Quit All
-    EndIf
-    gJ6FijoActivo = 0
-    Print "J6 INICIAL Y FINAL (PULSOS): ", gJ6Pulso, Pls(6)
-Fend
-
-' Resolver el destino de transito con CV y CW dados, U libre.
-' No ejecutar movimientos aqui. El punto P75 usa el pulso fijo.
-Function ResolverDestinoJ6
-    Integer intentoRuta, rutaResuelta
-    Double giroRuta, errorRuta, pendienteRuta, ajusteRuta
-    Double diferenciaRuta
-    Long rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco
-    giroRuta = CU(P72)
-    rutaResuelta = 0
-    For intentoRuta = 1 To 24
-        P73 = P72
-        CU(P73) = giroRuta
-        P73 = LJM(P73, P70, 2)
-        If Not TargetOK(P73) Then
-            Call FalloJ6Fijo
-        EndIf
-        errorRuta = gJ6Angulo - PAgl(P73, 6)
-        If Abs(errorRuta) <= 0.005 Then
-            rutaResuelta = 1
-            Exit For
-        EndIf
-        P74 = P73 +U(0.5)
-        P74 = LJM(P74, P70, 2)
-        If Not TargetOK(P74) Then
-            Call FalloJ6Fijo
-        EndIf
-        pendienteRuta = (PAgl(P74, 6) - PAgl(P73, 6)) / 0.5
-        If Abs(pendienteRuta) < 0.001 Then
-            Call FalloJ6Fijo
-        EndIf
-        ajusteRuta = errorRuta / pendienteRuta
-        If ajusteRuta > 15 Then
-            ajusteRuta = 15
-        EndIf
-        If ajusteRuta < -15 Then
-            ajusteRuta = -15
-        EndIf
-        giroRuta = giroRuta + ajusteRuta
-        If giroRuta > 180 Then
-            giroRuta = giroRuta - 360
-        EndIf
-        If giroRuta < -180 Then
-            giroRuta = giroRuta + 360
-        EndIf
-    Next intentoRuta
-    If rutaResuelta = 0 Then
-        Call FalloJ6Fijo
-    EndIf
-    rutaUno = PPls(P73, 1)
-    rutaDos = PPls(P73, 2)
-    rutaTres = PPls(P73, 3)
-    rutaCuatro = PPls(P73, 4)
-    rutaCinco = PPls(P73, 5)
-    P75 = Pulse(rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco, gJ6Pulso)
-    If Not TargetOK(P75) Then
-        Call FalloJ6Fijo
-    EndIf
-    diferenciaRuta = Sqr((CX(P75) - CX(P72)) ** 2 + (CY(P75) - CY(P72)) ** 2 + (CZ(P75) - CZ(P72)) ** 2)
-    If diferenciaRuta > 0.1 Then
-        Call FalloJ6Fijo
-    EndIf
-Fend
-
-Function ComprobarPulsoJ6
-    If Abs(Pls(6) - gJ6Pulso) > 2 Then
-        MsgBox "J6 no coincide con HOME. Movimiento cancelado."
-        Quit All
-    EndIf
-Fend
-
-Function EjecutarPulsoFijo(puntoRuta As Integer)
-    Long rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco
-    Call ComprobarPulsoJ6
-    rutaUno = PPls(P(puntoRuta), 1)
-    rutaDos = PPls(P(puntoRuta), 2)
-    rutaTres = PPls(P(puntoRuta), 3)
-    rutaCuatro = PPls(P(puntoRuta), 4)
-    rutaCinco = PPls(P(puntoRuta), 5)
-    Pulse rutaUno, rutaDos, rutaTres, rutaCuatro, rutaCinco, gJ6Pulso
-    Call ComprobarPulsoJ6
-Fend
-
-Function RecorrerDibujoFijo(figura As Integer)
-    P22 = P1 +Z(altura)
-    Call MoverTrazo(22)
-    Call DibujarFigura(figura)
-    P22 = P1 +Z(altura)
-    Call MoverTrazo(22)
-    Call MoverTrazo(20)
-Fend
-
-Function MoverJ6Fijo(numeroPunto As Integer)
-    Integer subPaso, totalPasos, iterJ6, ejeJ6, solucionJ6
-    Double deltaXJ6, deltaYJ6, deltaZJ6
-    Double largoJ6, fraccionJ6, giroCalc, errorJ6
-    Double pendienteJ6, ajusteJ6, errorPosJ6, normalJ6
-    Long pulsoUno, pulsoDos, pulsoTres
-    Long pulsoCuatro, pulsoCinco
-    P71 = P70
-    P77 = P(numeroPunto)
-    deltaXJ6 = CX(P77) - CX(P71)
-    deltaYJ6 = CY(P77) - CY(P71)
-    deltaZJ6 = CZ(P77) - CZ(P71)
-    largoJ6 = Sqr(deltaXJ6 * deltaXJ6 + deltaYJ6 * deltaYJ6 + deltaZJ6 * deltaZJ6)
-    If largoJ6 < 0.001 Then
-        Exit Function
-    EndIf
-    totalPasos = Int(largoJ6 / 4) + 1
-    For subPaso = 1 To totalPasos
-        fraccionJ6 = subPaso / totalPasos
-        P72 = P70
-        CX(P72) = CX(P71) + deltaXJ6 * fraccionJ6
-        CY(P72) = CY(P71) + deltaYJ6 * fraccionJ6
-        CZ(P72) = CZ(P71) + deltaZJ6 * fraccionJ6
-        CV(P72) = CV(P1)
-        CW(P72) = CW(P1)
-        giroCalc = CU(P70)
-        solucionJ6 = 0
-        For iterJ6 = 1 To 10
-            P73 = P72
-            CU(P73) = giroCalc
-            P73 = LJM(P73, P70, 2)
-            If Not TargetOK(P73) Then
-                Call FalloJ6Fijo
-            EndIf
-            errorJ6 = gJ6Angulo - PAgl(P73, 6)
-            If Abs(errorJ6) <= 0.005 Then
-                solucionJ6 = 1
-                Exit For
-            EndIf
-            P74 = P73 +U(0.5)
-            P74 = LJM(P74, P70, 2)
-            If Not TargetOK(P74) Then
-                Call FalloJ6Fijo
-            EndIf
-            pendienteJ6 = (PAgl(P74, 6) - PAgl(P73, 6)) / 0.5
-            If Abs(pendienteJ6) < 0.001 Then
-                Call FalloJ6Fijo
-            EndIf
-            ajusteJ6 = errorJ6 / pendienteJ6
-            If ajusteJ6 > 15 Then
-                ajusteJ6 = 15
-            EndIf
-            If ajusteJ6 < -15 Then
-                ajusteJ6 = -15
-            EndIf
-            giroCalc = giroCalc + ajusteJ6
-            If giroCalc > 180 Then
-                giroCalc = giroCalc - 360
-            EndIf
-            If giroCalc < -180 Then
-                giroCalc = giroCalc + 360
-            EndIf
-        Next iterJ6
-        If solucionJ6 = 0 Then
-            Call FalloJ6Fijo
-        EndIf
-        ' Rechazar cambios de rama o saltos bruscos en las otras articulaciones.
-        For ejeJ6 = 1 To 5
-            If Abs(PAgl(P73, ejeJ6) - PAgl(P70, ejeJ6)) > 8 Then
-                Call FalloJ6Fijo
-            EndIf
-        Next ejeJ6
-        pulsoUno = PPls(P73, 1)
-        pulsoDos = PPls(P73, 2)
-        pulsoTres = PPls(P73, 3)
-        pulsoCuatro = PPls(P73, 4)
-        pulsoCinco = PPls(P73, 5)
-        P75 = Pulse(pulsoUno, pulsoDos, pulsoTres, pulsoCuatro, pulsoCinco, gJ6Pulso)
-        If Not TargetOK(P75) Then
-            Call FalloJ6Fijo
-        EndIf
-        errorPosJ6 = Sqr((CX(P75) - CX(P72)) ** 2 + (CY(P75) - CY(P72)) ** 2 + (CZ(P75) - CZ(P72)) ** 2)
-        normalJ6 = Cos(CV(P75) * piValor / 180) * Cos(CW(P75) * piValor / 180)
-        If errorPosJ6 > 0.1 Or normalJ6 > -0.99985 Then
-            Call FalloJ6Fijo
-        EndIf
-        ' Comprobar tambien una muestra intermedia del segmento articular.
-        P76 = Pulse(Int((PPls(P70, 1) + pulsoUno) / 2), Int((PPls(P70, 2) + pulsoDos) / 2), Int((PPls(P70, 3) + pulsoTres) / 2), Int((PPls(P70, 4) + pulsoCuatro) / 2), Int((PPls(P70, 5) + pulsoCinco) / 2), gJ6Pulso)
-        errorPosJ6 = Sqr((CX(P76) - (CX(P70) + CX(P72)) / 2) ** 2 + (CY(P76) - (CY(P70) + CY(P72)) / 2) ** 2 + (CZ(P76) - (CZ(P70) + CZ(P72)) / 2) ** 2)
-        normalJ6 = Cos(CV(P76) * piValor / 180) * Cos(CW(P76) * piValor / 180)
-        If errorPosJ6 > 0.25 Or normalJ6 > -0.99985 Then
-            Call FalloJ6Fijo
-        EndIf
-        If gJ6Plan = 0 Then
-            If Abs(Pls(6) - gJ6Pulso) > 2 Then
-                Call FalloJ6Fijo
-            EndIf
-            Pulse pulsoUno, pulsoDos, pulsoTres, pulsoCuatro, pulsoCinco, gJ6Pulso
-            If Abs(Pls(6) - gJ6Pulso) > 2 Then
-                Call FalloJ6Fijo
-            EndIf
-        EndIf
-        P70 = P75
-    Next subPaso
-Fend
-
-Function FalloJ6Fijo
-    Print "NO SE PUDO CONSERVAR J6 FIJO EN XYZ: ", CX(P72), CY(P72), CZ(P72)
-    If gJ6Plan = 1 Then
-        MsgBox "No hay solucion comprobada con J6 fijo. No se iniciara el dibujo."
-    Else
-        MsgBox "Movimiento detenido: condicion J6 fijo no satisfecha."
-    EndIf
-    Quit All
-Fend
-
 Function MoverTrazo(numeroPunto As Integer)
-    If gJ6FijoActivo = 1 Then
-        Call MoverJ6Fijo(numeroPunto)
-        Exit Function
-    EndIf
     P28 = LJM(P(numeroPunto), Here, 2)
     If Not TargetOK(P28) Then
         Print "DESTINO NO ALCANZABLE TRAS LJM: P", numeroPunto
@@ -1327,11 +1079,7 @@ Function FinTrazo
         EndIf
         Exit Function
     EndIf
-    If gJ6FijoActivo = 1 Then
-        P22 = P70 +Z(altura)
-    Else
-        P22 = Here +Z(altura)
-    EndIf
+    P22 = Here +Z(altura)
     Call MoverTrazo(22)
 Fend
 
