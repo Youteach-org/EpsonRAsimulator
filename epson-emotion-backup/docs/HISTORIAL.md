@@ -80,3 +80,6 @@ Captura posterior confirma Error 2997 durante P25 con altura de transito 369.193
 
 ## HOME configurado por usuario, no capturado por programa
 Usuario reporta herramientas giradas 90 grados en J6 al volver a HOME. Se elimina la copia privada de pulsos, Pulse de retorno y registro de postura actual. HomeAbajo usa HomeDef, AtHome y Home nativos; main9 solo imprime Pls(i) y HomeSet(i) sin modificar. ReiniciarSimulacion vuelve al HOME configurado antes de calcular trayectorias, omite movimiento si AtHome. No se redefine HomeSet ni Hordr. Si una version anterior sobrescribio el HOME del controlador, se debe recuperar su configuracion original; no se conoce el signo ni valor exacto de J6. No hay prueba local. No ordenar HOME desde choque sin recuperacion previa. Commit 6cd5f74a58e0ac86561192296635d3ecca9c7453.
+
+## HOME corregido manualmente por el usuario
+El usuario confirma que ya restauro manualmente su HOME. Se conserva exclusivamente Home, HomeDef y AtHome; se eliminan incluso las consultas HomeSet y se renombran funciones de consulta para evitar ambiguedad. main9 solo informa AtHome y pulsos actuales. No cambia ninguna trayectoria, dimensiones, TCP ni ajuste de colisiones. Revision estatica confirma 58 funciones, ninguna llamada ausente y ninguna instruccion HomeSet/HomeClr/Hordr. Sin prueba RC+. Commit c472c026a77e743d3aaab275c780f0d26944b7a0.
