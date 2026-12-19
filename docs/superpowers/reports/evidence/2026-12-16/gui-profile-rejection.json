@@ -1,0 +1,47 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 1,
+    "length": 0,
+    "prefix10": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 65537,
+    "length": 0,
+    "prefix10": "08000000"
+  },
+  {
+    "rx": "0x70",
+    "a": 1,
+    "b": 0,
+    "parameter": 1,
+    "length": 0,
+    "prefix10": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 0,
+    "prefix10": "08000000"
+  },
+  {
+    "rx": "0xf",
+    "a": 0,
+    "b": 0,
+    "parameter": 4,
+    "length": 0,
+    "prefix10": "01000000"
+  },
+  {
+    "probe_exit": 1,
+    "stdout": "ConnectETH3 result=0 (not proof of negotiation)\nGetControllerVer result=4660 version=\n",
+    "stderr": ""
+  }
+]

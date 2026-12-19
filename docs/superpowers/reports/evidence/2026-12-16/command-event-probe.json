@@ -1,0 +1,55 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 1536,
+    "parameter": 1,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 1,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0x2c8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 16777217,
+    "length": 10,
+    "body": "5072696e742031323300"
+  },
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 1536,
+    "parameter": 4,
+    "length": 0,
+    "body": "603ecc00"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 0,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0xf",
+    "a": 0,
+    "b": 1536,
+    "parameter": 4,
+    "length": 0,
+    "body": "01000000"
+  },
+  {
+    "probe_exit": 0,
+    "stdout": "CONNECT 0\nCOMMAND 0\nEND  123\n, 0, 0, 0, , 0\n",
+    "stderr": ""
+  }
+]

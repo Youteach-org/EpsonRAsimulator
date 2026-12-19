@@ -1,0 +1,29 @@
+{
+  "transport": "Windows COM -> Windows Kotlin JVM, loopback only",
+  "full_controller_negotiation": false,
+  "android_usb_test": false,
+  "exit_code": 0,
+  "stdout": "CONNECT 0\nCOMMAND 0\nEND  123\n, 0, 0, 0, , 0\n",
+  "stderr": "",
+  "server_log": [
+    "READY 127.0.0.1:11001",
+    "SIMULATION \u2022 loopback listener started; RC+ compatibility unverified",
+    "TCP peer accepted (not proof of RC+ negotiation)",
+    "TX 0xf len=0",
+    "RX 0x10 A=0 B=5632 len=0",
+    "RX 0xa8 A=1 B=5632 len=0",
+    "TX 0x66 len=0",
+    "RX 0x2c8 A=1 B=5632 len=10",
+    "TX 0x2db len=0",
+    "TX 0x2c0 len=0",
+    "TX 0x2f3 len=7",
+    "TX 0x2f1 len=94",
+    "TX 0x2dc len=0",
+    "RX 0x10 A=0 B=5632 len=0",
+    "RX 0xa8 A=1 B=5632 len=0",
+    "TX 0x66 len=0",
+    "RX 0xf A=0 B=5632 len=0",
+    "TX 0x66 len=0",
+    "TCP peer disconnected"
+  ]
+}

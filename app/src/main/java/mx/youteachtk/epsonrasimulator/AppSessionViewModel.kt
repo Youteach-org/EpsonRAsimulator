@@ -37,8 +37,14 @@ class AppSessionViewModel(
     private val simulationTicker = SimulationTicker(bundle.runtime, viewModelScope)
     private val epsonProtocol = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSimulationProtocol(
         java.security.SecureRandom().nextInt(65536))
+    // This existing gateway only evaluates Print literals; it never reads/writes runtime.
+    private val epsonPrintGateway = mx.youteachtk.epsonrasimulator.ui.rcplus.command.RcLocalSpelCommandGateway(bundle.runtime)
+    private val epsonCommands = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonCommandProtocol(epsonProtocol) { text ->
+        (epsonPrintGateway.execute(text) as? mx.youteachtk.epsonrasimulator.ui.rcplus.command.RcCommandExecutionResult.Success)
+            ?.outputLines?.singleOrNull()
+    }
     val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
-        greeting = epsonProtocol::greeting, handler = epsonProtocol::respond).apply { setStartAllowed(false) }
+        greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply { setStartAllowed(false) }
     fun setForeground(value: Boolean) {
         simulationTicker.setForeground(value)
         epsonServer.setStartAllowed(value)

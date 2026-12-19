@@ -45,3 +45,13 @@
 - Temporary ADB forward removed after the test. Device connection intermittently disappears with ADB read failed; no root cause claimed and no driver changes made.
 - Gates 1/2 verified on device; gate 10 verified for version/rejection subset only; gate 11 built and installed. Gates 3–9 remain incomplete. Full RC+ GUI negotiation is NOT verified.
 - Independent review was unavailable due reviewer usage limit; local diff review and executable verification were performed.
+
+## 2026-12-19 — local pending work completed
+
+- Position schema red: missing class, then green (`epson-position-schema-green.log`, 1m50s). Four tests verify mode-dependent decoding, field order, opaque preservation and malformed/non-finite rejection.
+- Print red: missing implementation (`epson-command-red.log`, 51s). Subsequent full suite caught empty Print output violating the four-byte minimum wire body. Fixed padding while preserving declared length 3.
+- `epson-command-green-full.log`: BUILD SUCCESSFUL in 2m14s. 787 tests, 0 failures/errors/skips; app and instrumentation APKs built. The original capture test was enabled.
+- Native Epson COM -> actual Kotlin JVM Print exchange: command returned 0, EndAsyncCmdEvent contained output 123 and zero completion fields. See kotlin-com-print.json. JVM probe uses a one-literal test evaluator; Android uses the existing RcLocalSpelCommandGateway.
+- Independent static review found no important actionable findings in the position decoder, command subset, multi-response server or integration.
+- Updated Android test includes Print acceptance/output/end sequence. Device execution for this build is pending: installation attempt failed because ADB lost the device; Windows sees Samsung interface, ADB restart shows offline. Previous device evidence is not counted as a test of this new build.
+- Full RC+ negotiation, dynamic pose and motion remain pending. New read-only configuration probes map more requests without acknowledging unsupported operations.

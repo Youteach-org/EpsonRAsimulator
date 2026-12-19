@@ -1,0 +1,63 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 1536,
+    "parameter": 1,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 1,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0x2c8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 16777217,
+    "length": 10,
+    "body": "5072696e742031323300"
+  },
+  {
+    "rx": "0x2c8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 2,
+    "length": 10,
+    "body": "5072696e742034353600"
+  },
+  {
+    "rx": "0x2c8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 17825793,
+    "length": 10,
+    "body": "5072696e742037383900"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 1536,
+    "parameter": 0,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0xf",
+    "a": 0,
+    "b": 1536,
+    "parameter": 4,
+    "length": 0,
+    "body": "01000000"
+  },
+  {
+    "probe_exit": 0,
+    "stdout": "connect=0\nasync3robot1=4660\nasync3robot2=4660\nasync4gui=4660\n",
+    "stderr": ""
+  }
+]

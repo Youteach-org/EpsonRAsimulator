@@ -9,7 +9,7 @@ class EpsonTcpServerTest {
     private fun query(op: Long = 0x70) = EpsonFrame(1, 123, op, 1, 0, ByteArray(4))
 
     @Test fun realSocketFragmentedRequestsReconnectAndStop() {
-        val server = EpsonTcpServer { request -> request.copy(opcode = request.opcode + 1) }
+        val server = EpsonTcpServer { request -> listOf(request.copy(opcode = request.opcode + 1)) }
         val port = server.start(0)
         repeat(2) {
             Socket("127.0.0.1", port).use { socket ->
@@ -39,7 +39,7 @@ class EpsonTcpServerTest {
     }
 
     @Test fun closeInterruptsIdleClientAndAllowsRestart() {
-        val server = EpsonTcpServer { it }
+        val server = EpsonTcpServer { listOf(it) }
         val port = server.start(0)
         Socket("127.0.0.1", port).use {
             server.close()
@@ -56,7 +56,7 @@ class EpsonTcpServerTest {
     }
 
     @Test fun backgroundGateStopsListenerAndRejectsDelayedStart() {
-        val server = EpsonTcpServer { it }
+        val server = EpsonTcpServer { listOf(it) }
         server.start(0)
         server.setStartAllowed(false)
         assertFalse(server.status().running)

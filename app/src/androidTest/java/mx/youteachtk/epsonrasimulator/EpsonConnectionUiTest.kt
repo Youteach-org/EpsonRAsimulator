@@ -40,6 +40,13 @@ class EpsonConnectionUiTest {
                 val error = EpsonFrameCodec.read(socket.getInputStream())!!
                 assertEquals(0x66L, error.opcode)
                 assertEquals(4660L, error.parameter)
+                val printBody = "Print 123\u0000".toByteArray(Charsets.US_ASCII)
+                socket.getOutputStream().write(EpsonFrameCodec.encode(query.copy(
+                    opcode = 0x2c8, parameter = 0x01000001,
+                    declaredLength = printBody.size, wireBody = printBody)))
+                val exchange = List(5) { EpsonFrameCodec.read(socket.getInputStream())!! }
+                assertEquals(listOf(0x2dbL, 0x2c0L, 0x2f3L, 0x2f1L, 0x2dcL), exchange.map { it.opcode })
+                assertEquals(" 123\r\n\u0000", exchange[2].payload.toString(Charsets.US_ASCII))
             }
             // Socket replies can arrive before the UI's next status observation.
             compose.waitUntil(5000) {

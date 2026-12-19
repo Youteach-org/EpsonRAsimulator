@@ -1,0 +1,95 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 1,
+    "length": 0,
+    "prefix10": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 1,
+    "length": 0,
+    "prefix10": "00800000"
+  },
+  {
+    "rx": "0x228",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 42,
+    "prefix10": "01000000000000000000"
+  },
+  {
+    "rx": "0x228",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 42,
+    "prefix10": "02000000000000000000"
+  },
+  {
+    "rx": "0x228",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 42,
+    "prefix10": "01000100000000000000"
+  },
+  {
+    "rx": "0x228",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 42,
+    "prefix10": "01000000010000000000"
+  },
+  {
+    "rx": "0x228",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 42,
+    "prefix10": "01000000000000000100"
+  },
+  {
+    "rx": "0x228",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 42,
+    "prefix10": "01000000000000000200"
+  },
+  {
+    "rx": "0x228",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 42,
+    "prefix10": "01000000000001000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 0,
+    "prefix10": "00800000"
+  },
+  {
+    "rx": "0xf",
+    "a": 0,
+    "b": 0,
+    "parameter": 4,
+    "length": 0,
+    "prefix10": "01000000"
+  },
+  {
+    "probe_exit": 0,
+    "stdout": "connect=0\nquery=1,0,0,0,0 result=4660\nquery=2,0,0,0,0 result=4660\nquery=1,1,0,0,0 result=4660\nquery=1,0,1,0,0 result=4660\nquery=1,0,0,1,0 result=4660\nquery=1,0,0,2,0 result=4660\nquery=1,0,0,0,1 result=4660\n",
+    "stderr": ""
+  }
+]

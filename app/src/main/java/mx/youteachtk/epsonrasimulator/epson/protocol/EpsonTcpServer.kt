@@ -22,7 +22,7 @@ data class EpsonServerStatus(
  */
 class EpsonTcpServer(
     private val greeting: (() -> EpsonFrame)? = null,
-    private val handler: (EpsonFrame) -> EpsonFrame?
+    private val handler: (EpsonFrame) -> List<EpsonFrame>
 ) : AutoCloseable {
     private val lock = Any()
     private var listener: ServerSocket? = null
@@ -87,7 +87,7 @@ class EpsonTcpServer(
                             current = current.copy(received = current.received + 1, lastOpcode = request.opcode)
                             record("RX 0x${request.opcode.toString(16)} A=${request.fieldA} B=${request.fieldB} len=${request.declaredLength}")
                         }
-                        handler(request)?.let { send(it) }
+                        handler(request).forEach { send(it) }
                     }
                 } catch (error: Exception) {
                     synchronized(lock) {

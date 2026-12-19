@@ -1,0 +1,87 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 238,
+    "parameter": 1,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 238,
+    "parameter": 1,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0x70",
+    "a": 1,
+    "b": 238,
+    "parameter": 2,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x73",
+    "a": 1,
+    "b": 238,
+    "parameter": 0,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x78",
+    "a": 1,
+    "b": 238,
+    "parameter": 0,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x1f4",
+    "a": 1,
+    "b": 238,
+    "parameter": 511,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xfb",
+    "a": 1,
+    "b": 238,
+    "parameter": 0,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x70",
+    "a": 1,
+    "b": 238,
+    "parameter": 3,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 238,
+    "parameter": 0,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0xf",
+    "a": 0,
+    "b": 238,
+    "parameter": 4,
+    "length": 0,
+    "body": "01000000"
+  },
+  {
+    "probe_exit": 0,
+    "stdout": "connect=0\nminimumGui=4660\ncontrollerName=4660\nmacAddress=1502\nserial=4660\ncontrollerState=4660\nrobotCount=4660\nparserVersion=4660\n",
+    "stderr": ""
+  }
+]
