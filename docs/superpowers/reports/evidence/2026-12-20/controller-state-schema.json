@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-20",
+  "scope": "Isolated factory virtual C4; no user project or physical robot",
+  "request": {
+    "opcode": "0x1f4",
+    "parameter": 511,
+    "declared_length": 0
+  },
+  "reply": {
+    "opcode": "0x1f5",
+    "parameter": 511,
+    "declared_length": 32
+  },
+  "fields": [
+    {
+      "offset": 0,
+      "type": "uint32le",
+      "meaning": "valid-member mask; producer intersects with request mask"
+    },
+    {
+      "offset": 4,
+      "type": "uint16le",
+      "meaning": "controller phase",
+      "valid_bit": 1
+    },
+    {
+      "offset": 6,
+      "type": "uint16le",
+      "meaning": "signals; bit0 estop, bit1 safeguard, bit4 warning",
+      "valid_bit": 2
+    },
+    {
+      "offset": 8,
+      "type": "uint16le",
+      "meaning": "operation mode; Auto=1, Program=3",
+      "valid_bit": 8
+    },
+    {
+      "offset": 10,
+      "type": "uint16le",
+      "meaning": "teach pendant status",
+      "valid_bit": 4
+    },
+    {
+      "offset": 12,
+      "type": "uint16le",
+      "meaning": "motor status",
+      "valid_bit": 16
+    },
+    {
+      "offset": 14,
+      "type": "uint16le",
+      "meaning": "power status",
+      "valid_bit": 32
+    },
+    {
+      "offset": 16,
+      "type": "uint16le",
+      "meaning": "Mcaled",
+      "valid_bit": 256
+    },
+    {
+      "offset": 18,
+      "type": "uint16le",
+      "meaning": "home position",
+      "valid_bit": 64
+    },
+    {
+      "offset": 20,
+      "type": "uint16le",
+      "meaning": "remote device",
+      "valid_bit": 128
+    },
+    {
+      "offset": 22,
+      "type": "uint16le",
+      "meaning": "error code"
+    },
+    {
+      "offset": 24,
+      "type": "uint16le",
+      "meaning": "warning code"
+    },
+    {
+      "offset": 26,
+      "type": "uint8",
+      "meaning": "error joint"
+    },
+    {
+      "offset": 27,
+      "type": "uint8",
+      "meaning": "warning joint"
+    },
+    {
+      "offset": 28,
+      "type": "uint8",
+      "meaning": "error robot"
+    },
+    {
+      "offset": 29,
+      "type": "uint8",
+      "meaning": "warning robot"
+    },
+    {
+      "offset": 30,
+      "type": "bytes[2]",
+      "meaning": "unused by observed consumer"
+    }
+  ],
+  "evidence_methods": [
+    "Read-only native status producer and named field accessors",
+    "Read-only managed CController.UpdateStatus consumer",
+    "Isolated normal SpelSetOprMode(1) and (2) calls correlated with status words 1 and 3"
+  ],
+  "limitations": [
+    "Mask flags do not prove phase or motor/power value semantics",
+    "GUI additionally executes PRINT MOTOR,POWER; current literal evaluator does not implement it",
+    "Own diagnostic 4660 has no claimed Epson error meaning",
+    "Full RC+ GUI compatibility not established"
+  ],
+  "raw_vendor_bytes_included": false
+}

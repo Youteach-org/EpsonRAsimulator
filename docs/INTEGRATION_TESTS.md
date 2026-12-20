@@ -165,3 +165,36 @@ pending. Next: controller status (1F4/1F5), runtime-derived bootstrap/pose and
 actual motor/power state. The GUI also issues PRINT MOTOR,POWER; the current
 literal-only Print handler cannot answer that expression. No user program was
 opened or changed, and no physical robot was used.
+
+
+## Live controller status subset (2026-12-20)
+
+The native 1F4/511 query now receives a 32-byte 1F5 response. Only Program
+mode is marked valid (mask 0x08); safety signals, phase, TP, motor/power,
+calibration, home and remote-device status are unavailable, not fabricated.
+The owner-thread provider reads the active C4 runtime and its collision latch.
+A latched collision produces the existing own diagnostic 4660 for robot 1,
+without clearing the collision. 4660 is not asserted to be an Epson collision
+error number. Unknown masks, malformed queries and unavailable runtime reject.
+
+Final build epson-controller-state-validity-full.log passed: 824 tests, zero
+failures/errors/skips, both APKs generated. Tests first failed on the missing
+handler. Native Epson COM then accepted the actual Kotlin status response,
+model/axes/preferences and prior registration with one wait query and zero
+rejected frames. Independent static review found no important issues. Collision
+bytes are unit-tested; native/UI interpretation of a collision is still pending.
+Evidence: reports/evidence/2026-12-20/controller-state-schema.json and
+jvm-controller-state.json (relative to docs/superpowers).
+
+The new APK is NOT yet installed: ADB briefly reported a serial-less device,
+then lost its transport before the install started; subsequent device lists were
+empty although Windows recognized the USB interface. No driver changes were
+made. Android tests in this increment remain pending.
+
+Read-only inspection of the GUI connect flow confirmed additional prerequisites:
+version checks, task states, drive-unit/hardware configuration, current robot,
+control-device selection, PRINT MOTOR,POWER, remote I/O, and project identity.
+The connect flow can save an open project's file. Any eventual GUI acceptance
+must therefore use an isolated empty session, never the user's open program.
+No full GUI recognition, program transfer/execution or native Epson USB support
+is claimed by these successful read-only probes.

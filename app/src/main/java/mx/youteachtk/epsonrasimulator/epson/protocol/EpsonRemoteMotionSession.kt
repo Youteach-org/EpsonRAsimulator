@@ -18,7 +18,8 @@ class EpsonRemoteMotionSession(
     private val dispatch: (() -> Unit) -> Unit,
     private val emit: (List<EpsonFrame>) -> Unit,
     private val abort: () -> Unit,
-    private val configuration: EpsonRobotConfigurationProtocol? = null
+    private val configuration: EpsonRobotConfigurationProtocol? = null,
+    private val controllerState: EpsonControllerStateProtocol? = null
 ) : EpsonPeerSession {
     private val closed = AtomicBoolean(false)
     private val pending = AtomicInteger(0)
@@ -44,6 +45,7 @@ class EpsonRemoteMotionSession(
             return
         }
         configuration?.respond(request)?.let { emit(listOf(it)); return }
+        controllerState?.respond(request)?.let { emit(listOf(it)); return }
         val text = commandText(request)
         val match = text?.let { GO_JA.matchEntire(it) }
         if (match == null) {

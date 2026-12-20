@@ -50,6 +50,11 @@ class EpsonConnectionUiTest {
                 assertEquals("C4-A601S",robot.payload.takeWhile { it != 0.toByte() }.toByteArray().toString(Charsets.US_ASCII))
                 send(1,0xcf,0)
                 assertEquals(88,read(0xd0,1).declaredLength)
+                send(1,0x1f4,511)
+                val status = read(0x1f5,1)
+                assertEquals(32,status.declaredLength)
+                assertEquals(0x08,status.payload[0].toInt())
+                assertEquals(3,status.payload[8].toInt())
                 send(2,0xb3,70503); read(0x66,2)
                 send(2,0xa8,1,1); read(0x65,2)
                 send(1,0xa8,0,8) // release is one-way

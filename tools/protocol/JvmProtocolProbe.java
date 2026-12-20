@@ -6,6 +6,8 @@ import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonConsoleRegistration;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonPeerSession;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFrame;
 import java.util.List;
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonControllerStateProtocol;
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonControllerStateSnapshot;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationProtocol;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationSnapshot;
 import mx.youteachtk.epsonrasimulator.domain.EpsonRobotCatalog;
@@ -24,11 +26,17 @@ public final class JvmProtocolProbe {
                 private final EpsonRobotConfigurationProtocol configuration = new EpsonRobotConfigurationProtocol(
                     0x1234, () -> new EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.INSTANCE.getC4_A601S(),
                         "RA simulated robot", "RA-SIM-0001"));
+                private final EpsonControllerStateProtocol state = new EpsonControllerStateProtocol(0x1234,
+                    () -> new EpsonControllerStateSnapshot(false));
                 @Override public void receive(EpsonFrame request) {
                     List<EpsonFrame> frames = console.exchange(request);
                     if (frames == null) {
                         EpsonFrame config = configuration.respond(request);
                         if (config != null) frames = java.util.Collections.singletonList(config);
+                    }
+                    if (frames == null) {
+                        EpsonFrame status = state.respond(request);
+                        if (status != null) frames = java.util.Collections.singletonList(status);
                     }
                     if (frames == null) frames = commands.exchange(request);
                     if (!frames.isEmpty()) emit.invoke(frames);

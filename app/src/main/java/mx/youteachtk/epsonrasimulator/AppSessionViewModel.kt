@@ -48,13 +48,18 @@ class AppSessionViewModel(
         epsonProtocol.greeting().fieldB) {
         mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationSnapshot(bundle.runtime.activeRobot())
     }
+    private val epsonControllerState = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonControllerStateProtocol(
+        epsonProtocol.greeting().fieldB) {
+        if (bundle.runtime.state.activeRobotId != mx.youteachtk.epsonrasimulator.domain.EpsonRobotCatalog.C4_A601S.id) null
+        else mx.youteachtk.epsonrasimulator.epson.protocol.EpsonControllerStateSnapshot(bundle.runtime.state.collisionStop != null)
+    }
     private val epsonMotion = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonJointMotionController(bundle.runtime)
     val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
         greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply {
         setSessionFactory { emit, abort ->
             mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRemoteMotionSession(
                 epsonProtocol, epsonCommands, epsonMotion,
-                { action -> viewModelScope.launch { action() } }, emit, abort, epsonConfiguration)
+                { action -> viewModelScope.launch { action() } }, emit, abort, epsonConfiguration, epsonControllerState)
         }
         setStartAllowed(false)
     }

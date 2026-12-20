@@ -38,6 +38,13 @@ class LoopbackNegotiationProbe {
             Console.WriteLine("PREFERENCES result=" + preferencesResult + " count=" + (flags == null ? 0 : flags.Length));
             bool axesValid = axes != null && axes.Length >= 6;
             if (axesValid) for (int i=0; i<6; i++) axesValid &= axes[i] == 65537+i;
+            object status;
+            int statusResult = controller.SpelGetControllerState(out status);
+            var statusBytes = status as byte[];
+            bool statusValid = statusResult == 0 && statusBytes != null && statusBytes.Length == 32 &&
+                BitConverter.ToUInt32(statusBytes, 0) == 0x08 && BitConverter.ToUInt16(statusBytes, 8) == 3 &&
+                BitConverter.ToUInt16(statusBytes, 22) == 0;
+            Console.WriteLine("STATE result=" + statusResult + " validSubset=" + statusValid);
             string version;
             int result = controller.SpelGetControllerVer(out version);
             Console.WriteLine("GetControllerVer result=" + result + " version=" + version);
@@ -45,7 +52,7 @@ class LoopbackNegotiationProbe {
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
                 kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
                 robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&
-                family == 5 && robotType == 5 && !additionalAxes && axesValid &&
+                statusValid && family == 5 && robotType == 5 && !additionalAxes && axesValid &&
                 preferencesResult == 0 && flags != null && flags.Length == 22 && flags[2] == 1 && flags[6] == 1 ? 0 : 1;
         } catch (Exception error) {
             Console.Error.WriteLine(error.GetType().Name + ": " + error.Message);

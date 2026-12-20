@@ -16,17 +16,27 @@ Android is an independent simulated controller using the existing SharedRuntime.
 
 ## Immediate sequence
 
-Latest verified increment: literal Go JA drives the existing six-axis trajectory
-engine, accepts repeated commands, rejects out-of-range targets, and cancels on
-disconnect without clearing collisions. 806 local tests, two Android tests and
-two native COM joint commands over USB passed. Full registration/configuration
-is still the next negotiation milestone; movement is no longer limited to Print.
-1. COMPLETE: EpsonPositionSchema and literal EpsonCommandProtocol; 787 tests pass, including empty Print framing.
-2. COMPLETE: JVM build/APKs and native COM Print completion passed. After reconnection, latest APK installed, Android socket/UI test passed, and native COM identity/Print/idle-version checks passed over ADB USB.
-3. Identity queries and Print are committed/pushed through merge 716c003. Timestamp probe replies now pass 793 tests and the isolated 16-second native COM check; record and push this increment. Watchdog callback count is unchanged, not evidence of a completed handshake.
-4. Continue configuration/negotiation characterization with isolated localhost clients; do not operate the user's program.
-5. Implement runtime-derived position and motion only after field/frame semantics and ownership are verified.
-6. Verify points/tools/I/O and a complete SPEL sequence with visible six-axis motion.
+Current code: console registration, identity, C4 model/six joint types, read-only
+preferences, partial live controller status, literal Print and literal Go JA.
+Full native GUI connection remains unverified. Earlier movement tests must not
+be substituted for the missing configuration work.
+
+1. Install the new APK and run the no-motion registration/configuration/status
+   Android test when ADB recovers; then run the native read-only probe over USB.
+2. Implement canonical simulated motor/power state and owner-thread readout for
+   PRINT MOTOR,POWER, with coherent command admission and cancellation. Do not
+   return constants while claiming the controls are implemented.
+3. Complete the GUI startup prerequisites in the observed order: version
+   compatibility, running tasks, drive-unit/hardware configuration, current robot,
+   control device, remote I/O and controller project identity. Derive responses
+   from simulator state; unsupported features must not acknowledge success.
+4. Complete runtime-derived bootstrap and live pose replies, verifying the
+   unresolved position fields and orientation semantics first.
+5. Test GUI recognition only in an isolated empty RC+ session: its connect flow
+   can save an open project. Never load or alter PruebaEmotions/Epson Emotion.
+6. Complete points/tools/I/O/program transfer and a visible six-axis task through
+   RC+. These are outstanding functionality, not consequences of a successful
+   initial handshake. Commit/push each verified increment.
 
 ## Evidence
 See docs/INTEGRATION_TESTS.md and docs/superpowers/reports/evidence/. Original capture is private in .work/capture and not committed. Master requirements: docs/superpowers/specs/2026-12-16-controller-emulation.md.
@@ -105,3 +115,36 @@ pending. Next: controller status (1F4/1F5), runtime-derived bootstrap/pose and
 actual motor/power state. The GUI also issues PRINT MOTOR,POWER; the current
 literal-only Print handler cannot answer that expression. No user program was
 opened or changed, and no physical robot was used.
+
+
+## Live controller status subset (2026-12-20)
+
+The native 1F4/511 query now receives a 32-byte 1F5 response. Only Program
+mode is marked valid (mask 0x08); safety signals, phase, TP, motor/power,
+calibration, home and remote-device status are unavailable, not fabricated.
+The owner-thread provider reads the active C4 runtime and its collision latch.
+A latched collision produces the existing own diagnostic 4660 for robot 1,
+without clearing the collision. 4660 is not asserted to be an Epson collision
+error number. Unknown masks, malformed queries and unavailable runtime reject.
+
+Final build epson-controller-state-validity-full.log passed: 824 tests, zero
+failures/errors/skips, both APKs generated. Tests first failed on the missing
+handler. Native Epson COM then accepted the actual Kotlin status response,
+model/axes/preferences and prior registration with one wait query and zero
+rejected frames. Independent static review found no important issues. Collision
+bytes are unit-tested; native/UI interpretation of a collision is still pending.
+Evidence: reports/evidence/2026-12-20/controller-state-schema.json and
+jvm-controller-state.json (relative to docs/superpowers).
+
+The new APK is NOT yet installed: ADB briefly reported a serial-less device,
+then lost its transport before the install started; subsequent device lists were
+empty although Windows recognized the USB interface. No driver changes were
+made. Android tests in this increment remain pending.
+
+Read-only inspection of the GUI connect flow confirmed additional prerequisites:
+version checks, task states, drive-unit/hardware configuration, current robot,
+control-device selection, PRINT MOTOR,POWER, remote I/O, and project identity.
+The connect flow can save an open project's file. Any eventual GUI acceptance
+must therefore use an isolated empty session, never the user's open program.
+No full GUI recognition, program transfer/execution or native Epson USB support
+is claimed by these successful read-only probes.
