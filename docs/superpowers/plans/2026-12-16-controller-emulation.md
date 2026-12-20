@@ -81,3 +81,27 @@ through ADB USB with no rejected frames, and the dedicated Android registration
 test passed (1 test, 1.679 s). Fixed the test-only menu label encoding failure.
 No movement tests were repeated and no user RC+ program was loaded or changed.
 The USB blocker is cleared for this checkpoint; its intermittent cause is unknown.
+
+
+## Read-only robot configuration increment (2026-12-20)
+
+Implemented CB/CC model configuration from the active runtime RobotDefinition,
+restricted to the verified six-axis C4-A601S. The response carries the simulator's
+own name/serial and six joint types; reserved bytes and additional axes are zero.
+CF/D0 exposes 22 preferences, enabling only dry-run, virtual I/O and motor-off
+teaching. Configuration writes and unsupported models remain rejected.
+
+Full build epson-robot-configuration-full.log passed: 822 tests, zero failures,
+errors or skips, and both APKs generated. Independent static review found no
+important issues. Native Epson COM against the actual Kotlin server read the
+model, six axes and preferences successfully; registration had one wait query
+and no rejected frames. Evidence: reports/evidence/2026-12-20/
+jvm-robot-configuration.json (relative to docs/superpowers).
+
+Android installation/testing for this increment is pending: Windows sees the
+Samsung ADB interface but ADB is offline after its service restart. No device
+success is inferred from the previous APK's tests. Full GUI recognition is still
+pending. Next: controller status (1F4/1F5), runtime-derived bootstrap/pose and
+actual motor/power state. The GUI also issues PRINT MOTOR,POWER; the current
+literal-only Print handler cannot answer that expression. No user program was
+opened or changed, and no physical robot was used.

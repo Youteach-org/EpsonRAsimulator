@@ -1,0 +1,61 @@
+package mx.youteachtk.epsonrasimulator.epson.protocol
+
+import mx.youteachtk.epsonrasimulator.domain.EpsonRobotCatalog
+import mx.youteachtk.epsonrasimulator.domain.RobotDefinition
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+data class EpsonRobotConfigurationSnapshot(
+    val robot: RobotDefinition,
+    val name: String = "RA simulated robot",
+    val serial: String = "RA-SIM-0001"
+) {
+    init {
+        require(name.length in 1..32 && name.all { it.code in 32..126 })
+        require(serial.length in 1..32 && serial.all { it.code in 32..126 })
+    }
+}
+
+/** Read-only model/configuration subset. Invoke on the runtime owner thread.
+ * Never loads an Epson profile or modifies the active simulator definition.
+ */
+class EpsonRobotConfigurationProtocol(
+    private val nodeField: Int,
+    private val snapshot: () -> EpsonRobotConfigurationSnapshot?
+) {
+    init { require(nodeField in 0..65535) }
+
+    fun respond(request: EpsonFrame): EpsonFrame? {
+        if (request.opcode !in setOf(0xcbL,0xcfL)) return null
+        fun reject() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
+        if (request.declaredLength != 0 || request.wireBody.size != 4) return reject()
+        val current = snapshot() ?: return reject()
+        if (current.robot.id != EpsonRobotCatalog.C4_A601S.id || current.robot.joints.size != 6) return reject()
+        if (request.opcode == 0xcfL) {
+            if (request.parameter != 0L) return reject()
+            val flags = IntArray(22)
+            flags[2] = 1 // dryRun: this controller is always a local simulation
+            flags[6] = 1 // virtualIO: SharedRuntime uses simulated signals
+            flags[10] = 1 // acceptTeachMotorOff: teaching needs no physical motors
+            flags[11] = 1 // teachMotorOff
+            // Remaining Epson-specific preferences are not enabled. In particular,
+            // scene collision detection is not an Epson collision-error service.
+            val body = ByteBuffer.allocate(flags.size*4).order(ByteOrder.LITTLE_ENDIAN)
+            flags.forEach { body.putInt(it) }
+            return EpsonFrame(request.fieldA,nodeField,0xd0,flags.size.toLong(),body.capacity(),body.array())
+        }
+        if (request.parameter != 1L) return reject()
+        val body = ByteBuffer.allocate(376).order(ByteOrder.LITTLE_ENDIAN)
+        fun text(offset: Int, value: String) {
+            val bytes = value.toByteArray(Charsets.US_ASCII)
+            bytes.copyInto(body.array(),offset)
+        }
+        text(0,"C4-A601S") // identifier of the verified active RobotDefinition above
+        text(256,current.name)
+        text(296,current.serial)
+        body.putInt(336,5) // native C4 manipulator type
+        current.robot.joints.indices.forEach { index -> body.putInt(340+4*index,0x10000 or (index+1)) }
+        // All string padding and unused additional-axis entries remain zero.
+        return EpsonFrame(request.fieldA,nodeField,0xcc,1,body.capacity(),body.array())
+    }
+}

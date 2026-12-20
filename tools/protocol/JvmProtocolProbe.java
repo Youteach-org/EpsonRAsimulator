@@ -6,6 +6,9 @@ import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonConsoleRegistration;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonPeerSession;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFrame;
 import java.util.List;
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationProtocol;
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationSnapshot;
+import mx.youteachtk.epsonrasimulator.domain.EpsonRobotCatalog;
 
 /** Hosts the actual Android-independent Kotlin implementation for a bounded COM probe. */
 public final class JvmProtocolProbe {
@@ -18,8 +21,15 @@ public final class JvmProtocolProbe {
         try (EpsonTcpServer server = new EpsonTcpServer(protocol::greeting, commands::exchange)) {
             server.setSessionFactory((emit, abort) -> new EpsonPeerSession() {
                 private final EpsonConsoleRegistration console = new EpsonConsoleRegistration(0x1234);
+                private final EpsonRobotConfigurationProtocol configuration = new EpsonRobotConfigurationProtocol(
+                    0x1234, () -> new EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.INSTANCE.getC4_A601S(),
+                        "RA simulated robot", "RA-SIM-0001"));
                 @Override public void receive(EpsonFrame request) {
                     List<EpsonFrame> frames = console.exchange(request);
+                    if (frames == null) {
+                        EpsonFrame config = configuration.respond(request);
+                        if (config != null) frames = java.util.Collections.singletonList(config);
+                    }
                     if (frames == null) frames = commands.exchange(request);
                     if (!frames.isEmpty()) emit.invoke(frames);
                 }

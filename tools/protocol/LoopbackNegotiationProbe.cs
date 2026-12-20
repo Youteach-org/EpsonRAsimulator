@@ -24,12 +24,29 @@ class LoopbackNegotiationProbe {
             Console.WriteLine("MAC result=" + macResult + " value=" + actualMac);
             Console.WriteLine("TYPE result=" + kindResult + " value=" + kind);
             Console.WriteLine("TYPE_NAME result=" + nameResult + " value=" + typeName);
+            string model, robotName, robotSerial;
+            int family, robotType;
+            bool additionalAxes;
+            object jointTypes, preferences;
+            int robotResult = controller.SpelGetManipulator3(1, out model, out robotName, out robotSerial,
+                out family, out robotType, out jointTypes, out additionalAxes);
+            int preferencesResult = controller.SpelGetController8(out preferences);
+            Console.WriteLine("ROBOT result=" + robotResult + " model=" + model + " name=" + robotName +
+                " serial=" + robotSerial + " family=" + family + " type=" + robotType + " extraAxes=" + additionalAxes);
+            var flags = preferences as int[];
+            var axes = jointTypes as int[];
+            Console.WriteLine("PREFERENCES result=" + preferencesResult + " count=" + (flags == null ? 0 : flags.Length));
+            bool axesValid = axes != null && axes.Length >= 6;
+            if (axesValid) for (int i=0; i<6; i++) axesValid &= axes[i] == 65537+i;
             string version;
             int result = controller.SpelGetControllerVer(out version);
             Console.WriteLine("GetControllerVer result=" + result + " version=" + version);
             return result == 0 && version == "RA SIMULATION 0.1" && macResult == 0 &&
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
-                kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" ? 0 : 1;
+                kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
+                robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&
+                family == 5 && robotType == 5 && !additionalAxes && axesValid &&
+                preferencesResult == 0 && flags != null && flags.Length == 22 && flags[2] == 1 && flags[6] == 1 ? 0 : 1;
         } catch (Exception error) {
             Console.Error.WriteLine(error.GetType().Name + ": " + error.Message);
             return 2;

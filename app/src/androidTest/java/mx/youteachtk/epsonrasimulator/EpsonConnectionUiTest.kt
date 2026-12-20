@@ -36,13 +36,20 @@ class EpsonConnectionUiTest {
                     socket.getOutputStream().write(EpsonFrameCodec.encode(EpsonFrame(
                         channel,0,op,parameter,0,ByteArray(4) { (flags ushr (8*it)).toByte() })))
                 }
-                fun read(op: Long, channel: Int) {
+                fun read(op: Long, channel: Int): EpsonFrame {
                     val response = EpsonFrameCodec.read(socket.getInputStream())!!
                     assertEquals(op,response.opcode)
                     assertEquals(channel,response.fieldA)
+                    return response
                 }
                 send(1,0xa8,0x10001,8); read(0x65,1)
                 send(1,0xb3,70503); read(0x65,1)
+                send(1,0xcb,1)
+                val robot = read(0xcc,1)
+                assertEquals(376,robot.declaredLength)
+                assertEquals("C4-A601S",robot.payload.takeWhile { it != 0.toByte() }.toByteArray().toString(Charsets.US_ASCII))
+                send(1,0xcf,0)
+                assertEquals(88,read(0xd0,1).declaredLength)
                 send(2,0xb3,70503); read(0x66,2)
                 send(2,0xa8,1,1); read(0x65,2)
                 send(1,0xa8,0,8) // release is one-way

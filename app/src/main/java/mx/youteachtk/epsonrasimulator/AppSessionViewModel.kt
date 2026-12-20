@@ -44,13 +44,17 @@ class AppSessionViewModel(
         (epsonPrintGateway.execute(text) as? mx.youteachtk.epsonrasimulator.ui.rcplus.command.RcCommandExecutionResult.Success)
             ?.outputLines?.singleOrNull()
     }
+    private val epsonConfiguration = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationProtocol(
+        epsonProtocol.greeting().fieldB) {
+        mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationSnapshot(bundle.runtime.activeRobot())
+    }
     private val epsonMotion = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonJointMotionController(bundle.runtime)
     val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
         greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply {
         setSessionFactory { emit, abort ->
             mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRemoteMotionSession(
                 epsonProtocol, epsonCommands, epsonMotion,
-                { action -> viewModelScope.launch { action() } }, emit, abort)
+                { action -> viewModelScope.launch { action() } }, emit, abort, epsonConfiguration)
         }
         setStartAllowed(false)
     }
