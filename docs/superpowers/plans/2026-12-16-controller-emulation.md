@@ -21,8 +21,8 @@ preferences, partial live controller status, literal Print and literal Go JA.
 Full native GUI connection remains unverified. Earlier movement tests must not
 be substituted for the missing configuration work.
 
-1. Install the new APK and run the no-motion registration/configuration/status
-   Android test when ADB recovers; then run the native read-only probe over USB.
+1. COMPLETE: new APK installed; no-motion Android registration/configuration/
+   status test and native read-only probe over USB both passed.
 2. Implement canonical simulated motor/power state and owner-thread readout for
    PRINT MOTOR,POWER, with coherent command admission and cancellation. Do not
    return constants while claiming the controls are implemented.
@@ -148,3 +148,19 @@ The connect flow can save an open project's file. Any eventual GUI acceptance
 must therefore use an isolated empty session, never the user's open program.
 No full GUI recognition, program transfer/execution or native Epson USB support
 is claimed by these successful read-only probes.
+
+
+### Android configuration/status verification completed
+
+After the user enabled USB debugging and reconnected, ADB reported SM_T970
+R52R10FE27X as device. App and instrumentation APK installation both succeeded.
+Application commit b4e1ca72dde9ba85641e94ce846d488db5c9f3aa; APK SHA-256
+731c3098805f7c7e08c3cc5d32e8f2190cbf5b5d60f66382a61122b3b8aef206.
+The no-motion socket registration/configuration/status test passed: OK (1 test),
+2.275 s. Native Epson COM then queried the installed Android through ADB USB:
+C4-A601S, six joint types, 22 preferences and the valid Program-mode status
+subset all passed, with one wait query and zero rejections. Evidence:
+reports/evidence/2026-12-20/android-controller-configuration-state.json relative
+to docs/superpowers. Server stopped and temporary tcp:11002 forwarding removed.
+No user RC+ program was opened or changed. This clears the pending installation
+and subset device verification above; full GUI startup remains incomplete.
