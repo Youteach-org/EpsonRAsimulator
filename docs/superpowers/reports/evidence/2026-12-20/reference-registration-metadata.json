@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-20",
+  "scope": "Private factory reference, loopback only, no user project",
+  "endpoint": "127.0.0.1:11002",
+  "request": {
+    "opcode": "0xa8",
+    "parameter": 196609,
+    "console_type": 8
+  },
+  "response_frames": [
+    {
+      "opcode": "0xf",
+      "parameter": 2,
+      "declared": 0
+    },
+    {
+      "opcode": "0x10",
+      "parameter": 2,
+      "declared": 0
+    },
+    {
+      "opcode": "0x30b",
+      "parameter": 0,
+      "declared": 0
+    },
+    {
+      "opcode": "0x6e9",
+      "parameter": 0,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 1,
+      "declared": 0
+    },
+    {
+      "opcode": "0x308",
+      "parameter": 0,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 2,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 2,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 4,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 8,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 16,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 32,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 64,
+      "declared": 0
+    },
+    {
+      "opcode": "0x2ee",
+      "parameter": 256,
+      "declared": 0
+    },
+    {
+      "opcode": "0x65",
+      "parameter": 0,
+      "declared": 0
+    },
+    {
+      "opcode": "0x10",
+      "parameter": 1,
+      "declared": 0
+    },
+    {
+      "opcode": "0x10",
+      "parameter": 4,
+      "declared": 0
+    }
+  ],
+  "configuration_records_observed": false,
+  "catalog_first_result": 1160,
+  "set_manipulator_result": 1027,
+  "catalog_after_setup_attempt": {
+    "result": 0,
+    "bytes": 0
+  },
+  "android_implementation_changed": false,
+  "full_rcplus_negotiation_verified": false,
+  "tablet_latest_check": "ADB devices empty after reconnect attempt",
+  "private_artifacts": "Ignored .work; no vendor binaries, raw payloads or user projects committed"
+}

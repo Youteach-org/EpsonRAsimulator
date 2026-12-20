@@ -9,7 +9,7 @@ bounded at 32 each. Disconnect stops only this session's motion; unknown orders
 still reject. Full RC+ GUI negotiation/configuration, dynamic wire pose reporting,
 Speed/Accel, Cartesian paths, points/tools/I/O and program execution remain pending.
 
-Current checkpoint (2026-12-20): version, simulator-owned name/serial/robot count,
+Historical checkpoint before joint motion (2026-12-20): version, simulator-owned name/serial/robot count,
 literal Print and observed timestamp probe replies are implemented. Full build
 passes 793 tests. The isolated native COM client queries version after a
 16-second idle interval; this is not full RC+ negotiation. Registration,
@@ -20,6 +20,24 @@ Device validation completed after USB reconnection on 2026-12-20: latest APK
 installed, one Android UI/socket test passed, and native Epson COM verified
 identity, Print completion and idle/version over USB to Android. Full
 registration/configuration and motion remain pending; see INTEGRATION_TESTS.md.
+
+## Isolated negotiation research (2026-12-20)
+
+The private factory reference now starts and listens only on 127.0.0.1:11002.
+A bounded registration probe received the 0x65 acknowledgement for 0xa8 and
+initial status notifications, but no robot configuration records (0x2f8/0x301).
+This is reference evidence, not a new Android negotiation implementation.
+No installed RC+ project was opened, loaded or changed.
+
+The normal COM catalog call initially returned 1160 (MCD configuration file
+could not be opened; installed Epson error manual Rev.5, PDF page 19).
+A subsequent attempt to select the C4 through the normal simulator API returned
+1027 (operation not allowed in Auto mode; PDF page 16); the catalog was empty.
+The next reference step is to establish the documented Program-mode setup and
+configure a factory robot through normal APIs, then characterize configuration
+notifications. Do not manufacture successful registration/configuration replies.
+All reference processes were bounded and stopped. Vendor files and raw captures
+stay ignored under .work; only metadata is tracked.
 
 Branch: feature/epson-controller-emulation, based on fbc8877 from feature/local-training-cell. Epson Emotion backup is excluded.
 
