@@ -24,7 +24,7 @@ class EpsonSimulationProtocol(
     private val nodeField: Int,
     private val identity: () -> EpsonSimulationIdentity = { EpsonSimulationIdentity() },
     private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 },
-    private val version: () -> String = { "RA SIMULATION 0.1" }
+    private val version: () -> String = { EpsonProtocolVersions.CONTROLLER_FEATURE_LEVEL }
 ) {
     init { require(nodeField in 0..65535) }
 
@@ -73,12 +73,22 @@ class EpsonSimulationProtocol(
                 return EpsonFrame(0, nodeField, 0x10, 2, 0, body)
             }
         }
-        if (request.opcode == 0x70L && request.parameter == 1L && request.declaredLength == 0) {
-            val text = version()
+        if (request.opcode == 0x70L && request.parameter in setOf(1L, 2L) &&
+            request.declaredLength == 0 && request.wireBody.size == 4) {
+            val text = if (request.parameter == 1L) version() else EpsonProtocolVersions.MINIMUM_GUI
             require(text.length in 1..64 && text.all { it.code in 32..126 }) { "Invalid simulation version" }
             val body = (text + '\u0000').toByteArray(Charsets.US_ASCII)
             return EpsonFrame(request.fieldA, nodeField, 0x71, 0, body.size, body.copyOf(maxOf(4, body.size)))
         }
         return EpsonFrame(request.fieldA, nodeField, 0x66, 4660, 0, ByteArray(4))
     }
+}
+
+/** Numeric wire feature level required by RC+ startup. This is not Epson firmware
+ * and does not promise the full RC70 command set. Unsupported operations reject;
+ * parser-version selector 3 remains unsupported until compiled code is implemented.
+ */
+object EpsonProtocolVersions {
+    const val CONTROLLER_FEATURE_LEVEL = "7.0.0.0"
+    const val MINIMUM_GUI = "7.5.3"
 }

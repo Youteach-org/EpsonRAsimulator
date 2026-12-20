@@ -45,10 +45,31 @@ class LoopbackNegotiationProbe {
                 BitConverter.ToUInt32(statusBytes, 0) == 0x08 && BitConverter.ToUInt16(statusBytes, 8) == 3 &&
                 BitConverter.ToUInt16(statusBytes, 22) == 0;
             Console.WriteLine("STATE result=" + statusResult + " validSubset=" + statusValid);
+            string minimumGui;
+            int minimumResult = controller.SpelGetMinimumGuiVer(out minimumGui);
+            Console.WriteLine("MINIMUM_GUI result=" + minimumResult + " value=" + minimumGui);
             string version;
             int result = controller.SpelGetControllerVer(out version);
             Console.WriteLine("GetControllerVer result=" + result + " version=" + version);
-            return result == 0 && version == "RA SIMULATION 0.1" && macResult == 0 &&
+            // Run the installed GUI's pure version comparison, without creating
+            // ecCore/CController, opening a project, or overriding any setting.
+            var controls = System.Reflection.Assembly.LoadFrom(@"C:\EpsonRC70\exe\erc70Controls.dll");
+            var compare = controls.GetType("ecControls.Utils").GetMethod("CompareVersions",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static,
+                null, new Type[] { typeof(string), typeof(string) }, null);
+            bool previousVersionRejected = false;
+            if (compare != null) {
+                try { compare.Invoke(null, new object[] { "RA.SIMULATION.0.1", "7.0.0.0" }); }
+                catch (System.Reflection.TargetInvocationException error) {
+                    previousVersionRejected = error.InnerException is FormatException;
+                }
+            }
+            Console.WriteLine("PREVIOUS_VERSION_FORMAT_REJECTED=" + previousVersionRejected);
+            bool guiVersionChecks = previousVersionRejected && compare != null &&
+                (int)compare.Invoke(null, new object[] { version, "7.0.0.0" }) >= 0 &&
+                String.Compare("7.5.3", minimumGui) >= 0;
+            Console.WriteLine("GUI_VERSION_CHECKS=" + guiVersionChecks);
+            return guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
                 kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
                 robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&

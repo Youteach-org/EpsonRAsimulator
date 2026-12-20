@@ -54,7 +54,7 @@ fun EpsonConnectionPanel(
                 Text(if (status.running) "Servidor iniciado · puerto ${status.port}" else "Servidor detenido",
                     Modifier.testTag("epson-server-status"))
                 Text(status.peer?.let { "Cliente TCP: $it · compatibilidad RC+ sin confirmar" } ?: "Sin cliente TCP")
-                Text("Identidad enviada: RA SIMULATION 0.1\nVersión de RC+: no negociada")
+                Text("Identidad: Epson RA Simulator\nConexión completa con RC+: pendiente")
                 OutlinedTextField(portText, { portText = it.filter(Char::isDigit).take(5) },
                     enabled = !status.running && !busy, singleLine = true, label = { Text("Puerto") })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

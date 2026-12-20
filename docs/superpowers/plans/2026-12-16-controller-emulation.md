@@ -164,3 +164,41 @@ reports/evidence/2026-12-20/android-controller-configuration-state.json relative
 to docs/superpowers. Server stopped and temporary tcp:11002 forwarding removed.
 No user RC+ program was opened or changed. This clears the pending installation
 and subset device verification above; full GUI startup remains incomplete.
+
+
+## RC+ GUI version-startup correction (2026-12-20)
+
+Read-only inspection of the installed RC+ 7.5.3 connection flow identified a
+concrete startup defect: GetFirmwareVersion normalizes the previous identity
+string into RA.SIMULATION.0.1 and CompareVersions parses integer components.
+The installed comparison throws FormatException for that value. The separate
+minimum-GUI selector was also rejected, so CheckMinGUIVersion could not pass.
+
+Selector 1 now reports a conservative numeric wire feature level 7.0.0.0, and
+selector 2 reports minimum GUI 7.5.3 (the actual client under test). This is an
+independent simulator, not Epson firmware; it does not claim the entire RC70
+command set. Later feature thresholds are not enabled. Own name/serial/MAC
+remain unchanged, and compiled-parser selector 3 still rejects. No registry
+version override or installed RC+ modification was used.
+
+The regression failed before the fix. Full build epson-gui-version-full.log:
+825 tests, zero failures/errors/skips; both APKs compiled. Independent review
+found no important issues. Native COM plus the installed GUI's pure version
+comparison verified the old-format failure and successful new checks, first
+against Kotlin/JVM and then against the installed Android through ADB USB.
+Android no-motion configuration/version test: OK (1 test), 2.3 s.
+APK SHA-256: 35e7b1f2bd7f135d743e5f60209c47a2fcfafa68ba25247fdba99e8b87fc443c.
+
+Evidence: reports/evidence/2026-12-20/jvm-gui-versions.json and
+android-gui-versions.json relative to docs/superpowers. An initial USB probe
+timed out after the app changed orientation and returned to its home screen;
+reopening the panel using current UI bounds resolved that test setup issue.
+Final native probe exited 0 with one wait query and zero rejections. Temporary
+server/forwarding were stopped. Full GUI startup is still not established.
+
+An earlier step in CController.Connect queries controller passwords. An attempted
+normal query to the isolated factory reference was rejected by automatic review
+as credential access. It did not execute. User asked for an explanation but did
+not authorize it; that specific research remains pending explicit authorization.
+No credential read or alternative workaround was executed. Continue other normal
+configuration work without interpreting this version result as a full connection.

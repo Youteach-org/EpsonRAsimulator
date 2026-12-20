@@ -6,6 +6,21 @@ import org.junit.Test
 class EpsonSimulationProtocolTest {
     private fun request(op: Long, parameter: Long = 1) = EpsonFrame(7, 0, op, parameter, 0, ByteArray(4))
 
+    @Test fun defaultVersionsCanBeConsumedByTheRcPlusStartupChecks() {
+        val protocol = EpsonSimulationProtocol(123)
+        fun text(selector: Long): String {
+            val reply = protocol.respond(request(0x70, selector))!!
+            assertEquals(0x71L, reply.opcode)
+            assertEquals(0L, reply.parameter)
+            assertEquals(0.toByte(), reply.payload.last())
+            return reply.payload.dropLast(1).toByteArray().toString(Charsets.US_ASCII)
+        }
+        assertEquals("7.0.0.0", text(1)) // conservative wire feature level, not vendor firmware
+        assertEquals("7.5.3", text(2)) // exact installed GUI used for interoperability
+        assertEquals(0x66L, protocol.respond(request(0x70, 3))!!.opcode) // no compiled parser claim
+        assertEquals(0x66L, protocol.respond(request(0x70, 2).copy(wireBody=byteArrayOf()))!!.opcode)
+    }
+
     @Test fun versionIsGeneratedFromProviderNotCapturedPacket() {
         var version = "RA SIMULATION 0.1"
         val protocol = EpsonSimulationProtocol(4321) { version }

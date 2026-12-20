@@ -19,7 +19,7 @@ class LoopbackVersionProbe {
             string version;
             int result = controller.SpelGetControllerVer(out version);
             Console.WriteLine("GetControllerVer result=" + result + " version=" + version);
-            return result == 0 && version == "RA SIMULATION 0.1" ? 0 : 1;
+            return result == 0 && version == "7.0.0.0" ? 0 : 1;
         } catch (Exception error) {
             Console.Error.WriteLine(error.GetType().Name + ": " + error.Message);
             return 2;

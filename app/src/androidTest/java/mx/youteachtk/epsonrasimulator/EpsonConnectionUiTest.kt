@@ -44,6 +44,8 @@ class EpsonConnectionUiTest {
                 }
                 send(1,0xa8,0x10001,8); read(0x65,1)
                 send(1,0xb3,70503); read(0x65,1)
+                send(1,0x70,2)
+                assertEquals("7.5.3\u0000",read(0x71,1).payload.toString(Charsets.US_ASCII))
                 send(1,0xcb,1)
                 val robot = read(0xcc,1)
                 assertEquals(376,robot.declaredLength)
@@ -121,7 +123,7 @@ class EpsonConnectionUiTest {
                 val query = EpsonFrame(1, 0, 0x70, 1, 0, ByteArray(4))
                 socket.getOutputStream().write(EpsonFrameCodec.encode(query))
                 val response = EpsonFrameCodec.read(socket.getInputStream())!!
-                assertEquals("RA SIMULATION 0.1\u0000", response.payload.toString(Charsets.US_ASCII))
+                assertEquals("7.0.0.0\u0000", response.payload.toString(Charsets.US_ASCII))
                 socket.getOutputStream().write(EpsonFrameCodec.encode(query.copy(opcode = 0x228)))
                 val error = EpsonFrameCodec.read(socket.getInputStream())!!
                 assertEquals(0x66L, error.opcode)
