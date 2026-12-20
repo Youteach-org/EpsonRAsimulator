@@ -20,6 +20,7 @@ def main():
     parser.add_argument('--probe', required=True, type=Path)
     parser.add_argument('--upstream-port', required=True, type=int, choices=(11001, 11002))
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--expect-waiting-task', action='store_true')
     args = parser.parse_args()
     frames, errors = [], []
     stop = threading.Event()
@@ -69,9 +70,9 @@ def main():
     worker = threading.Thread(target=relay, daemon=True)
     worker.start()
     report = {'transport': 'loopback native Epson -> simulator',
-              'upstream_port': args.upstream_port, 'full_rcplus_gui_verified': False}
+              'upstream_port': args.upstream_port, 'full_rcplus_gui_verified': False, 'waiting_task_fixture': args.expect_waiting_task}
     try:
-        result = subprocess.run([str(args.probe.resolve())], capture_output=True,
+        result = subprocess.run([str(args.probe.resolve())] + (['--expect-waiting-task'] if args.expect_waiting_task else []), capture_output=True,
                                 text=True, timeout=12)
         report.update(exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr)
     except subprocess.TimeoutExpired:

@@ -262,3 +262,37 @@ password-settings increment. The next confirmed startup rejection is
 SpelGetRunningTaskStates2: request 23C/2 returns own diagnostic 4660. The installed
 GUI uses the *2 task APIs with the conservative RC70 feature level; the *4 APIs
 are used only when RC71 is advertised. No user program has been opened/changed.
+
+## Live task state projection (2026-12-20)
+
+Implemented 23C selectors 1 (all) and 2 (active), returning 23D with 87-byte
+records. Android reads its canonical TaskRuntimeState on the owner thread;
+there is no second task executor or captured table. Stable normal-task IDs follow
+load order, up to 32; all-query also reports the unused reference slots 65..80
+and 257..267 (59 total). More than 32 tasks rejects explicitly. RUNNING, WAITING,
+PAUSED and HALTED appear in the active list; FINISHED/ABORTED remain in all.
+Source-file/line metadata and wall-clock start timestamps are unavailable (zero).
+This does not implement uploaded SPEL programs or task control commands.
+
+An isolated factory reference established the empty table shape and slot IDs.
+A test-only fixture exercises the actual runtime to create a WAITING task.
+Native Epson COM accepted both the empty table and the real fixture name/status;
+FILETIME zero decodes successfully, but its GUI presentation is not verified.
+Evidence: evidence/2026-12-20/jvm-task-states.json and jvm-waiting-task.json under
+reports. Both native runs exited 0, with one wait query and no rejected frames.
+Full epson-task-status-full.log build: 831 tests, zero failures; APKs compiled.
+Independent review found no important issues, including the added fixture/tools.
+APK SHA256: 4641a8ba4a87738b07b39348d1ec542fc76f39016fe561ecc51a32ffaf43fa67.
+Device installation/test remains pending: latest ADB check lists no device.
+
+The InspectTaskEnums development helper displayed an exception dialog because
+assembly type enumeration had an unhandled dependency-resolution failure. Its
+private helper now resolves available dependencies, handles partial type loading,
+and exits on errors; the retry succeeded. This was not an Android application crash.
+
+Remaining GUI startup includes drive-unit configuration (SpelGetDriveUnit),
+hardware/I/O configuration (SpelGetHWOptions and conditional I/O queries), current
+robot information and SpelGetConsoleDev, followed by motor/power state and other
+startup paths. The Windows GUI is not currently running. Full GUI connection and
+program execution are NOT verified. Do not describe native-query success as a
+completed controller. Next work must address these actual startup dependencies.

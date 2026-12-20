@@ -6,7 +6,8 @@ using System.Runtime.InteropServices;
 using WBProxy70Lib;
 
 class LoopbackNegotiationProbe {
-    [STAThread] static int Main() {
+    [STAThread] static int Main(string[] args) {
+        bool expectWaitingTask = Array.IndexOf(args, "--expect-waiting-task") >= 0;
         object instance = null;
         IWBPController23 controller = null;
         try {
@@ -31,6 +32,26 @@ class LoopbackNegotiationProbe {
             bool noSoftwareExtensions = softwareOptionsResult == 0 && softwareOptionCount == 0 &&
                 softwareOptions != null && softwareOptions.Length == 0;
             Console.WriteLine("SOFTWARE_OPTIONS result=" + softwareOptionsResult + " empty=" + noSoftwareExtensions);
+            int runningCount;
+            object runningTaskValues, allTaskValues;
+            int runningResult = controller.SpelGetRunningTaskStates2(out runningCount, out runningTaskValues);
+            int allTasksResult = controller.SpelGetAllTaskStates2(out allTaskValues);
+            var runningTasks = runningTaskValues as byte[];
+            var allTasks = allTaskValues as byte[];
+            bool idleTasksValid = runningResult == 0 && runningCount == (expectWaitingTask ? 1 : 0) && runningTasks != null && runningTasks.Length == (expectWaitingTask ? 87 : 0) &&
+                allTasksResult == 0 && allTasks != null && allTasks.Length == 59*87;
+            if (idleTasksValid) for(int i=0;i<59;i++) {
+                int slot = i<32 ? i+1 : i<48 ? i-32+65 : i-48+257;
+                bool waitingSlot = expectWaitingTask && i == 0;
+                string expectedName = waitingSlot ? "Native waiting task" : "";
+                string actualName = System.Text.Encoding.ASCII.GetString(allTasks,i*87,65).TrimEnd('\0');
+                idleTasksValid &= actualName == expectedName && allTasks[i*87+73] == (waitingSlot ? 10 : 0) && BitConverter.ToInt32(allTasks,i*87+69) == slot;
+            }
+            if (idleTasksValid && expectWaitingTask) {
+                idleTasksValid &= runningTasks[73] == 10 && BitConverter.ToInt32(runningTasks,69) == 1;
+                DateTime.FromFileTimeUtc(BitConverter.ToInt64(runningTasks,75)); // GUI decoding must accept the unspecified timestamp
+            }
+            Console.WriteLine("TASKS runningResult=" + runningResult + " allResult=" + allTasksResult + " waitingFixture=" + expectWaitingTask + " tableValid=" + idleTasksValid);
             string actualMac, typeName;
             int kind;
             int macResult = controller.SpelGetMacAddress2(out actualMac);
@@ -84,7 +105,7 @@ class LoopbackNegotiationProbe {
                 (int)compare.Invoke(null, new object[] { version, "7.0.0.0" }) >= 0 &&
                 String.Compare("7.5.3", minimumGui) >= 0;
             Console.WriteLine("GUI_VERSION_CHECKS=" + guiVersionChecks);
-            return noSoftwareExtensions && ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
+            return idleTasksValid && noSoftwareExtensions && ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
                 kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
                 robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&

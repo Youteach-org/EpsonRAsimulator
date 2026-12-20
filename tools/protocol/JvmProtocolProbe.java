@@ -15,6 +15,11 @@ import mx.youteachtk.epsonrasimulator.domain.EpsonRobotCatalog;
 /** Hosts the actual Android-independent Kotlin implementation for a bounded COM probe. */
 public final class JvmProtocolProbe {
     public static void main(String[] args) throws Exception {
+        final mx.youteachtk.epsonrasimulator.runtime.task.TaskRuntimeState taskFixture =
+            args.length == 1 && args[0].equals("--waiting-task")
+            ? (mx.youteachtk.epsonrasimulator.runtime.task.TaskRuntimeState)Class.forName(
+                "mx.youteachtk.epsonrasimulator.epson.protocol.EpsonNativeTaskFixture").getMethod("waiting").invoke(null)
+            : new mx.youteachtk.epsonrasimulator.runtime.task.TaskRuntimeState();
         EpsonSimulationProtocol protocol = new EpsonSimulationProtocol(0x1234,
             () -> new EpsonSimulationIdentity("Epson RA Simulator", "RA-SIM-0001", 1, "02-00-00-00-00-01"),
             () -> System.nanoTime() / 1_000_000L, () -> mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProtocolVersions.CONTROLLER_FEATURE_LEVEL);
@@ -28,6 +33,9 @@ public final class JvmProtocolProbe {
                         "RA simulated robot", "RA-SIM-0001"));
                 private final EpsonControllerStateProtocol state = new EpsonControllerStateProtocol(0x1234,
                     () -> new EpsonControllerStateSnapshot(false));
+                private final mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTaskStatusProtocol tasks =
+                    new mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTaskStatusProtocol(0x1234,
+                        () -> taskFixture);
                 @Override public void receive(EpsonFrame request) {
                     List<EpsonFrame> frames = console.exchange(request);
                     if (frames == null) {
@@ -37,6 +45,10 @@ public final class JvmProtocolProbe {
                     if (frames == null) {
                         EpsonFrame status = state.respond(request);
                         if (status != null) frames = java.util.Collections.singletonList(status);
+                    }
+                    if (frames == null) {
+                        EpsonFrame taskStatus = tasks.respond(request);
+                        if (taskStatus != null) frames = java.util.Collections.singletonList(taskStatus);
                     }
                     if (frames == null) frames = commands.exchange(request);
                     if (!frames.isEmpty()) emit.invoke(frames);
