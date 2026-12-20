@@ -26,11 +26,21 @@ class EpsonRobotConfigurationProtocol(
     init { require(nodeField in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L)) return null
+        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L)) return null
         fun reject() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
         if (request.declaredLength != 0 || request.wireBody.size != 4) return reject()
         val current = snapshot() ?: return reject()
         if (current.robot.id != EpsonRobotCatalog.C4_A601S.id || current.robot.joints.size != 6) return reject()
+        if (request.opcode == 0x88L || request.opcode == 0xe8L) {
+            if (request.parameter != 0L) return reject()
+            // No physical I/O/fieldbus/encoder expansion boards are installed.
+            // Simulated runtime I/O is separate and not exposed by this inventory.
+            if (request.opcode == 0x88L)
+                return EpsonFrame(request.fieldA,nodeField,0x89,0,0,ByteArray(4))
+            // Observed Program/PC console descriptor: native API reports PC (0).
+            // Other control devices and control-device writes are unsupported.
+            return EpsonFrame(request.fieldA,nodeField,0xe9,16,0,ByteArray(4))
+        }
         if (request.opcode == 0x103L) {
             if (request.parameter !in 1L..4L) return reject()
             // One virtual drive unit backs the active robot's six axes.

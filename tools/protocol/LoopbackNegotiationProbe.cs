@@ -60,6 +60,14 @@ class LoopbackNegotiationProbe {
                 drivesValid &= driveResult == 0 && installed == (drive == 1) && amplifiers == (drive == 1 ? 63 : 0);
             }
             Console.WriteLine("DRIVES oneSixAxisSimulatedUnit=" + drivesValid);
+            int hardwareCount, controlDevice;
+            object hardwareValues;
+            int hardwareResult = controller.SpelGetHWOptions(out hardwareCount, out hardwareValues);
+            var hardware = hardwareValues as int[];
+            int controlResult = controller.SpelGetConsoleDev(out controlDevice);
+            bool hardwareControlValid = hardwareResult == 0 && hardwareCount == 0 && hardware != null && hardware.Length == 0 &&
+                controlResult == 0 && controlDevice == 0;
+            Console.WriteLine("HARDWARE_CONTROL noPhysicalBoardsAndPc=" + hardwareControlValid);
             string actualMac, typeName;
             int kind;
             int macResult = controller.SpelGetMacAddress2(out actualMac);
@@ -113,7 +121,7 @@ class LoopbackNegotiationProbe {
                 (int)compare.Invoke(null, new object[] { version, "7.0.0.0" }) >= 0 &&
                 String.Compare("7.5.3", minimumGui) >= 0;
             Console.WriteLine("GUI_VERSION_CHECKS=" + guiVersionChecks);
-            return drivesValid && idleTasksValid && noSoftwareExtensions && ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
+            return hardwareControlValid && drivesValid && idleTasksValid && noSoftwareExtensions && ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
                 kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
                 robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&

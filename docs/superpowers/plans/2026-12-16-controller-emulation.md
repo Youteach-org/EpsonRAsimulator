@@ -322,3 +322,19 @@ pose replies and uploaded SPEL program execution remain incomplete. These are
 substantive controller-engine requirements, not just a remaining USB setting.
 
 APK SHA256: 2C02B435BEB54552662AF2E1ED197D11364170050A9E786EA078D97437F6FBC6.
+
+## Hardware inventory and PC control descriptor (2026-12-20)
+
+Implemented 88/0 -> 89/count 0 for the simulator's absent physical expansion
+boards, and E8/0 -> E9/parameter 16 for the observed Program/PC descriptor.
+SpelGetHWOptions returns an empty int[]; SpelGetConsoleDev returns PC=0. Runtime
+virtual I/O is not yet exposed through Epson hardware/I/O queries. Writes and
+other control devices are unsupported. Both handlers require a valid active C4
+snapshot and reject malformed framing/parameters.
+
+Regression failed before implementation. Full epson-hardware-full.log build:
+833 tests, zero failures/errors/skips, both APKs compiled. Native Epson COM
+validated these production Kotlin replies and previous queries with zero
+rejections; independent review found no important issues. Evidence:
+reports/evidence/2026-12-20/jvm-hardware-control.json. Windows validation proceeds
+without depending on the tablet. Full GUI bootstrap/program execution is pending.

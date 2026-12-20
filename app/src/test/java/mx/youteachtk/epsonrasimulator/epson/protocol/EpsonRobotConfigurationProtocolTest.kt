@@ -7,6 +7,26 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonRobotConfigurationProtocolTest {
+    @Test fun hardwareAndControlDescribeThePcOnlyVirtualController() {
+        val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        val hardware = protocol.respond(query(0).copy(opcode=0x88))
+        assertNotNull("Hardware inventory must be supported", hardware)
+        assertEquals(0x89L, hardware!!.opcode)
+        assertEquals(0L, hardware.parameter)
+        assertEquals(0, hardware.declaredLength)
+        assertArrayEquals(ByteArray(4), hardware.wireBody)
+        val console = protocol.respond(query(0).copy(opcode=0xe8))!!
+        assertEquals(0xe9L, console.opcode)
+        assertEquals(16L, console.parameter) // native SpelGetConsoleDev decodes this as PC=0
+        assertEquals(0, console.declaredLength)
+        assertArrayEquals(ByteArray(4), console.wireBody)
+        for (op in listOf(0x88L, 0xe8L)) {
+            assertEquals(0x66L, protocol.respond(query(1).copy(opcode=op))!!.opcode)
+            assertEquals(0x66L, protocol.respond(query(0).copy(opcode=op,declaredLength=1))!!.opcode)
+            assertEquals(0x66L, EpsonRobotConfigurationProtocol(123) { null }.respond(query(0).copy(opcode=op))!!.opcode)
+        }
+    }
+
     @Test fun driveInventoryDescribesOnlyTheSixSimulatedAxes() {
         val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
         for (slot in 1L..4L) {
