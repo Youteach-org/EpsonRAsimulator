@@ -1,0 +1,50 @@
+{
+  "scope": "User-authorized isolated factory virtual reference; no physical robot or user program",
+  "credential_values_recorded": false,
+  "result": "CONNECT 0\nOWN_FACTORY_PASSWORD_QUERY id=2 result=0 empty=True\nOWN_FACTORY_PASSWORD_QUERY id=0 result=0 empty=True\nMINIMUM_GUI result=0 value=7.0.0\n",
+  "errors": [],
+  "frames": [
+    {
+      "side": "client",
+      "a": 1,
+      "op": "0x83",
+      "param": 2,
+      "length": 0
+    },
+    {
+      "side": "reference",
+      "a": 1,
+      "op": "0x84",
+      "param": 0,
+      "length": 1
+    },
+    {
+      "side": "client",
+      "a": 1,
+      "op": "0x83",
+      "param": 0,
+      "length": 0
+    },
+    {
+      "side": "reference",
+      "a": 1,
+      "op": "0x84",
+      "param": 0,
+      "length": 1
+    },
+    {
+      "side": "client",
+      "a": 1,
+      "op": "0x70",
+      "param": 2,
+      "length": 0
+    },
+    {
+      "side": "reference",
+      "a": 1,
+      "op": "0x71",
+      "param": 0,
+      "length": 6
+    }
+  ]
+}

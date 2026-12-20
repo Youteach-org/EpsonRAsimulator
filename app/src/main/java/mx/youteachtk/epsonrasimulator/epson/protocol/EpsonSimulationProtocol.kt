@@ -34,6 +34,13 @@ class EpsonSimulationProtocol(
     fun respond(request: EpsonFrame): EpsonFrame? {
         if (request.opcode == 0x0fL && request.parameter == 4L && request.declaredLength == 0 &&
             request.wireBody.contentEquals(byteArrayOf(1,0,0,0))) return null
+        if (request.opcode == 0x83L && request.parameter in setOf(0L, 2L) &&
+            request.declaredLength == 0 && request.wireBody.size == 4) {
+            // This loopback-only simulator has no configured password and no
+            // password-setting service. Report only its own empty setting;
+            // never query, import or clear another controller's credentials.
+            return EpsonFrame(request.fieldA, nodeField, 0x84, 0, 1, ByteArray(4))
+        }
         if (request.parameter == 0L && request.declaredLength == 0 && request.wireBody.size == 4) {
             when (request.opcode) {
                 0xabL -> {

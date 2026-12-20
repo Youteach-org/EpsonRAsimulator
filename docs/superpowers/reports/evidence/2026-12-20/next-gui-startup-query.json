@@ -1,0 +1,22 @@
+{
+  "scope": "Only own Kotlin simulation endpoint on localhost:11001",
+  "full_gui_verified": false,
+  "result": "CONNECT=0 (not complete startup)\nNEXT_STARTUP_QUERY SoftwareOptions result=4660\n",
+  "errors": [],
+  "frames": [
+    {
+      "side": "client",
+      "a": 1,
+      "op": "0x8f",
+      "param": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "a": 1,
+      "op": "0x66",
+      "param": 4660,
+      "length": 0
+    }
+  ]
+}

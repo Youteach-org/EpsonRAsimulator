@@ -16,6 +16,14 @@ class LoopbackNegotiationProbe {
             int connected = controller.SpelConnectETH3("", "127.0.0.1", 2, 524289, 1538559, 11003, 1, out name, out mac);
             // This zero alone does NOT establish a valid controller handshake.
             Console.WriteLine("ConnectETH3 result=" + connected + " (not proof of negotiation)");
+            bool ownPasswordSettingsEmpty = true;
+            foreach (int slot in new[] { 2, 0 }) {
+                string configuredValue;
+                int settingResult = controller.SpelGetPassWord(slot, out configuredValue);
+                bool empty = configuredValue == String.Empty;
+                Console.WriteLine("SIMULATOR_PASSWORD_SETTING slot=" + slot + " result=" + settingResult + " empty=" + empty);
+                ownPasswordSettingsEmpty &= settingResult == 0 && empty;
+            }
             string actualMac, typeName;
             int kind;
             int macResult = controller.SpelGetMacAddress2(out actualMac);
@@ -69,7 +77,7 @@ class LoopbackNegotiationProbe {
                 (int)compare.Invoke(null, new object[] { version, "7.0.0.0" }) >= 0 &&
                 String.Compare("7.5.3", minimumGui) >= 0;
             Console.WriteLine("GUI_VERSION_CHECKS=" + guiVersionChecks);
-            return guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
+            return ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
                 kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
                 robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&

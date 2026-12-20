@@ -202,3 +202,36 @@ as credential access. It did not execute. User asked for an explanation but did
 not authorize it; that specific research remains pending explicit authorization.
 No credential read or alternative workaround was executed. Continue other normal
 configuration work without interpreting this version result as a full connection.
+
+
+## Authorized factory startup settings query (2026-12-20)
+
+The user explicitly authorized the previously blocked query only against the
+isolated factory virtual reference. The probe was changed before execution to
+record only empty/not-empty, never values or bodies. Normal SpelGetPassWord
+slots 2 and 0 returned result 0 and empty=True. Request metadata: 83/slot,
+declared length 0; response 84/parameter 0, declared length 1. The private
+reference was stopped after the bounded run; no user program or physical robot
+was used. This resolves the earlier approval blocker for this specific query.
+
+The own loopback-only simulator now reports its own unconfigured password for
+those two observed slots using a NUL-terminated empty value. This is not an
+external credential lookup, import, password clear or authentication bypass.
+Other slots and writes remain unsupported. Red test failed before implementation;
+full epson-startup-settings-full.log build passed 826 tests with no failures,
+errors or skips and generated both APKs. Independent static review found no
+important issues. Native Epson COM verified both own empty settings against the
+actual Kotlin endpoint, alongside the existing version/configuration checks.
+
+Evidence in reports/evidence/2026-12-20/ relative to docs/superpowers:
+reference-startup-settings.json, jvm-startup-settings.json and
+next-gui-startup-query.json. The next GUI startup query SpelGetSWOptions was
+executed only against our own Kotlin endpoint and returned 4660 (request 8F/0).
+It remains unimplemented. No vendor software option keys were read or copied.
+Do not replace this missing configuration with enabled licensed capabilities.
+
+New APK SHA-256: 7c76d6222fa42fd35b06e3e36808f79224561e7ef9e0dc941bf94c2366b889f1.
+Installation remains pending: ADB became empty, then offline after one server
+restart. The installed tablet APK is still the previous version-startup fix;
+its passing tests do not validate this new setting handler. Full GUI startup
+and program execution remain incomplete.

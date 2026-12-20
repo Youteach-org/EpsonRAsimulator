@@ -44,6 +44,10 @@ class EpsonConnectionUiTest {
                 }
                 send(1,0xa8,0x10001,8); read(0x65,1)
                 send(1,0xb3,70503); read(0x65,1)
+                for (slot in listOf(2L,0L)) {
+                    send(1,0x83,slot)
+                    assertArrayEquals(byteArrayOf(0),read(0x84,1).payload)
+                }
                 send(1,0x70,2)
                 assertEquals("7.5.3\u0000",read(0x71,1).payload.toString(Charsets.US_ASCII))
                 send(1,0xcb,1)
