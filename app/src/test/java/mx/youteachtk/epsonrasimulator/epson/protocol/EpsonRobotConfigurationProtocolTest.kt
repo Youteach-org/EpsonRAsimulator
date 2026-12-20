@@ -7,6 +7,20 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonRobotConfigurationProtocolTest {
+    @Test fun driveInventoryDescribesOnlyTheSixSimulatedAxes() {
+        val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        for (slot in 1L..4L) {
+            val response = protocol.respond(query(slot).copy(opcode=0x103))
+            assertNotNull("Drive inventory query must be supported",response)
+            assertEquals(0x104L,response!!.opcode)
+            assertEquals(if(slot == 1L) 1L else 0L,response.parameter)
+            assertEquals(0,response.declaredLength)
+            assertEquals(if(slot == 1L) 63 else 0,ByteBuffer.wrap(response.wireBody).order(ByteOrder.LITTLE_ENDIAN).int)
+        }
+        assertEquals(0x66L,protocol.respond(query(5).copy(opcode=0x103))!!.opcode)
+        assertEquals(0x66L,protocol.respond(query(1).copy(opcode=0x103,declaredLength=1))!!.opcode)
+    }
+
     private fun query(robot: Long = 1) = EpsonFrame(2,0,0xcb,robot,0,ByteArray(4))
     @Test fun modelResponseComesFromCurrentSnapshotWithZeroedPadding() {
         var snapshot = EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S,"Robot A","SIM-A")

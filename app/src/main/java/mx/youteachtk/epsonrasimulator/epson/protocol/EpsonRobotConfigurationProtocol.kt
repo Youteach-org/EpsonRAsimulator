@@ -26,11 +26,20 @@ class EpsonRobotConfigurationProtocol(
     init { require(nodeField in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode !in setOf(0xcbL,0xcfL)) return null
+        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L)) return null
         fun reject() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
         if (request.declaredLength != 0 || request.wireBody.size != 4) return reject()
         val current = snapshot() ?: return reject()
         if (current.robot.id != EpsonRobotCatalog.C4_A601S.id || current.robot.joints.size != 6) return reject()
+        if (request.opcode == 0x103L) {
+            if (request.parameter !in 1L..4L) return reject()
+            // One virtual drive unit backs the active robot's six axes.
+            // Additional units are absent; this does not report motor power.
+            val installed = request.parameter == 1L
+            val mask = if (installed) (1 shl current.robot.joints.size) - 1 else 0
+            val body = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(mask).array()
+            return EpsonFrame(request.fieldA,nodeField,0x104,if (installed) 1 else 0,0,body)
+        }
         if (request.opcode == 0xcfL) {
             if (request.parameter != 0L) return reject()
             val flags = IntArray(22)

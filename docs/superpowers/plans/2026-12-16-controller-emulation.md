@@ -296,3 +296,29 @@ robot information and SpelGetConsoleDev, followed by motor/power state and other
 startup paths. The Windows GUI is not currently running. Full GUI connection and
 program execution are NOT verified. Do not describe native-query success as a
 completed controller. Next work must address these actual startup dependencies.
+
+## Virtual drive-unit inventory (2026-12-20)
+
+Implemented the next startup query SpelGetDriveUnit: 103/slot -> 104, installed
+flag in the parameter and little-endian amplifier mask in the minimum four-byte
+body (declared length zero). The active C4 definition supplies six axes, represented
+by one virtual unit with mask 63; units 2..4 are absent. This describes simulated
+axis inventory, not motor power, and does not copy the reference's four-unit setup.
+Malformed requests, unavailable snapshots and out-of-range slots reject.
+
+The regression failed before implementation. Full epson-drive-full.log build
+passed 832 tests with zero failures/errors/skips; both APKs compiled. Native Epson
+COM accepted all four inventory responses from the actual Kotlin endpoint and
+all previous startup queries, with no rejections. Independent static review found
+no important issues. Evidence: drive-unit-schema.json and jvm-drive-units.json in
+reports/evidence/2026-12-20/. ADB still lists no device, so this APK and the preceding
+task-state increment have not been installed or verified on the tablet.
+
+The next hardware and console queries were characterized using normal APIs on the
+isolated factory reference; only schema metadata is retained in the repository.
+SpelGetHWOptions uses 88 -> 89 and SpelGetConsoleDev uses E8 -> E9. Their production
+handlers remain unimplemented. Full GUI connection, motor/power control, dynamic
+pose replies and uploaded SPEL program execution remain incomplete. These are
+substantive controller-engine requirements, not just a remaining USB setting.
+
+APK SHA256: 2C02B435BEB54552662AF2E1ED197D11364170050A9E786EA078D97437F6FBC6.

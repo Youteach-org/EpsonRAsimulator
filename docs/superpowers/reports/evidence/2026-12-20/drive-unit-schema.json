@@ -1,0 +1,13 @@
+{
+  "scope": "isolated factory virtual reference; no physical controller",
+  "drive_query": {"request_opcode": "0x103", "slot_range": [1,4], "declared_length": 0, "body_bytes": 4},
+  "drive_response": {"opcode": "0x104", "installed_parameter": 1, "declared_length": 0, "body_uint32_le": 63},
+  "reference_inventory": "four installed six-axis units; not copied into simulator",
+  "simulator_inventory": "one virtual unit for active C4 six-axis definition; units 2..4 absent",
+  "next_queries": [
+    {"api": "SpelGetHWOptions", "request_opcode": "0x88", "response_opcode": "0x89", "reference_count": 16, "implemented": false},
+    {"api": "SpelGetConsoleDev", "request_opcode": "0xe8", "response_opcode": "0xe9", "api_device": 0, "response_parameter": 16, "implemented": false}
+  ],
+  "full_rcplus_gui_verified": false,
+  "raw_reference_bodies_saved_in_repository": false
+}
