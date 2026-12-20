@@ -55,3 +55,10 @@
 - Independent static review found no important actionable findings in the position decoder, command subset, multi-response server or integration.
 - Updated Android test includes Print acceptance/output/end sequence. Device execution for this build is pending: installation attempt failed because ADB lost the device; Windows sees Samsung interface, ADB restart shows offline. Previous device evidence is not counted as a test of this new build.
 - Full RC+ negotiation, dynamic pose and motion remain pending. New read-only configuration probes map more requests without acknowledging unsupported operations.
+
+## 2026-12-19 — identity queries
+
+- Red gate: missing identity class/provider (`epson-identity-red.log`, 50s).
+- Green full build: `epson-identity-green-full.log`, 2m27s. 790 tests, zero failures/errors/skips, both APKs built.
+- Native COM against the actual Kotlin implementation read name Epson RA Simulator, serial RA-SIM-0001 and robot count 1, all result zero. See kotlin-com-identity.json. Values come from a validated identity provider, not captured Epson controller identifiers.
+- APK installation remains blocked by unstable USB/ADB. A reconnect briefly restored the device but it disconnected during streamed installation; non-streamed fallback likewise found no device. No new device test is claimed.

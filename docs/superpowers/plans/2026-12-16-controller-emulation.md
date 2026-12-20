@@ -9,10 +9,10 @@ Android is an independent simulated controller using the existing SharedRuntime.
 - [ ] A — Protocol characterization. Capture reconstruction/catalog and exact roundtrip complete. Session, configuration and remaining operation semantics still incomplete.
 - [x] B — Import original Kotlin codec and validate full capture with seven-byte fragmentation. Completed, including malformed-frame tests.
 - [ ] C — Complete RC+ negotiation. Native COM version/rejection probes verified, including COM->USB->Android. Full GUI recognition/configuration remains pending. SpelConnectETH3 returning zero alone is NOT proof of negotiation.
-- [ ] D — Independent controller engine. Bounded TCP listener and version/rejection handler complete. Position schema decoder and literal Print exchange are the current work. Dynamic pose replies, motion, points/tools, I/O and program execution remain pending.
+- [ ] D — Independent controller engine. Bounded TCP listener and version/rejection handler complete. Position schema decoder and literal Print exchange are the current work. Simulator name/serial/count queries are also verified against native COM. Dynamic pose replies, motion, points/tools, I/O and program execution remain pending.
 - [ ] E — Android integration. Connection panel/logs/lifecycle implemented. Current Print integration reuses the existing side-effect-free local literal evaluator. Runtime mutation dispatch for future movement is pending.
 - [ ] F — Device/interoperability. Previous APK and UI test passed; version query over USB passed. Revalidate new Print build on tablet and native COM. Full RC+ task execution and native USB feasibility remain pending.
-- [ ] G — Verification, documentation and GitHub. Previous verified remote checkpoint b8f720b. Commit/push each tested increment and verify remote. Current local work must be validated before marking it complete.
+- [ ] G — Verification, documentation and GitHub. Verified Print checkpoint 74e1d03. Commit/push each tested increment and verify remote. Current local work must be validated before marking it complete.
 
 ## Immediate sequence
 1. COMPLETE: EpsonPositionSchema and literal EpsonCommandProtocol; 787 tests pass, including empty Print framing.

@@ -1,5 +1,17 @@
 package mx.youteachtk.epsonrasimulator.epson.protocol
 
+data class EpsonSimulationIdentity(
+    val name: String = "Epson RA Simulator",
+    val serial: String = "RA-SIM-0001",
+    val robotCount: Int = 1
+) {
+    init {
+        require(name.length in 1..64 && name.all { it.code in 32..126 })
+        require(serial.length in 1..64 && serial.all { it.code in 32..126 })
+        require(robotCount in 0..1) { "Only the single-robot simulator is supported" }
+    }
+}
+
 /** Experimentally verified subset, NOT a complete RC+ controller.
  * 0x66/parameter was verified through installed SpelGetControllerVer on loopback.
  * 4660 is our diagnostic failure number, not a claimed Epson-defined error meaning.
@@ -7,6 +19,7 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
  */
 class EpsonSimulationProtocol(
     private val nodeField: Int,
+    private val identity: () -> EpsonSimulationIdentity = { EpsonSimulationIdentity() },
     private val version: () -> String = { "RA SIMULATION 0.1" }
 ) {
     init { require(nodeField in 0..65535) }
@@ -15,6 +28,16 @@ class EpsonSimulationProtocol(
     fun greeting() = EpsonFrame(0, nodeField, 0x0f, 2, 0, byteArrayOf(0xdc.toByte(), 5, 0, 0))
 
     fun respond(request: EpsonFrame): EpsonFrame? {
+        if (request.parameter == 0L && request.declaredLength == 0 &&
+            request.opcode in listOf(0x73L, 0x78L, 0xfbL)) {
+            val current = identity()
+            if (request.opcode == 0xfbL) return EpsonFrame(
+                request.fieldA, nodeField, 0xfc, current.robotCount.toLong(), 0, ByteArray(4))
+            val text = if (request.opcode == 0x73L) current.name else current.serial
+            val body = (text + '\u0000').toByteArray(Charsets.US_ASCII)
+            return EpsonFrame(request.fieldA, nodeField, request.opcode + 1, 0,
+                body.size, body.copyOf(maxOf(4, body.size)))
+        }
         if (request.opcode == 0x10L && request.declaredLength == 0 && request.parameter in listOf(1L, 4L)) {
             // Observe only. We do not claim full keepalive/watchdog semantics yet.
             return null

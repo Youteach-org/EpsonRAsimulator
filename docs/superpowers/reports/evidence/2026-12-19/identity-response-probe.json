@@ -1,0 +1,87 @@
+[
+  {
+    "rx": "0x10",
+    "a": 0,
+    "b": 0,
+    "parameter": 1,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 1,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0x70",
+    "a": 1,
+    "b": 0,
+    "parameter": 2,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x73",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x78",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x1f4",
+    "a": 1,
+    "b": 0,
+    "parameter": 511,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xfb",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0x70",
+    "a": 1,
+    "b": 0,
+    "parameter": 3,
+    "length": 0,
+    "body": "00000000"
+  },
+  {
+    "rx": "0xa8",
+    "a": 1,
+    "b": 0,
+    "parameter": 0,
+    "length": 0,
+    "body": "00800000"
+  },
+  {
+    "rx": "0xf",
+    "a": 0,
+    "b": 0,
+    "parameter": 4,
+    "length": 0,
+    "body": "01000000"
+  },
+  {
+    "probe_exit": 0,
+    "stdout": "connect=0\nminimumGui=4660\ncontrollerName=0 value=Epson RA Simulator\nmacAddress=1502\nserial=0 value=RA-SIM-0001\ncontrollerState=4660\nrobotCount=0 value=1\nparserVersion=4660\n",
+    "stderr": ""
+  }
+]

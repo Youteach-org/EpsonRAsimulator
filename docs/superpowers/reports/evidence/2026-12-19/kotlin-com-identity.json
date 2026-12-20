@@ -1,0 +1,28 @@
+{
+  "transport": "Windows COM -> Windows Kotlin JVM, loopback only",
+  "full_controller_negotiation": false,
+  "android_usb_test": false,
+  "exit_code": 0,
+  "stdout": "ConnectETH3 result=0 (not proof of negotiation)\nName result=0 value=Epson RA Simulator\nSerial result=0 value=RA-SIM-0001\nRobots result=0 value=1\n",
+  "stderr": "",
+  "server_log": [
+    "READY 127.0.0.1:11001",
+    "SIMULATION \u2022 loopback listener started; RC+ compatibility unverified",
+    "TCP peer accepted (not proof of RC+ negotiation)",
+    "TX 0xf len=0",
+    "RX 0x10 A=0 B=171 len=0",
+    "RX 0xa8 A=1 B=171 len=0",
+    "TX 0x66 len=0",
+    "RX 0x73 A=1 B=171 len=0",
+    "TX 0x74 len=19",
+    "RX 0x78 A=1 B=171 len=0",
+    "TX 0x79 len=12",
+    "RX 0xfb A=1 B=171 len=0",
+    "TX 0xfc len=0",
+    "RX 0xa8 A=1 B=171 len=0",
+    "TX 0x66 len=0",
+    "RX 0xf A=0 B=171 len=0",
+    "TX 0x66 len=0",
+    "TCP peer disconnected"
+  ]
+}
