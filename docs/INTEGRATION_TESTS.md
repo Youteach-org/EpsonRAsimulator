@@ -90,3 +90,13 @@
 - Installed Epson COM -> ADB USB -> Android: `Go JA(5,-5,10,5,5,10)` and `Go JA(10,-10,15,10,10,15)` both returned command 0 and successful EndAsyncCmd fields, after 2050 ms and 2041 ms. UI inspection confirmed J1=10, J2=-10, J3=15, J4=10, J5=10, J6=15 degrees in the rendered scene.
 - APK SHA-256: 1f3b9f700ed59f5a31b1c68e84709f77dce2dcad683b7820da06d580cff03d44. Evidence: `superpowers/reports/evidence/2026-12-20/android-usb-motion.json` and `android-motion-final.txt`. Private screenshot remains in `.work`.
 - Cleanup: server stopped (10 received, 15 sent); only the task's tcp:11001 forwarding removed. User program untouched. Full GUI negotiation remains pending; this is verified movement through Epson COM, not completion of the entire project.
+
+## USB reconnection verification (2026-12-20)
+
+After reconnecting the tablet, both installed Android tests passed again
+(5.584 seconds). The installed native Epson COM probe then completed both
+Go JA commands over ADB USB in 2031 and 2041 ms. The scene displayed final
+joints [10, -10, 15, 10, 10, 15] degrees. The server was stopped and the test
+forward removed. No RC+ user program was loaded or modified. This validates
+the existing joint-command subset, not full RC+ GUI negotiation. Evidence:
+`superpowers/reports/evidence/2026-12-20/android-reconnected-motion.json`.

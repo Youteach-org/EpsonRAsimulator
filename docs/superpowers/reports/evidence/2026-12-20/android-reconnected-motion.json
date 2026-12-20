@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-20",
+  "device": "SM_T970",
+  "transport": "Epson COM -> ADB USB -> Android",
+  "instrumentation": {
+    "tests": 2,
+    "failures": 0,
+    "seconds": 5.584
+  },
+  "native_motion_probe": {
+    "exit_code": 0,
+    "stdout": "CONNECT 0\nCOMMAND 0 Go JA(5,-5,10,5,5,10)\nEND , 0, 0, 0, , 0\nelapsed_ms=2031\nCOMMAND 0 Go JA(10,-10,15,10,10,15)\nEND , 0, 0, 0, , 0\nelapsed_ms=2041\n",
+    "stderr": ""
+  },
+  "visible_final_joints_degrees": [
+    10,
+    -10,
+    15,
+    10,
+    10,
+    15
+  ],
+  "server_stopped": true,
+  "adb_forward_removed": true,
+  "full_rcplus_negotiation_verified": false,
+  "user_program_modified": false
+}
