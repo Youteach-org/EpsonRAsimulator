@@ -1,0 +1,44 @@
+{
+  "source": "Original user capture, metadata only",
+  "matched_pairs": 5,
+  "nonzero_echoes": 4,
+  "zero_initializations": 1,
+  "nonzero_mismatches": 0,
+  "pairs": [
+    {
+      "request_packet": 6,
+      "response_packet": 10,
+      "request_zero": true,
+      "body_echo": false,
+      "response_a": 0
+    },
+    {
+      "request_packet": 230,
+      "response_packet": 232,
+      "request_zero": false,
+      "body_echo": true,
+      "response_a": 0
+    },
+    {
+      "request_packet": 242,
+      "response_packet": 244,
+      "request_zero": false,
+      "body_echo": true,
+      "response_a": 0
+    },
+    {
+      "request_packet": 254,
+      "response_packet": 256,
+      "request_zero": false,
+      "body_echo": true,
+      "response_a": 0
+    },
+    {
+      "request_packet": 292,
+      "response_packet": 294,
+      "request_zero": false,
+      "body_echo": true,
+      "response_a": 0
+    }
+  ]
+}

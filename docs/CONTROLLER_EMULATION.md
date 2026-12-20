@@ -1,5 +1,12 @@
 # Independent controller implementation status
 
+Current checkpoint (2026-12-20): version, simulator-owned name/serial/robot count,
+literal Print and observed timestamp probe replies are implemented. Full build
+passes 793 tests. The isolated native COM client queries version after a
+16-second idle interval; this is not full RC+ negotiation. Registration,
+configuration, live pose reporting and motion remain pending. Earlier
+foundation-only descriptions below are historical.
+
 Branch: feature/epson-controller-emulation, based on fbc8877 from feature/local-training-cell. Epson Emotion backup is excluded.
 
 Implemented foundation: imported pure Kotlin frame codec; loopback TCP listener with configurable port (10001 default), bounded 64 KiB inbound payload, 3-second peer read timeout, single active peer, bounded metadata logs, disconnect/restart, explicit handler and optional greeting injection. It makes no outbound connections. Handler failures/unknown operations close the session without fabricated success. The listener is not yet connected to Android UI or SharedRuntime and is not a complete controller.

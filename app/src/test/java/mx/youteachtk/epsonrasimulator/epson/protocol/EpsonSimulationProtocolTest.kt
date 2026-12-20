@@ -38,8 +38,10 @@ class EpsonSimulationProtocolTest {
 
     @Test fun observedControlFramesDoNotGenerateFakeCommandSuccess() {
         val protocol = EpsonSimulationProtocol(1234)
-        assertNull(protocol.respond(request(0x10, 1)))
-        assertNull(protocol.respond(request(0x10, 4)))
+        val probe = protocol.respond(request(0x10, 1).copy(fieldA = 0))!!
+        assertEquals(0x10L, probe.opcode)
+        assertEquals(2L, probe.parameter)
+        assertNull(protocol.respond(request(0x10, 4).copy(fieldA = 0)))
         assertEquals(0x66L, protocol.respond(request(0x10, 99))!!.opcode)
         val greeting = protocol.greeting()
         assertEquals(0x0fL, greeting.opcode)

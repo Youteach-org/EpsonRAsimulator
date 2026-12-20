@@ -62,3 +62,11 @@
 - Green full build: `epson-identity-green-full.log`, 2m27s. 790 tests, zero failures/errors/skips, both APKs built.
 - Native COM against the actual Kotlin implementation read name Epson RA Simulator, serial RA-SIM-0001 and robot count 1, all result zero. See kotlin-com-identity.json. Values come from a validated identity provider, not captured Epson controller identifiers.
 - APK installation remains blocked by unstable USB/ADB. A reconnect briefly restored the device but it disconnected during streamed installation; non-streamed fallback likewise found no device. No new device test is claimed.
+
+## Session timestamp probe — 2026-12-20
+
+- Red test: the three new keepalive regressions failed compilation because the clock provider did not exist yet.
+- Green: full `testDebugUnitTest`, `assembleDebug`, and `assembleDebugAndroidTest` completed successfully; 793 tests, zero failures/errors/skips, including the original capture checks.
+- Isolated installed Epson COM -> production Kotlin JVM: 16-second idle interval, version query result 0 with simulator-owned version. Timestamp replies appear in the server log. Five Watchdog callbacks occurred both before and after; their semantics remain unverified.
+- ADB lists no device. This APK has not been installed or verified on the tablet. No user RC+ project or physical robot was accessed.
+- Evidence: `superpowers/reports/evidence/2026-12-20/`; local build log `epson-keepalive-green-full.log`.

@@ -20,6 +20,7 @@ data class EpsonSimulationIdentity(
 class EpsonSimulationProtocol(
     private val nodeField: Int,
     private val identity: () -> EpsonSimulationIdentity = { EpsonSimulationIdentity() },
+    private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 },
     private val version: () -> String = { "RA SIMULATION 0.1" }
 ) {
     init { require(nodeField in 0..65535) }
@@ -38,9 +39,18 @@ class EpsonSimulationProtocol(
             return EpsonFrame(request.fieldA, nodeField, request.opcode + 1, 0,
                 body.size, body.copyOf(maxOf(4, body.size)))
         }
-        if (request.opcode == 0x10L && request.declaredLength == 0 && request.parameter in listOf(1L, 4L)) {
-            // Observe only. We do not claim full keepalive/watchdog semantics yet.
-            return null
+        if (request.opcode == 0x10L && request.fieldA == 0 &&
+            request.declaredLength == 0 && request.wireBody.size == 4) {
+            if (request.parameter == 4L) return null
+            if (request.parameter == 1L) {
+                // Observed timestamp probe; this is not a command acknowledgement.
+                val body = request.wireBody.copyOf()
+                if (body.all { it == 0.toByte() }) {
+                    val tick = clockMillis()
+                    for (index in body.indices) body[index] = (tick ushr (8 * index)).toByte()
+                }
+                return EpsonFrame(0, nodeField, 0x10, 2, 0, body)
+            }
         }
         if (request.opcode == 0x70L && request.parameter == 1L && request.declaredLength == 0) {
             val text = version()

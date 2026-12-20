@@ -18,8 +18,9 @@ For private inspection of wire bodies only:
 python tools/protocol/configuration_analysis.py .work/capture/timeline.csv --streams .work/capture --include-body
 ```
 
-Do not commit the private output: it may contain original project data. The new
-diagnostic passed five synthetic unit tests in ChatGPT's Linux terminal. The
-original raw capture is not available in that terminal; validation of this
-diagnostic on the complete capture and RC+ interoperability remain pending.
-No production negotiation behavior was modified.
+Do not commit the private output: it may contain original project data. The
+diagnostic now has seven passing synthetic/regression tests and was checked
+against the complete original capture. See
+`superpowers/reports/2026-12-19-configuration-capture-validation.md` for the
+results and limits. RC+ configuration interoperability remains pending.
+No production negotiation behavior was modified by this offline analyzer.

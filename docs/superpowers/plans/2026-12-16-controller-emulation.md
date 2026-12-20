@@ -1,6 +1,6 @@
 # Epson independent controller implementation plan
 
-Updated 2026-12-19. Execute inline; user authorizes reversible implementation, tests, installation and GitHub backup.
+Updated 2026-12-20. Execute inline; user authorizes reversible implementation, tests, installation and GitHub backup.
 
 ## Objective and constraints
 Android is an independent simulated controller using the existing SharedRuntime. RC+ must eventually query configuration/pose, send commands and execute visible robot tasks. TCP over ADB USB is the first transport; it is not native Epson USB. Preserve the existing simulator, limits and collisions. Never modify PruebaEmotions, Epson Emotion, backup/epson-emotion-rcplus-final or epson-emotion-backup. No physical robot, firmware/root/driver changes, license/protection bypass, fabricated success or capture replay as implementation.
@@ -17,7 +17,7 @@ Android is an independent simulated controller using the existing SharedRuntime.
 ## Immediate sequence
 1. COMPLETE: EpsonPositionSchema and literal EpsonCommandProtocol; 787 tests pass, including empty Print framing.
 2. JVM build/APKs and native COM Print completion PASSED. Updated Android socket/UI test awaits stable ADB.
-3. Record evidence, review diff, commit/push verified increment.
+3. Identity queries and Print are committed/pushed through merge 716c003. Timestamp probe replies now pass 793 tests and the isolated 16-second native COM check; record and push this increment. Watchdog callback count is unchanged, not evidence of a completed handshake.
 4. Continue configuration/negotiation characterization with isolated localhost clients; do not operate the user's program.
 5. Implement runtime-derived position and motion only after field/frame semantics and ownership are verified.
 6. Verify points/tools/I/O and a complete SPEL sequence with visible six-axis motion.
