@@ -34,6 +34,21 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual('generic_candidate', r['exchanges'][0]['classification'])
         self.assertEqual(4660, r['exchanges'][0]['response']['parameter'])
 
+    def test_later_a8_traffic_not_bootstrap(self):
+        r = analyze([row(1, 0xA8), row(2, 0x2F8, True, a=0), row(3, 0x65, True),
+                     row(4, 0xA8), row(5, 0x323, True), row(6, 0x65, True)])
+        self.assertEqual(['0x02F8'], [f['opcode'] for f in r['bootstrap_frames']])
+
+    def test_generic_body_must_match_original_opcode(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            p = root / 'stream-0-10001-to-55774.bin'
+            reply = row(2, 0x65, True)
+            for original, expected in [(0xA8, 1), (0x123, 0), (0, 0)]:
+                p.write_bytes(struct.pack('<HHIIII', 1, 12, 0x65, 0, 0, original))
+                r = analyze([row(1, 0xA8), reply], root=root)
+                self.assertEqual(expected, len(r['exchanges']))
+
     def test_private_body_explicit_and_header_checked(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
