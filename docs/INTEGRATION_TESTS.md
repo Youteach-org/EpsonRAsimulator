@@ -126,3 +126,18 @@ port11002. The test runner never opens a project or sends motion.
 Device installation of this new increment is pending: after reconnection Windows
 reported the Samsung ADB interface present, but ADB remained offline/absent.
 The prior installed APK's movement evidence does not validate these new handlers.
+
+### Android verification completed after USB recovery
+
+The new app and instrumentation APKs were installed successfully. The native
+Epson negotiation probe then passed over ADB USB: own MAC, Virtual kind, both
+registrations, client version, one wait query and zero rejected frames. No user
+project or motion commands were sent. Server and temporary forward were stopped.
+
+The new Android test initially failed before opening the connection dialog due
+to a non-UTF-8 accented menu label introduced in the test source. Replacing that
+label with a Kotlin Unicode escape fixed the test; rebuilt instrumentation passed
+`OK (1 test)` in 1.679 seconds. Production code was unchanged by that test fix.
+Evidence: `superpowers/reports/evidence/2026-12-20/android-console-negotiation.json`.
+This supersedes the pending-installation note above; full GUI/bootstrap remains
+pending. The intermittent ADB disconnect cause has not been established.

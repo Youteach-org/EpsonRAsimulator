@@ -26,7 +26,7 @@ class EpsonConnectionUiTest {
         }
         try {
             compose.onNodeWithTag("project-menu").performClick()
-            compose.onNodeWithText("Conexión Epson RC+").performClick()
+            compose.onNodeWithText("Conexi\u00f3n Epson RC+").performClick()
             compose.onNodeWithTag("epson-start").performScrollTo().performClick()
             compose.waitUntil(5000) { session.epsonServer.status().running }
             Socket("127.0.0.1", session.epsonServer.status().port).use { socket ->

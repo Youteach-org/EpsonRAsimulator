@@ -75,3 +75,9 @@ completes the observed main/worker startup with zero rejected frames and one
 PcWait query. The 300-query retry loop is resolved. New APK installation remains
 pending USB recovery. Next work is runtime-derived bootstrap configuration and
 remaining status/model queries, then an isolated full GUI recognition test.
+
+Device follow-up: new APK installed; native console/identity negotiation passed
+through ADB USB with no rejected frames, and the dedicated Android registration
+test passed (1 test, 1.679 s). Fixed the test-only menu label encoding failure.
+No movement tests were repeated and no user RC+ program was loaded or changed.
+The USB blocker is cleared for this checkpoint; its intermittent cause is unknown.

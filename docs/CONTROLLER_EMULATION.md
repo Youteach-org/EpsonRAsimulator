@@ -21,7 +21,7 @@ installed, one Android UI/socket test passed, and native Epson COM verified
 identity, Print completion and idle/version over USB to Android. Full
 registration/configuration and motion remain pending; see INTEGRATION_TESTS.md.
 
-## Negotiation implementation (2026-12-20, native COM verified)
+## Negotiation implementation (2026-12-20, native COM and Android USB verified)
 
 The private factory reference C4 is now configured successfully. Earlier catalog
 and model errors were caused by a missing Mounted Volume/ROM catalog and a
@@ -40,6 +40,9 @@ administered MAC (SpelGetMacAddress2), Virtual controller kind, and disabled Eps
 Hand-service capability (separate from the scene gripper). Unknown operations
 still fail explicitly. Full bootstrap configuration, live pose, compiled program
 execution and complete RC+ GUI recognition remain pending.
+
+The new APK is installed. The same native negotiation passed over USB to Android,
+and its dedicated registration socket test passed without moving the robot.
 
 Vendor resources and raw captures remain ignored under .work. Only original
 implementation, tests and metadata evidence are committed.
