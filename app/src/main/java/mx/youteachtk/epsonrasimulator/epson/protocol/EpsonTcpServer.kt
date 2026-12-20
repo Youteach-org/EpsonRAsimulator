@@ -30,6 +30,12 @@ class EpsonTcpServer(
     private var worker: Thread? = null
     private var current = EpsonServerStatus()
     private var startAllowed = true
+    private var sessionFactory: (((List<EpsonFrame>) -> Unit, () -> Unit) -> EpsonPeerSession)? = null
+
+    fun setSessionFactory(factory: ((List<EpsonFrame>) -> Unit, () -> Unit) -> EpsonPeerSession) = synchronized(lock) {
+        check(listener == null) { "Configure sessions before starting the server" }
+        sessionFactory = factory
+    }
 
     fun status(): EpsonServerStatus = synchronized(lock) { current.copy(log = current.log.toList()) }
 
@@ -70,6 +76,8 @@ class EpsonTcpServer(
             }
             if (!active) { peer.close(); break }
             peer.use {
+                var session: EpsonPeerSession? = null
+                var writer: Thread? = null
                 try {
                     peer.soTimeout = 3000
                     peer.tcpNoDelay = true
@@ -81,13 +89,37 @@ class EpsonTcpServer(
                         }
                     }
                     greeting?.let { send(it()) }
+                    val factory = synchronized(lock) { sessionFactory }
+                    if (factory != null) {
+                        val outgoing = java.util.concurrent.ArrayBlockingQueue<List<EpsonFrame>>(32)
+                        fun abort() {
+                            synchronized(lock) {
+                                if (!peer.isClosed) {
+                                    current = current.copy(lastError = "Asynchronous simulation command interrupted")
+                                    record("Session interrupted; no successful completion")
+                                }
+                            }
+                            peer.close()
+                        }
+                        writer = Thread({
+                            try {
+                                while (!peer.isClosed) outgoing.take().forEach { send(it) }
+                            } catch (_: InterruptedException) {
+                                Thread.currentThread().interrupt()
+                            } catch (_: Exception) { abort() }
+                        }, "Epson-simulation-writer").apply { isDaemon = true; start() }
+                        session = factory({ batch ->
+                            if (batch.isNotEmpty() && !peer.isClosed && !outgoing.offer(batch.toList())) abort()
+                        }, ::abort)
+                    }
                     while (!server.isClosed) {
                         val request = EpsonFrameCodec.read(peer.getInputStream(), maxPayload = 65536) ?: break
                         synchronized(lock) {
                             current = current.copy(received = current.received + 1, lastOpcode = request.opcode)
                             record("RX 0x${request.opcode.toString(16)} A=${request.fieldA} B=${request.fieldB} len=${request.declaredLength}")
                         }
-                        handler(request).forEach { send(it) }
+                        if (session != null) session.receive(request)
+                        else handler(request).forEach { send(it) }
                     }
                 } catch (error: Exception) {
                     synchronized(lock) {
@@ -97,6 +129,10 @@ class EpsonTcpServer(
                         }
                     }
                 } finally {
+                    peer.close()
+                    writer?.interrupt()
+                    session?.close()
+                    writer?.join(1000)
                     synchronized(lock) {
                         if (client === peer) client = null
                         current = current.copy(peer = null)

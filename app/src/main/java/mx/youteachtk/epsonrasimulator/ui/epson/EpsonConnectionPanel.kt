@@ -48,7 +48,7 @@ fun EpsonConnectionPanel(
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Experimental: consulta de versión y rechazo de órdenes no implementadas. La conexión completa y los movimientos desde RC+ siguen pendientes.")
+                Text("Experimental: identidad, Print y Go JA con seis ángulos. Trayectoria local de 2 s o más, con límites y colisiones. La negociación completa con RC+ sigue pendiente; otras órdenes se rechazan.")
                 Text("Transporte: TCP local; preparado para reenvío por cable USB (ADB).")
                 Text("Dirección: 127.0.0.1")
                 Text(if (status.running) "Servidor iniciado · puerto ${status.port}" else "Servidor detenido",

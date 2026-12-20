@@ -1,5 +1,12 @@
 # USB transport status
 
+Joint-motion checkpoint (2026-12-20): the latest APK is installed and passed two
+Android tests. Installed Epson COM sent two consecutive Go JA commands through
+ADB forwarding; both completed and the scene showed all six target angles.
+See `superpowers/reports/evidence/2026-12-20/android-usb-motion.json`.
+The test listener was stopped and tcp:11001 removed afterward. Full GUI
+recognition and native Epson USB remain unverified.
+
 Current check (2026-12-20, after reconnection): the Print/identity/timestamp APK
 is installed on SM_T970. Its UI/socket test passed. Installed Epson COM reached
 Android through ADB USB and verified identity, Print 123 completion, and a

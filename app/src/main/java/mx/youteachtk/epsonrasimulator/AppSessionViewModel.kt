@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import mx.youteachtk.epsonrasimulator.runtime.clock.SimulationTicker
 import mx.youteachtk.epsonrasimulator.project.persistence.DocumentTreeSelection
 import mx.youteachtk.epsonrasimulator.project.persistence.ProjectPersistenceController
@@ -43,8 +44,16 @@ class AppSessionViewModel(
         (epsonPrintGateway.execute(text) as? mx.youteachtk.epsonrasimulator.ui.rcplus.command.RcCommandExecutionResult.Success)
             ?.outputLines?.singleOrNull()
     }
+    private val epsonMotion = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonJointMotionController(bundle.runtime)
     val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
-        greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply { setStartAllowed(false) }
+        greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply {
+        setSessionFactory { emit, abort ->
+            mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRemoteMotionSession(
+                epsonProtocol, epsonCommands, epsonMotion,
+                { action -> viewModelScope.launch { action() } }, emit, abort)
+        }
+        setStartAllowed(false)
+    }
     fun setForeground(value: Boolean) {
         simulationTicker.setForeground(value)
         epsonServer.setStartAllowed(value)
@@ -153,6 +162,7 @@ class AppSessionViewModel(
 
     override fun onCleared() {
         epsonServer.setStartAllowed(false)
+        epsonMotion.close()
         simulationTicker.close()
         persistenceSubscription?.cancel()
         persistence?.close()

@@ -1,5 +1,14 @@
 # Independent controller implementation status
 
+Latest checkpoint (2026-12-20, joint commands): the installed Android build now
+executes the limited literal `Go JA(...)` subset through SharedRuntime's existing
+trajectory engine. Two consecutive native Epson COM commands over USB changed
+all six displayed joints and completed successfully. 806 local tests and two
+Android tests passed. Incoming owner-thread work and outgoing frame batches are
+bounded at 32 each. Disconnect stops only this session's motion; unknown orders
+still reject. Full RC+ GUI negotiation/configuration, dynamic wire pose reporting,
+Speed/Accel, Cartesian paths, points/tools/I/O and program execution remain pending.
+
 Current checkpoint (2026-12-20): version, simulator-owned name/serial/robot count,
 literal Print and observed timestamp probe replies are implemented. Full build
 passes 793 tests. The isolated native COM client queries version after a

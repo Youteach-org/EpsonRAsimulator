@@ -1,0 +1,11 @@
+{
+  "transport": "Installed Epson COM -> ADB USB -> Android canonical runtime",
+  "commands": [
+    "Go JA(5,-5,10,5,5,10)",
+    "Go JA(10,-10,15,10,10,15)"
+  ],
+  "full_controller_negotiation": false,
+  "exit_code": 0,
+  "stdout": "CONNECT 0\nCOMMAND 0 Go JA(5,-5,10,5,5,10)\nEND , 0, 0, 0, , 0\nelapsed_ms=2050\nCOMMAND 0 Go JA(10,-10,15,10,10,15)\nEND , 0, 0, 0, , 0\nelapsed_ms=2041\n",
+  "stderr": ""
+}

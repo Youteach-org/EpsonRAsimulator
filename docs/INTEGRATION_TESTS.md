@@ -80,3 +80,13 @@
 - Evidence: `superpowers/reports/evidence/2026-12-20/android-usb-session.json`.
 - Cleanup confirmed on the tablet: Servidor detenido, Sin cliente TCP, 33 received/31 sent. Test forwarding removed. No user program was loaded or modified.
 - Full controller registration/configuration and motion from RC+ remain pending. This supersedes earlier statements that the latest APK was not installed.
+
+## Six-axis command execution — 2026-12-20
+
+- Red tests exposed missing adapters, out-of-range clamping, rejection of a second task load, and unbounded owner-thread admission. Each was corrected. Final build `epson-motion-clock-green.log`: SUCCESS in 2m24s; 806 tests, zero failures/errors/skips; both APKs generated.
+- Read-only independent review identified the unbounded incoming dispatch. It is now limited to 32 pending requests, with a deliberately stalled-dispatch regression. The existing outgoing queue is limited to 32 batches.
+- First Android run was obstructed by the non-secure lock screen. After waking, motion exposed an always-running clock/Compose idle wait. The controller now pauses a clock it started once its task finishes (preserving a previously running clock), and the test observes intermediate state directly on the activity thread.
+- Final installation succeeded on SM_T970 after USB reconnection. EpsonConnectionUiTest: OK (2 tests), 6.004 seconds. Test verifies intermediate state is not already the target, then exact six-axis endpoint and released ownership after completion; existing Print/version/rejection test also passes.
+- Installed Epson COM -> ADB USB -> Android: `Go JA(5,-5,10,5,5,10)` and `Go JA(10,-10,15,10,10,15)` both returned command 0 and successful EndAsyncCmd fields, after 2050 ms and 2041 ms. UI inspection confirmed J1=10, J2=-10, J3=15, J4=10, J5=10, J6=15 degrees in the rendered scene.
+- APK SHA-256: 1f3b9f700ed59f5a31b1c68e84709f77dce2dcad683b7820da06d580cff03d44. Evidence: `superpowers/reports/evidence/2026-12-20/android-usb-motion.json` and `android-motion-final.txt`. Private screenshot remains in `.work`.
+- Cleanup: server stopped (10 received, 15 sent); only the task's tcp:11001 forwarding removed. User program untouched. Full GUI negotiation remains pending; this is verified movement through Epson COM, not completion of the entire project.

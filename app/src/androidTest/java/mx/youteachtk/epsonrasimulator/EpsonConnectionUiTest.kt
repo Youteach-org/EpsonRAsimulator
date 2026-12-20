@@ -17,6 +17,39 @@ import java.net.Socket
 class EpsonConnectionUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun socketJointCommandCompletesAfterVisibleRuntimeTrajectory() {
+        lateinit var session: AppSessionViewModel
+        compose.activityRule.scenario.onActivity { activity ->
+            session = AppSessionViewModel()
+            session.setForeground(true)
+            activity.setContent { MaterialTheme { AppExperienceRoot(session) } }
+        }
+        try {
+            compose.onNodeWithTag("project-menu").performClick()
+            compose.onNodeWithText("Conexión Epson RC+").performClick()
+            compose.onNodeWithTag("epson-start").performScrollTo().performClick()
+            compose.waitUntil(5000) { session.epsonServer.status().running }
+            val target = listOf(5.0, -5.0, 10.0, 5.0, 5.0, 10.0)
+            Socket("127.0.0.1", session.epsonServer.status().port).use { socket ->
+                socket.soTimeout = 5000
+                EpsonFrameCodec.read(socket.getInputStream())!!
+                val body = "Go JA(5,-5,10,5,5,10)\u0000".toByteArray(Charsets.US_ASCII)
+                socket.getOutputStream().write(EpsonFrameCodec.encode(EpsonFrame(1,0,0x2c8,1,body.size,body)))
+                assertEquals(0x2dbL, EpsonFrameCodec.read(socket.getInputStream())!!.opcode)
+                assertEquals(0x2c0L, EpsonFrameCodec.read(socket.getInputStream())!!.opcode)
+                compose.activityRule.scenario.onActivity { assertNotEquals(target, session.bundle.runtime.state.jointState.values) }
+                assertEquals(0x2f1L, EpsonFrameCodec.read(socket.getInputStream())!!.opcode)
+                assertEquals(0x2dcL, EpsonFrameCodec.read(socket.getInputStream())!!.opcode)
+                compose.activityRule.scenario.onActivity {
+                    assertEquals(target, session.bundle.runtime.state.jointState.values)
+                    assertNull(session.bundle.runtime.state.motionOwner)
+                }
+            }
+        } finally {
+            compose.activityRule.scenario.onActivity { session.setForeground(false) }
+        }
+    }
+
     @Test fun menuStartsRealListenerAndUnknownCommandReturnsFailure() {
         lateinit var session: AppSessionViewModel
         compose.activityRule.scenario.onActivity { activity ->

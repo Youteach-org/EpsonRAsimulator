@@ -9,12 +9,18 @@ Android is an independent simulated controller using the existing SharedRuntime.
 - [ ] A — Protocol characterization. Capture reconstruction/catalog and exact roundtrip complete. Session, configuration and remaining operation semantics still incomplete.
 - [x] B — Import original Kotlin codec and validate full capture with seven-byte fragmentation. Completed, including malformed-frame tests.
 - [ ] C — Complete RC+ negotiation. Native COM version/rejection probes verified, including COM->USB->Android. Full GUI recognition/configuration remains pending. SpelConnectETH3 returning zero alone is NOT proof of negotiation.
-- [ ] D — Independent controller engine. Bounded TCP listener and version/rejection handler complete. Position schema decoder and literal Print exchange are the current work. Simulator name/serial/count queries are also verified against native COM. Dynamic pose replies, motion, points/tools, I/O and program execution remain pending.
-- [ ] E — Android integration. Connection panel/logs/lifecycle implemented. Current Print integration reuses the existing side-effect-free local literal evaluator. Runtime mutation dispatch for future movement is pending.
-- [ ] F — Device/interoperability. Previous APK and UI test passed; version query over USB passed. Revalidate new Print build on tablet and native COM. Full RC+ task execution and native USB feasibility remain pending.
+- [ ] D — Independent controller engine. Bounded TCP listener and version/rejection handler complete. Position schema decoder and literal Print exchange are implemented. Simulator name/serial/count queries are also verified against native COM. Literal Go JA now drives SharedRuntime; dynamic pose replies, remaining motion commands, points/tools, I/O and program execution remain pending.
+- [ ] E — Android integration. Connection panel/logs/lifecycle implemented. Current Print integration reuses the existing side-effect-free local literal evaluator. Go JA mutation dispatch is serialized on the runtime owner thread, with bounded inbound/outbound work.
+- [ ] F — Device/interoperability. Previous APK and UI test passed; version query over USB passed. Latest Print and Go JA build passed Android tests and native COM checks over USB. Full RC+ task execution and native USB feasibility remain pending.
 - [ ] G — Verification, documentation and GitHub. Verified Print checkpoint 74e1d03. Commit/push each tested increment and verify remote. Current local work must be validated before marking it complete.
 
 ## Immediate sequence
+
+Latest verified increment: literal Go JA drives the existing six-axis trajectory
+engine, accepts repeated commands, rejects out-of-range targets, and cancels on
+disconnect without clearing collisions. 806 local tests, two Android tests and
+two native COM joint commands over USB passed. Full registration/configuration
+is still the next negotiation milestone; movement is no longer limited to Print.
 1. COMPLETE: EpsonPositionSchema and literal EpsonCommandProtocol; 787 tests pass, including empty Print framing.
 2. COMPLETE: JVM build/APKs and native COM Print completion passed. After reconnection, latest APK installed, Android socket/UI test passed, and native COM identity/Print/idle-version checks passed over ADB USB.
 3. Identity queries and Print are committed/pushed through merge 716c003. Timestamp probe replies now pass 793 tests and the isolated 16-second native COM check; record and push this increment. Watchdog callback count is unchanged, not evidence of a completed handshake.
@@ -26,6 +32,10 @@ Android is an independent simulated controller using the existing SharedRuntime.
 See docs/INTEGRATION_TESTS.md and docs/superpowers/reports/evidence/. Original capture is private in .work/capture and not committed. Master requirements: docs/superpowers/specs/2026-12-16-controller-emulation.md.
 
 ## Rulings
+
+- 2026-12-20 movement increment: implement an explicitly limited `Go JA(j1,j2,j3,j4,j5,j6)` path using the existing JointMotion/SharedRuntime engine. Installed SPEL+ reference Rev.6, PDF page 417 (printed 409), documents JA and its singularity caveat. This does not establish calibrated Cartesian motion or full Epson interpolation equivalence.
+- Keep socket reception independent of the runtime owner thread. Queue outgoing batches with a fixed bound; cancel this session's motion on disconnect. Never send successful async completion before the runtime finishes. Until the async-error record is independently characterized, a failure after acceptance closes the session without a fabricated success.
+- Reuse one runtime controller per app lifetime and a reserved task only if it still belongs to that controller. Do not load, replace or run the user's RC+ project.
 - The position opcode alone cannot distinguish Cartesian coordinates, joints and pulses; correlate display mode from its request.
 - Request bytes 10..41 and response value 18 stay uninterpreted. Do not synthesize pose replies from incomplete semantics.
 - Print can acknowledge success only after the existing evaluator accepts and evaluates a literal. All motion/unknown commands remain rejected.

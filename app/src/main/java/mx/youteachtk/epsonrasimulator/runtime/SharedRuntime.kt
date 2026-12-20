@@ -289,6 +289,17 @@ class SharedRuntime(
                     )
                 )
 
+            is RuntimeCommand.ReloadTerminalTask -> {
+                val id = command.expected.id
+                val task = requireNotNull(current.taskState.tasks[id])
+                require(task.program === command.expected && command.replacement.id == id)
+                require(task.status in setOf(TaskStatus.FINISHED, TaskStatus.ABORTED) && current.motionOwner != id)
+                val unloaded = current.taskState.copy(order = current.taskState.order.filter { it != id },
+                    tasks = current.taskState.tasks - id)
+                current.copy(taskState = TaskRuntime.load(unloaded, command.replacement)
+                    .copy(order = current.taskState.order))
+            }
+
             is RuntimeCommand.StartTask ->
                 current.withSimulation(
                     SimulationCoordinator.startTask(
