@@ -16,7 +16,7 @@ Android is an independent simulated controller using the existing SharedRuntime.
 
 ## Immediate sequence
 1. COMPLETE: EpsonPositionSchema and literal EpsonCommandProtocol; 787 tests pass, including empty Print framing.
-2. JVM build/APKs and native COM Print completion PASSED. Updated Android socket/UI test awaits stable ADB.
+2. COMPLETE: JVM build/APKs and native COM Print completion passed. After reconnection, latest APK installed, Android socket/UI test passed, and native COM identity/Print/idle-version checks passed over ADB USB.
 3. Identity queries and Print are committed/pushed through merge 716c003. Timestamp probe replies now pass 793 tests and the isolated 16-second native COM check; record and push this increment. Watchdog callback count is unchanged, not evidence of a completed handshake.
 4. Continue configuration/negotiation characterization with isolated localhost clients; do not operate the user's program.
 5. Implement runtime-derived position and motion only after field/frame semantics and ownership are verified.

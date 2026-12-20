@@ -1,9 +1,11 @@
 # USB transport status
 
-Current check (2026-12-20): elevated ADB reports no connected device. The new
-Print/identity/timestamp APK builds successfully but remains uninstalled on the
-tablet. The prior version-only Android-over-ADB result below is still valid for
-that earlier build; it does not validate the latest build or native Epson USB.
+Current check (2026-12-20, after reconnection): the Print/identity/timestamp APK
+is installed on SM_T970. Its UI/socket test passed. Installed Epson COM reached
+Android through ADB USB and verified identity, Print 123 completion, and a
+version query after 16 seconds. This supersedes the earlier device-pending
+checkpoint. It does not establish full RC+ negotiation or native Epson USB.
+The test listener was stopped and only the test's tcp:11001 forwarding removed.
 
 Preferred authorized route: independent TCP server on Android, Windows ADB forward, RC+ Ethernet endpoint on localhost. This is TCP over a USB cable, NOT native Epson USB emulation. Intended test mapping: Windows localhost:11001 -> Android localhost:10001 (ADB forward tcp:11001 tcp:10001). Do not install that mapping until a server exists on the tablet and verify/remove only the mapping created by this task.
 

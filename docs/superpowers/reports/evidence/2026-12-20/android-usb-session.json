@@ -1,0 +1,25 @@
+{
+  "transport": "Installed Epson COM -> localhost:11001 -> ADB USB -> SM_T970 Android:10001",
+  "full_controller_negotiation": false,
+  "commit": "a98d78e",
+  "results": [
+    {
+      "probe": "LoopbackIdentityProbe.exe",
+      "exit_code": 0,
+      "stdout": "ConnectETH3 result=0 (not proof of negotiation)\nName result=0 value=Epson RA Simulator\nSerial result=0 value=RA-SIM-0001\nRobots result=0 value=1\n",
+      "stderr": ""
+    },
+    {
+      "probe": "LoopbackPrintProbe.exe",
+      "exit_code": 0,
+      "stdout": "CONNECT 0\nCOMMAND 0\nEND  123\n, 0, 0, 0, , 0\n",
+      "stderr": ""
+    },
+    {
+      "probe": "IdleClientProbe.exe",
+      "exit_code": 0,
+      "stdout": "ConnectETH3 result=0 (not proof of negotiation)\nWatchdog event\nWatchdog event\nWatchdog event\nWatchdog event\nWatchdog event\nIdle elapsed=16008 watchdogs=5\nGetControllerVer result=0 version=RA SIMULATION 0.1\n",
+      "stderr": ""
+    }
+  ]
+}

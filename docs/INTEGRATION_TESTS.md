@@ -70,3 +70,13 @@
 - Isolated installed Epson COM -> production Kotlin JVM: 16-second idle interval, version query result 0 with simulator-owned version. Timestamp replies appear in the server log. Five Watchdog callbacks occurred both before and after; their semantics remain unverified.
 - ADB lists no device. This APK has not been installed or verified on the tablet. No user RC+ project or physical robot was accessed.
 - Evidence: `superpowers/reports/evidence/2026-12-20/`; local build log `epson-keepalive-green-full.log`.
+
+## Android installation and USB verification — 2026-12-20
+
+- Tablet SM_T970 reconnected and authorized. Both APKs installed with `adb install -r --no-streaming`, each reporting Success.
+- Application commit: a98d78e8fbe5dbaef7c039705818f1dc6a11cde0. APK SHA-256: 1a11ac08ecf6bf1294d460153dd6fdd0ea094f2390eead285486c3f93d870d10.
+- EpsonConnectionUiTest passed: OK (1 test), 3.017 seconds. It starts/stops the actual listener, verifies version, rejection of an unsupported pose query, and Print 123 output/completion.
+- Installed Epson COM -> localhost:11001 -> ADB USB -> Android:10001: identity, literal Print and 16-second idle/version probes all exited 0. Five Watchdog callbacks remain; no resolution of their semantics is claimed.
+- Evidence: `superpowers/reports/evidence/2026-12-20/android-usb-session.json`.
+- Cleanup confirmed on the tablet: Servidor detenido, Sin cliente TCP, 33 received/31 sent. Test forwarding removed. No user program was loaded or modified.
+- Full controller registration/configuration and motion from RC+ remain pending. This supersedes earlier statements that the latest APK was not installed.

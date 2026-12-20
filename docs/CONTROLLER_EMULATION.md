@@ -7,6 +7,11 @@ passes 793 tests. The isolated native COM client queries version after a
 configuration, live pose reporting and motion remain pending. Earlier
 foundation-only descriptions below are historical.
 
+Device validation completed after USB reconnection on 2026-12-20: latest APK
+installed, one Android UI/socket test passed, and native Epson COM verified
+identity, Print completion and idle/version over USB to Android. Full
+registration/configuration and motion remain pending; see INTEGRATION_TESTS.md.
+
 Branch: feature/epson-controller-emulation, based on fbc8877 from feature/local-training-cell. Epson Emotion backup is excluded.
 
 Implemented foundation: imported pure Kotlin frame codec; loopback TCP listener with configurable port (10001 default), bounded 64 KiB inbound payload, 3-second peer read timeout, single active peer, bounded metadata logs, disconnect/restart, explicit handler and optional greeting injection. It makes no outbound connections. Handler failures/unknown operations close the session without fabricated success. The listener is not yet connected to Android UI or SharedRuntime and is not a complete controller.
