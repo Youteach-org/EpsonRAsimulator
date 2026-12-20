@@ -17,6 +17,47 @@ import java.net.Socket
 class EpsonConnectionUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun socketRegistersIndependentConsolesWithoutMovingRobot() {
+        lateinit var session: AppSessionViewModel
+        compose.activityRule.scenario.onActivity { activity ->
+            session = AppSessionViewModel()
+            session.setForeground(true)
+            activity.setContent { MaterialTheme { AppExperienceRoot(session) } }
+        }
+        try {
+            compose.onNodeWithTag("project-menu").performClick()
+            compose.onNodeWithText("Conexión Epson RC+").performClick()
+            compose.onNodeWithTag("epson-start").performScrollTo().performClick()
+            compose.waitUntil(5000) { session.epsonServer.status().running }
+            Socket("127.0.0.1", session.epsonServer.status().port).use { socket ->
+                socket.soTimeout = 2000
+                EpsonFrameCodec.read(socket.getInputStream())!!
+                fun send(channel: Int, op: Long, parameter: Long, flags: Int = 0) {
+                    socket.getOutputStream().write(EpsonFrameCodec.encode(EpsonFrame(
+                        channel,0,op,parameter,0,ByteArray(4) { (flags ushr (8*it)).toByte() })))
+                }
+                fun read(op: Long, channel: Int) {
+                    val response = EpsonFrameCodec.read(socket.getInputStream())!!
+                    assertEquals(op,response.opcode)
+                    assertEquals(channel,response.fieldA)
+                }
+                send(1,0xa8,0x10001,8); read(0x65,1)
+                send(1,0xb3,70503); read(0x65,1)
+                send(2,0xb3,70503); read(0x66,2)
+                send(2,0xa8,1,1); read(0x65,2)
+                send(1,0xa8,0,8) // release is one-way
+                send(1,0xb3,70503); read(0x66,1)
+                send(2,0xb3,70503); read(0x65,2)
+            }
+            compose.activityRule.scenario.onActivity {
+                assertEquals(List(6) { 0.0 },session.bundle.runtime.state.jointState.values)
+                assertNull(session.bundle.runtime.state.motionOwner)
+            }
+        } finally {
+            compose.activityRule.scenario.onActivity { session.setForeground(false) }
+        }
+    }
+
     @Test fun socketJointCommandCompletesAfterVisibleRuntimeTrajectory() {
         lateinit var session: AppSessionViewModel
         compose.activityRule.scenario.onActivity { activity ->

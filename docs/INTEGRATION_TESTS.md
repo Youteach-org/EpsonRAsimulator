@@ -100,3 +100,29 @@ joints [10, -10, 15, 10, 10, 15] degrees. The server was stopped and the test
 forward removed. No RC+ user program was loaded or modified. This validates
 the existing joint-command subset, not full RC+ GUI negotiation. Evidence:
 `superpowers/reports/evidence/2026-12-20/android-reconnected-motion.json`.
+
+## Native registration and identity increment (2026-12-20)
+
+Full build: 819 tests, zero failures/errors/skips; both APKs compiled.
+New registration tests initially failed because the implementation was missing.
+Review regression then demonstrated that unobserved profile pairs could replace
+existing state; exact pair validation fixes that. Idle-wait and identity tests
+also failed before their implementations.
+
+The native GUI-profile COM probe against actual Kotlin now verifies main/worker
+registration, client-version acknowledgement, own MAC and controller kind Virtual.
+Its trace reports one wait query, zero rejections, and successful probe exit.
+The earlier registration-only implementation produced 300 wait queries; that
+retry loop is fixed for this startup subset. Native MAC BSTR includes a trailing
+NUL, which the assertion trims before comparison. Full RC+ GUI remains pending.
+
+Evidence: `superpowers/reports/evidence/2026-12-20/jvm-console-negotiation.json`.
+Reproduce using compiled `JvmProtocolProbe.java` on localhost:11001 and:
+`python tools/protocol/run_loopback_negotiation_probe.py --probe .work/LoopbackNegotiationProbe.exe --upstream-port 11001 --output .work/negotiation.json`.
+The C# probe must be compiled x86 against the locally installed Epson interop.
+For Android use ADB forwarding localhost:11002 to app port10001, then upstream
+port11002. The test runner never opens a project or sends motion.
+
+Device installation of this new increment is pending: after reconnection Windows
+reported the Samsung ADB interface present, but ADB remained offline/absent.
+The prior installed APK's movement evidence does not validate these new handlers.

@@ -3,11 +3,14 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 data class EpsonSimulationIdentity(
     val name: String = "Epson RA Simulator",
     val serial: String = "RA-SIM-0001",
-    val robotCount: Int = 1
+    val robotCount: Int = 1,
+    val macAddress: String = "02-00-00-00-00-01"
 ) {
     init {
         require(name.length in 1..64 && name.all { it.code in 32..126 })
         require(serial.length in 1..64 && serial.all { it.code in 32..126 })
+        require(macAddress.matches(Regex("[0-9A-Fa-f]{2}(-[0-9A-Fa-f]{2}){5}")))
+        require(macAddress.take(2).toInt(16) and 3 == 2) { "Simulation MAC must be locally administered unicast" }
         require(robotCount in 0..1) { "Only the single-robot simulator is supported" }
     }
 }
@@ -29,6 +32,24 @@ class EpsonSimulationProtocol(
     fun greeting() = EpsonFrame(0, nodeField, 0x0f, 2, 0, byteArrayOf(0xdc.toByte(), 5, 0, 0))
 
     fun respond(request: EpsonFrame): EpsonFrame? {
+        if (request.opcode == 0x0fL && request.parameter == 4L && request.declaredLength == 0 &&
+            request.wireBody.contentEquals(byteArrayOf(1,0,0,0))) return null
+        if (request.parameter == 0L && request.declaredLength == 0 && request.wireBody.size == 4) {
+            when (request.opcode) {
+                0xabL -> {
+                    // SpelGetMacAddress2: first four octets in parameter, last two
+                    // in the high word of the minimum body DWORD, both in network order.
+                    val octets = identity().macAddress.split('-').map { it.toInt(16) }
+                    val prefix = octets.take(4).fold(0L) { value, octet -> (value shl 8) or octet.toLong() }
+                    return EpsonFrame(request.fieldA,nodeField,0xac,prefix,0,
+                        byteArrayOf(0,0,octets[5].toByte(),octets[4].toByte()))
+                }
+                0xb1L -> return EpsonFrame(request.fieldA,nodeField,0xb2,0,8,
+                    byteArrayOf(0,0,0,0,6,0,0,0)) // installed API's Virtual controller kind
+                0xbfL -> return EpsonFrame(request.fieldA,nodeField,0xc0,0,0,ByteArray(4))
+                    // Epson Hand service is not implemented; this is separate from the scene gripper.
+            }
+        }
         if (request.parameter == 0L && request.declaredLength == 0 &&
             request.opcode in listOf(0x73L, 0x78L, 0xfbL)) {
             val current = identity()

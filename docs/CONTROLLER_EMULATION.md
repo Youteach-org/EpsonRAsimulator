@@ -21,25 +21,28 @@ installed, one Android UI/socket test passed, and native Epson COM verified
 identity, Print completion and idle/version over USB to Android. Full
 registration/configuration and motion remain pending; see INTEGRATION_TESTS.md.
 
-## Isolated negotiation research (2026-12-20)
+## Negotiation implementation (2026-12-20, native COM verified)
 
-The private factory reference now starts and listens only on 127.0.0.1:11002.
-A bounded registration probe received the 0x65 acknowledgement for 0xa8 and
-initial status notifications, but no robot configuration records (0x2f8/0x301).
-This is reference evidence, not a new Android negotiation implementation.
-No installed RC+ project was opened, loaded or changed.
+The private factory reference C4 is now configured successfully. Earlier catalog
+and model errors were caused by a missing Mounted Volume/ROM catalog and a
+missing six-axis JointType argument. Normal Epson API calls resolved both.
+No user project/profile was loaded or modified.
 
-The normal COM catalog call initially returned 1160 (MCD configuration file
-could not be opened; installed Epson error manual Rev.5, PDF page 19).
-A subsequent attempt to select the C4 through the normal simulator API returned
-1027 (operation not allowed in Auto mode; PDF page 16); the catalog was empty.
-The normal Program-mode call was then verified successfully (result 0).
-Selecting the model still returned 7803 (invalid parameter; error manual PDF
-page 136) and the catalog remained empty. The next reference step is to establish
-the factory model catalog/configuration through normal APIs, then characterize
-configuration notifications. Do not manufacture successful registration/configuration replies.
-All reference processes were bounded and stopped. Vendor files and raw captures
-stay ignored under .work; only metadata is tracked.
+Android now has per-peer, per-channel console registration for observed profiles,
+one-way update/release and client-version recording. Initial native validation
+confirmed the registration acknowledgements, then exposed a 300-request retry
+loop on unsupported SpelGetPcWaitStatus. The idle response is now implemented;
+native validation now reports one wait query and zero rejected frames. This does not report motion as
+finished or claim complete GUI readiness.
+
+Native COM also verified these identification replies: simulator-owned locally
+administered MAC (SpelGetMacAddress2), Virtual controller kind, and disabled Epson
+Hand-service capability (separate from the scene gripper). Unknown operations
+still fail explicitly. Full bootstrap configuration, live pose, compiled program
+execution and complete RC+ GUI recognition remain pending.
+
+Vendor resources and raw captures remain ignored under .work. Only original
+implementation, tests and metadata evidence are committed.
 
 Branch: feature/epson-controller-emulation, based on fbc8877 from feature/local-training-cell. Epson Emotion backup is excluded.
 

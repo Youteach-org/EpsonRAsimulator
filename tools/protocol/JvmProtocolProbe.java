@@ -2,16 +2,29 @@ import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSimulationProtocol;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonCommandProtocol;
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSimulationIdentity;
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonConsoleRegistration;
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonPeerSession;
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFrame;
+import java.util.List;
 
 /** Hosts the actual Android-independent Kotlin implementation for a bounded COM probe. */
 public final class JvmProtocolProbe {
     public static void main(String[] args) throws Exception {
         EpsonSimulationProtocol protocol = new EpsonSimulationProtocol(0x1234,
-            () -> new EpsonSimulationIdentity("Epson RA Simulator", "RA-SIM-0001", 1),
+            () -> new EpsonSimulationIdentity("Epson RA Simulator", "RA-SIM-0001", 1, "02-00-00-00-00-01"),
             () -> System.nanoTime() / 1_000_000L, () -> "RA SIMULATION 0.1");
         // Test evaluator only; Android uses its existing RcLocalSpelCommandGateway.
         EpsonCommandProtocol commands = new EpsonCommandProtocol(protocol, text -> text.equals("Print 123") ? "123" : null);
         try (EpsonTcpServer server = new EpsonTcpServer(protocol::greeting, commands::exchange)) {
+            server.setSessionFactory((emit, abort) -> new EpsonPeerSession() {
+                private final EpsonConsoleRegistration console = new EpsonConsoleRegistration(0x1234);
+                @Override public void receive(EpsonFrame request) {
+                    List<EpsonFrame> frames = console.exchange(request);
+                    if (frames == null) frames = commands.exchange(request);
+                    if (!frames.isEmpty()) emit.invoke(frames);
+                }
+                @Override public void close() { console.close(); }
+            });
             server.start(11001); // server is hardcoded to loopback internally
             System.out.println("READY 127.0.0.1:11001");
             System.out.flush();

@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-20",
+  "scope": "Private factory C4 reference, loopback only; no user program",
+  "root_causes": [
+    "Reference was missing Mounted Volume/ROM catalog resources",
+    "SetManipulator requires six configured axis entries; null JointType returned 7803"
+  ],
+  "configuration": {
+    "model": "C4-A601S",
+    "program_mode_result": 0,
+    "six_axis_catalog_result": 0,
+    "six_axis_catalog_bytes": 15104,
+    "set_model_result": 0
+  },
+  "bootstrap": {
+    "frames": 55,
+    "ascii_configuration_records": 23,
+    "configuration_marker_records": 15,
+    "may_precede_registration": true
+  },
+  "native_gui_profile": {
+    "primary_channel": 1,
+    "registration_parameter": 65537,
+    "console_flags": 8,
+    "worker_channel": 2,
+    "worker_console_flags": 1,
+    "client_version_opcode": "0xb3",
+    "reported_version": 70503,
+    "registration_ack": "0x65 with echoed opcode DWORD",
+    "update_and_release": "one-way in observed profiles"
+  },
+  "unimplemented_android_queries": [
+    "bootstrap robot configuration",
+    "live pose",
+    "remaining status/configuration"
+  ],
+  "full_rcplus_negotiation_verified": false,
+  "vendor_resources_published": false,
+  "identified_queries": {
+    "0xab": "SpelGetMacAddress2; first four MAC octets in parameter, final two in high word of body DWORD",
+    "0xad": "SpelGetPcWaitStatus; observed idle response 0xae parameter 0",
+    "0xb1": "SpelGetControllerType; response 0xb2 has two DWORDs, consumer combines low words",
+    "0xbf": "SpelGetEnableHand; observed disabled response 0xc0 parameter 0"
+  }
+}

@@ -61,3 +61,34 @@ For accepted 0x2c8 commands, emit 0x2db and 0x2c0 (minimum DWORD 0x2c8), then co
 Installed Epson COM accepted two successive Go commands over ADB USB to Android, reporting command result 0 and zero completion fields after 2050/2041 ms. Android's displayed joints matched the second target: 10,-10,15,10,10,15 degrees. This proves the command subset, not full controller registration or GUI recognition. No user RC+ project was loaded.
 
 Read-only startup investigation also located SimulatorLib70 WBPWrapper StartVC/StartVC2: the normal vendor path clears/copies the shared Virtual/Mounted Volume before starting miniWB with its Exe directory as the argument. Those wrapper methods were not invoked. A private reference folder was prepared from factory templates and installed binaries under ignored `.work/reference-controller`, with simulator mode and port 11002, but has not yet been launched. No vendor binary/disassembly is committed.
+
+## Console registration and identity (2026-12-20)
+
+The isolated factory C4 reference and native RC+ GUI-profile client establish:
+
+- `0xa8`: low parameter word is registration action (1 register, 2 update,
+  0 release); high word is observed start mode. Minimum DWORD holds console
+  flags. Implemented registration pairs are (0,1), (0,0x8000), (1,8), (3,8).
+  Registration acknowledges with `0x65`, parameter 0, minimum DWORD `0xa8`.
+  Observed update `(2,0x309)` and release are one-way. Main and worker channels
+  use field A=1 and A=2; state must not be shared between them or peers.
+- `0xb3`: records the client's reported version on its registered channel;
+  acknowledgment echoes `0xb3`. This does not announce parser compatibility.
+- `0xad` / `0xae`: `SpelGetPcWaitStatus`, parameter is status. Idle is zero.
+  Returning an unsupported error made the native client retry 300 times.
+  The simulator implements only the idle case: it has no PC-wait operations.
+- `0xab` / `0xac`: `SpelGetMacAddress2`, not an opaque descriptor. The first
+  four MAC octets occupy the parameter in network order; the last two occupy
+  the high word of the body DWORD in network order. The simulator generates
+  its own locally administered unicast address, default 02-00-00-00-00-01.
+- `0xb1` / `0xb2`: controller kind. The native reader combines the low ushort
+  of body DWORD0 as the upper word and the low ushort of DWORD1 as the lower
+  word. Own type 6 is confirmed by native COM as `Virtual`.
+- `0xbf` / `0xc0`: `SpelGetEnableHand`. The Epson Hand service is unsupported
+  and advertises disabled; this is separate from the simulator scene gripper.
+- `0x0f`, parameter 4, body DWORD1: observed one-way disconnect notification.
+
+The bounded native negotiation probe now verifies both registrations, client
+version acknowledgement, own MAC, Virtual kind and a single idle query, with
+zero rejected frames. Full GUI recognition, bootstrap configuration and program
+execution are still unverified. No reference packets are replayed as state.

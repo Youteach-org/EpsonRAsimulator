@@ -48,3 +48,30 @@ research only; Android still does not claim full RC+ GUI negotiation. See
 evidence/2026-12-20/reference-registration-metadata.json under the reports
 directory. Latest ADB check after the user reconnected returned no devices;
 no new APK or tablet test was performed in this research increment.
+
+## Active registration increment (2026-12-20)
+
+The isolated reference C4 is now configured through normal Epson APIs. The
+missing ROM catalog and missing six-axis JointType list caused the earlier
+empty catalog / 7803 errors. No user profile or program was loaded.
+
+Implement a per-peer console registration table keyed by the observed logical
+channel field A (native main and worker use channels 1 and 2). Support only
+observed registration profiles, bounded storage, one-way update/release and
+client-version recording. Ack registers the console; it does not claim model,
+controller descriptor, program execution or complete GUI negotiation. Keep
+existing unknown-operation failures. Clear registration on disconnect.
+
+Validation: test malformed/unknown profiles, independent channels, release and
+closed-session behavior; run the new socket registration test on Android; then
+observe native GUI-profile negotiation over USB without motion or user programs.
+Next: implement runtime-derived bootstrap configuration and characterize remaining
+controller descriptor/status requests. Never replay reference packets as Android
+state. Metadata: reference-c4-configuration-metadata.json in reports/evidence.
+
+Registration increment validation: 819 local tests and both APKs pass. Native
+COM identifies the actual Kotlin endpoint as Virtual, reads its own MAC and
+completes the observed main/worker startup with zero rejected frames and one
+PcWait query. The 300-query retry loop is resolved. New APK installation remains
+pending USB recovery. Next work is runtime-derived bootstrap configuration and
+remaining status/model queries, then an isolated full GUI recognition test.

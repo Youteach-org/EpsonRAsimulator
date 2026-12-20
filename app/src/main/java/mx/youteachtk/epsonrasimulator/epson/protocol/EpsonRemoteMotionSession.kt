@@ -21,6 +21,7 @@ class EpsonRemoteMotionSession(
 ) : EpsonPeerSession {
     private val closed = AtomicBoolean(false)
     private val pending = AtomicInteger(0)
+    private val console = EpsonConsoleRegistration(base.greeting().fieldB)
     private var ownsMotion = false // accessed only through dispatch
 
     override fun receive(frame: EpsonFrame) {
@@ -37,6 +38,10 @@ class EpsonRemoteMotionSession(
     }
 
     private fun process(request: EpsonFrame) {
+        console.exchange(request)?.let { frames ->
+            if (frames.isNotEmpty()) emit(frames)
+            return
+        }
         val text = commandText(request)
         val match = text?.let { GO_JA.matchEntire(it) }
         if (match == null) {
@@ -71,6 +76,7 @@ class EpsonRemoteMotionSession(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         dispatch {
+            console.close()
             if (ownsMotion) { motion.cancel(); ownsMotion = false }
         }
     }
