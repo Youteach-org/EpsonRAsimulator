@@ -235,3 +235,30 @@ Installation remains pending: ADB became empty, then offline after one server
 restart. The installed tablet APK is still the previous version-startup fix;
 its passing tests do not validate this new setting handler. Full GUI startup
 and program execution remain incomplete.
+
+
+## Empty software-option list accepted at startup (2026-12-20)
+
+The simulator now answers 8F/0 with 90/count 0 and the minimum four-byte body.
+It has no Epson software-option extensions. Native SpelGetSWOptions returns
+result 0, count 0 and an empty int[] accepted by the GUI wrapper. No vendor keys
+were read, copied or enabled; option writes remain rejected. The format was
+first checked with an isolated prototype, then verified on the actual Kotlin
+implementation and installed Android. This removes the previously observed
+software-options rejection, not the remaining GUI startup requirements.
+
+The regression failed before implementation. Full epson-software-options-full.log
+build passed 827 tests, no failures/errors/skips. Independent static review found
+no important issues. Both APKs installed; the no-motion Android startup test
+passed in 2.46 s. Native COM over USB verified own empty settings, empty software
+options, versions, identity, model/axes, preferences and partial state with one
+wait query and zero rejected frames. The server and temporary forwarding stopped.
+APK SHA-256: f4ad9584aa9455c69d58388088a77c33c99262484f9b0d09a19720d2a66be11f.
+Evidence: jvm-software-options.json and android-software-options.json in
+reports/evidence/2026-12-20/ relative to docs/superpowers.
+
+This also completes device installation/verification of the preceding own-empty-
+password-settings increment. The next confirmed startup rejection is
+SpelGetRunningTaskStates2: request 23C/2 returns own diagnostic 4660. The installed
+GUI uses the *2 task APIs with the conservative RC70 feature level; the *4 APIs
+are used only when RC71 is advertised. No user program has been opened/changed.

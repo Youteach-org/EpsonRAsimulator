@@ -6,6 +6,21 @@ import org.junit.Test
 class EpsonSimulationProtocolTest {
     private fun request(op: Long, parameter: Long = 1) = EpsonFrame(7, 0, op, parameter, 0, ByteArray(4))
 
+    @Test fun softwareOptionsReportAnEmptyListAndNeverEnableExtensions() {
+        val protocol = EpsonSimulationProtocol(123)
+        val reply = protocol.respond(request(0x8f,0))!!
+        assertEquals(0x90L,reply.opcode)
+        assertEquals(0L,reply.parameter)
+        assertEquals(0,reply.declaredLength)
+        assertEquals(7,reply.fieldA)
+        assertEquals(123,reply.fieldB)
+        assertArrayEquals(ByteArray(4),reply.wireBody)
+        for (query in listOf(request(0x8f,1),request(0x8f,0).copy(declaredLength=1),
+                request(0x8f,0).copy(wireBody=byteArrayOf()),request(0x8e,0))) {
+            assertEquals(0x66L,protocol.respond(query)!!.opcode)
+        }
+    }
+
     @Test fun localSimulatorReportsNoConfiguredPasswordForObservedStartupSlotsOnly() {
         val protocol = EpsonSimulationProtocol(123)
         for (slot in listOf(0L, 2L)) {

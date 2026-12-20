@@ -24,6 +24,13 @@ class LoopbackNegotiationProbe {
                 Console.WriteLine("SIMULATOR_PASSWORD_SETTING slot=" + slot + " result=" + settingResult + " empty=" + empty);
                 ownPasswordSettingsEmpty &= settingResult == 0 && empty;
             }
+            int softwareOptionCount;
+            object softwareOptionValues;
+            int softwareOptionsResult = controller.SpelGetSWOptions(out softwareOptionCount, out softwareOptionValues);
+            var softwareOptions = softwareOptionValues as int[];
+            bool noSoftwareExtensions = softwareOptionsResult == 0 && softwareOptionCount == 0 &&
+                softwareOptions != null && softwareOptions.Length == 0;
+            Console.WriteLine("SOFTWARE_OPTIONS result=" + softwareOptionsResult + " empty=" + noSoftwareExtensions);
             string actualMac, typeName;
             int kind;
             int macResult = controller.SpelGetMacAddress2(out actualMac);
@@ -77,7 +84,7 @@ class LoopbackNegotiationProbe {
                 (int)compare.Invoke(null, new object[] { version, "7.0.0.0" }) >= 0 &&
                 String.Compare("7.5.3", minimumGui) >= 0;
             Console.WriteLine("GUI_VERSION_CHECKS=" + guiVersionChecks);
-            return ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
+            return noSoftwareExtensions && ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
                 kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
                 robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&

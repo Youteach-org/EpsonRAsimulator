@@ -43,6 +43,9 @@ class EpsonSimulationProtocol(
         }
         if (request.parameter == 0L && request.declaredLength == 0 && request.wireBody.size == 4) {
             when (request.opcode) {
+                // Own simulator has no Epson software-option extensions. Count 0
+                // is an empty list; never copy keys or claim enabled capabilities.
+                0x8fL -> return EpsonFrame(request.fieldA,nodeField,0x90,0,0,ByteArray(4))
                 0xabL -> {
                     // SpelGetMacAddress2: first four octets in parameter, last two
                     // in the high word of the minimum body DWORD, both in network order.

@@ -1,0 +1,36 @@
+{
+  "scope": "Own Kotlin simulator only",
+  "full_gui_verified": false,
+  "result": "CONNECT=0 (not complete startup)\nSoftwareOptions result=0 count=0 arrayLength=0\nNEXT_STARTUP_QUERY RunningTaskStates2 result=4660\n",
+  "errors": [],
+  "frames": [
+    {
+      "side": "client",
+      "a": 1,
+      "op": "0x8f",
+      "param": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "a": 1,
+      "op": "0x90",
+      "param": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "a": 1,
+      "op": "0x23c",
+      "param": 2,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "a": 1,
+      "op": "0x66",
+      "param": 4660,
+      "length": 0
+    }
+  ]
+}

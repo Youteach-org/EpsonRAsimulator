@@ -48,6 +48,10 @@ class EpsonConnectionUiTest {
                     send(1,0x83,slot)
                     assertArrayEquals(byteArrayOf(0),read(0x84,1).payload)
                 }
+                send(1,0x8f,0)
+                val options = read(0x90,1)
+                assertEquals(0L,options.parameter)
+                assertEquals(0,options.declaredLength)
                 send(1,0x70,2)
                 assertEquals("7.5.3\u0000",read(0x71,1).payload.toString(Charsets.US_ASCII))
                 send(1,0xcb,1)
