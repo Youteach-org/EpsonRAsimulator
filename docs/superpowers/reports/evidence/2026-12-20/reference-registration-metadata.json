@@ -104,5 +104,11 @@
   "android_implementation_changed": false,
   "full_rcplus_negotiation_verified": false,
   "tablet_latest_check": "ADB devices empty after reconnect attempt",
-  "private_artifacts": "Ignored .work; no vendor binaries, raw payloads or user projects committed"
+  "private_artifacts": "Ignored .work; no vendor binaries, raw payloads or user projects committed",
+  "program_mode_result": 0,
+  "set_manipulator_after_program_mode_result": 7803,
+  "catalog_after_program_mode": {
+    "result": 0,
+    "bytes": 0
+  }
 }

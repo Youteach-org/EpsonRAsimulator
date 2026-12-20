@@ -39,7 +39,7 @@ See docs/INTEGRATION_TESTS.md and docs/superpowers/reports/evidence/. Original c
 - The position opcode alone cannot distinguish Cartesian coordinates, joints and pulses; correlate display mode from its request.
 - Request bytes 10..41 and response value 18 stay uninterpreted. Do not synthesize pose replies from incomplete semantics.
 - Print can acknowledge success only after the existing evaluator accepts and evaluates a literal. Motion is restricted to the verified literal Go JA subset; other unknown commands remain rejected.
-- Do not repeat the old unisolated monitor experiment. The new private factory reference was launched successfully on loopback port 11002, with bounded process lifetime and no user project. Initial registration was observed; robot setup is still missing. Catalog returned 1160, then model configuration returned 1027 (Auto mode). Establish the normal Program-mode setup before further configuration probes; do not bypass protections or copy a user profile.
+- Do not repeat the old unisolated monitor experiment. The new private factory reference was launched successfully on loopback port 11002, with bounded process lifetime and no user project. Initial registration was observed; robot setup is still missing. Catalog returned 1160, then model configuration returned 1027 (Auto mode). The normal Program-mode call subsequently succeeded, but model selection returned 7803 (invalid parameter) and the catalog stayed empty. Resolve factory model catalog/configuration before further probes; do not bypass protections or copy a user profile.
 
 ## Reference research checkpoint (2026-12-20)
 

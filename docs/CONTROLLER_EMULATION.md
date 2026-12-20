@@ -33,9 +33,11 @@ The normal COM catalog call initially returned 1160 (MCD configuration file
 could not be opened; installed Epson error manual Rev.5, PDF page 19).
 A subsequent attempt to select the C4 through the normal simulator API returned
 1027 (operation not allowed in Auto mode; PDF page 16); the catalog was empty.
-The next reference step is to establish the documented Program-mode setup and
-configure a factory robot through normal APIs, then characterize configuration
-notifications. Do not manufacture successful registration/configuration replies.
+The normal Program-mode call was then verified successfully (result 0).
+Selecting the model still returned 7803 (invalid parameter; error manual PDF
+page 136) and the catalog remained empty. The next reference step is to establish
+the factory model catalog/configuration through normal APIs, then characterize
+configuration notifications. Do not manufacture successful registration/configuration replies.
 All reference processes were bounded and stopped. Vendor files and raw captures
 stay ignored under .work; only metadata is tracked.
 
