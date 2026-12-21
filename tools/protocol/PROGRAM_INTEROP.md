@@ -171,6 +171,11 @@ See [linear acceptance](../../docs/superpowers/reports/2026-12-20-android-linear
 
 ## Imported point tables and Local frames
 
+Verified from the RC+ GUI USB profile on Android: compilation, native robot1.pts
+transfer and execution of a triangular inspection in a tilted Local frame. The
+cycle completed and returned to its starting TCP pose. No Windows runtime or
+user project was used for this acceptance.
+
 The Android source controller snapshots uploaded `.pts` files when opening the
 project. `robot1.pts` supplies the initial point table on each start. Native text
 version 2.0.0 is supported: Point1..PointN are record ordinals; `nNumber` identifies

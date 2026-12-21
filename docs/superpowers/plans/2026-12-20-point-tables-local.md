@@ -17,7 +17,7 @@ Keep frames per-start, bounded 1..15; base /0 is identity. Support point labels.
 - [x] Red tests: real fixture, malformed tables, snapshot, Local composition.
 - [x] Parser and source/runtime integration, regression and review.
 - [x] New task: triangular inspection using imported points in a tilted Local.
-- [ ] Build/install, compile/run RC+ USB Android, record evidence and push GitHub.
+- [x] Build/install, compile/run RC+ USB Android, record evidence and push GitHub.
 
 
 Review ledger: label preservation and exact count header reproduced RED then fixed.
@@ -27,3 +27,9 @@ log .work/pts-final.log. Actual Android acceptance remains pending.
 Review exclusions: physical behavior is outside this simulator-only task; native
 Merge and Local syntax checked against Epson's reference. USB GUI evidence must
 be collected separately and is not inferred from review or JVM tests.
+
+
+Acceptance complete: RC+ GUI USB compiled/transferred at 23:41:15 and ran the
+imported-point Local triangle on Android, 23:41:59 to 23:42:11, 2026-12-20 Mexico
+City time. Joint samples, final scene and 55-second local video captured. See
+2026-12-20-android-point-tables.md. Earlier pending checkpoints are historical.

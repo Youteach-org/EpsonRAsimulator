@@ -1,26 +1,31 @@
 # Continuación Epson RA — 2026-12-20
 
-## Estado m�s reciente: tablas .pts y Local; aceptaci�n Android pendiente
+## Estado más reciente: tablas .pts y Local probados desde RC+ USB en Android
 
-Implementados importaci�n nativa v2.0.0, LoadPoints/Merge, etiquetas, Local n,XY
-y /n. Suite completa: 876 aprobadas, cero fallos/errores, una omitida. Revisi�n
-independiente y regresi�n corregidas. Leer el [informe de puntos](superpowers/reports/2026-12-20-android-point-tables.md).
+Implementados importación nativa v2.0.0, LoadPoints/Merge, etiquetas, Local n,XY
+y /n. Suite completa: 876 aprobadas, cero fallos/errores, una omitida. Revisión
+independiente y regresiones corregidas. Leer el [informe de puntos](superpowers/reports/2026-12-20-android-point-tables.md).
 
-La versi�n final `.work/usbip-package/android-points-final.apk` se instal� en la
-tablet tras reiniciarla, pero ADB volvi� a caer. Falta arrancar servidor
-Android, forward 11002->10001, iniciar exporter USB/IP y conectar perfil USB de
-RC+. RAUsbLab ya tiene UsbLocalTriangle.prg como main.prg y tabla robot1.pts.
-Ejecutar desde GUI, registrar poses/v�deo/fin y actualizar informe. No sustituir
-esta aceptaci�n por pruebas JVM. No tocar el programa del usuario.
+La reconexión física del mismo cable recuperó ADB. El APK final ya instalado
+`.work/usbip-package/android-points-final.apk` ejecutó la prueba real: RC+ compiló
+sin errores a las 23:41:15, inició main a las 23:41:59 y notificó fin natural a
+las 23:42:11 del 20 de diciembre, hora de Ciudad de México. Android movió el robot
+y volvió a [20,-20,35,20,25,-15] grados. Vídeo local:
+`.work/usbip-package/ra-local-triangle-proof.mp4`.
 
-La tarea usa cuatro puntos importados en un marco inclinado; no define Pn en el
-c�digo. Los datos originales de referencia est�n en `.work/reference-controller`.
-La tabla nativa original v�lida queda privada en RAUsbLab. El ejemplo p�blico
-es `.pts.txt` sin cabecera, con CreateLocalTrianglePoints.prg para regenerar una
-tabla nativa en referencia virtual. Cambiar la cabecera hace que Epson la rechace.
+RAUsbLab conserva UsbLocalTriangle.prg como main.prg y la tabla nativa robot1.pts.
+Se importan cuatro puntos en un Local inclinado; no hay Pn definidos en código.
+La tabla válida original queda privada. El ejemplo público es `.pts.txt` legible
+más CreateLocalTrianglePoints.prg para regenerar una tabla nativa en referencia
+virtual. Android no implementa SavePoints; no modificar la cabecera nativa.
 
+RC+ queda conectado por USB, tarea finalizada y Visual Lab visible. La causa de
+las caídas USB no quedó resuelta: no asumir reconexión estable. Pendientes del
+subconjunto: Local por varios puntos/LocalClr, P(expr), persistencia, ramas y
+expresiones dependientes de I/O, motor/potencia y aceleración/blending. No tocar
+el programa del usuario ni confundir esta aceptación con compatibilidad SPEL total.
 
-## Estado más reciente: Move lineal, puntos y TCP definidos en código
+## Estado anterior: Move lineal, puntos y TCP definidos en código
 
 Move XY/Pn, Pn = XY(...), TLSet/Tool y SpeedS están implementados y probados
 desde la GUI de RC+ por USB en Android. El ciclo nuevo aproxima 15 mm, recorre

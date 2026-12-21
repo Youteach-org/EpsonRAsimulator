@@ -1,5 +1,48 @@
 # Point-table import and Local frames
 
+## Acceptance completed on Android through RC+ USB
+
+On 2026-12-20, after the user disconnected/reconnected the same cable and port,
+ADB responded again. The already-installed final APK was used without another
+installation. Started Android port 10001, forwarded 11002 through ADB and imported
+the existing USB/IP adapter. RC+ selected its USB profile and identified the
+simulated C4-A601S. No Windows robot runtime or physical robot executed the task.
+
+Observed RC+ GUI times (Mexico City):
+
+- 23:41:15: transferred Main.prg and robot1.pts plus project artifacts; reported
+  `Compilación completa, sin errores` and successful project load on Android.
+- 23:41:59: GUI Start/confirmation launched main.
+- 23:42:11: all tasks stopped naturally; Start became enabled again, with no error.
+
+The source defines the mounted TCP, Local 1 with translation and XYZ rotation,
+then LoadPoints robot1.pts. It approaches P1, traverses P1-P2-P3-P1 and returns to
+P0. No source Pn assignments exist, so the run depends on the imported table.
+All four imported points carry Local 1. The triangle's local coordinates are
+(0,0,15), (25,0,15), (12,20,15); P0 is (0,0,0). This exercises a tilted plane,
+not the previous base-frame rectangle.
+
+Android UI samples, read asynchronously (rounded displayed joints, not exact TCP
+metrology):
+
+| Read time | J1 | J2 | J3 | J4 | J5 | J6 |
+|---|---:|---:|---:|---:|---:|---:|
+|23:42:08|17.8|-25.9|44.1|25.7|23.2|-21.0|
+|23:42:12|20.1|-20.9|35.2|20.0|25.0|-15.0|
+|23:42:15|20.0|-20.0|35.0|20.0|25.0|-15.0|
+|23:42:22|20.0|-20.0|35.0|20.0|25.0|-15.0|
+
+The final Android scene was visually checked. Local evidence remains ignored:
+`.work/triangle-android-samples.json`,
+`.work/usbip-package/ra-local-triangle-proof.mp4` (55-second capture, 9,401,718 bytes),
+`.work/usbip-package/ra-local-triangle-final.png`.
+RC+ remains in the isolated RAUsbLab project, connected by USB with the task
+finished. The user's program was not changed. This verifies this source subset
+and cycle, not complete SPEL compatibility or a permanent fix for USB dropouts.
+
+The chronological recovery checkpoints below were superseded by this acceptance.
+
+
 ## Implementation and automated verification
 
 Native SavePoints in the owned `.work/reference-controller` generated the v2.0.0
