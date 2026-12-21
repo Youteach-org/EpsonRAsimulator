@@ -7,6 +7,18 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonRobotConfigurationProtocolTest {
+    @Test fun accessManipulatorIsTheSingleActiveRobot() {
+        val protocol=EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        val reply=protocol.respond(query(0).copy(opcode=0x259))
+        assertNotNull(reply)
+        assertEquals(0x25aL,reply!!.opcode)
+        assertEquals(1L,reply.parameter)
+        assertEquals(0,reply.declaredLength)
+        assertEquals(0x66L,protocol.respond(query(1).copy(opcode=0x259))!!.opcode)
+        assertEquals(0x66L,EpsonRobotConfigurationProtocol(123) { null }
+            .respond(query(0).copy(opcode=0x259))!!.opcode)
+    }
+
     @Test fun remoteAssignmentsAreEmptyForPcControlledSimulation() {
         val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
         for (selector in listOf(2L,5L)) {

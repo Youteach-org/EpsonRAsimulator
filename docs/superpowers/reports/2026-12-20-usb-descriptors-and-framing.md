@@ -129,6 +129,29 @@ observed failing before implementation. The JVM lab diagnostics require
 JDK 17 or newer (`HexFormat`); Android does not use this Java probe.
 These remain Windows-hosted integration tests, not completed Android control.
 
+### GUI USB connection achieved
+
+161 is SpelGetProjectName. The file-transfer service stores files but does not
+load/compile an Epson project; it now reports native error 1104 (project absent).
+RC+ explicitly handles this condition as empty project name/GUID. The read is
+non-mutating, including during an in-progress upload; malformed reads and closed
+sessions still fail with diagnostic 4660. Tests cover upload completion across
+the query and ensure an uploaded source does not become a loaded project.
+
+259/25A is SpelGetAccessMnp. It now returns the active robot number 1 after
+validating the current C4 snapshot. RC+ no longer displays No robot.
+Actual GUI verification after reconnection showed Connected on the USB profile,
+Program mode, and Robot 1 / RA simulated robot / C4-A601S / simulation. The
+connection remained active across subsequent observations and heartbeat traffic.
+No user project was open and no robot task was executed.
+
+851 JVM tests and five Python USB/IP tests passed. Remaining unsupported startup
+queries (including 86, 121, 155 and the observed 2BC console commands) were not
+fatal for this connection. A subsequent A8 registration on channel 3 was rejected
+and needs characterization for GUI command/monitor use. Connection success is
+not evidence of live motion, program execution or an Android-backed session.
+The lab host exits after 15 minutes by design.
+
 Continue RC+ USB hardware/configuration startup validation. Exercise a simulator-only
 program and Android state before claiming complete integration. If enumeration
 fails, record the actual control/URB error and implement its semantics; no fake

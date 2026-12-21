@@ -26,11 +26,16 @@ class EpsonRobotConfigurationProtocol(
     init { require(nodeField in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L,0x371L,0x33fL,0xd5L,0xdfL,0x279L,0xd2L)) return null
+        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L,0x371L,0x33fL,0xd5L,0xdfL,0x279L,0xd2L,0x259L)) return null
         fun reject() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
         if (request.declaredLength != 0 || request.wireBody.size != 4) return reject()
         val current = snapshot() ?: return reject()
         if (current.robot.id != EpsonRobotCatalog.C4_A601S.id || current.robot.joints.size != 6) return reject()
+        if (request.opcode == 0x259L) {
+            // SpelGetAccessMnp: robot number, not a capability bitmask.
+            if (request.parameter != 0L) return reject()
+            return EpsonFrame(request.fieldA,nodeField,0x25a,1,0,ByteArray(4))
+        }
         if (request.opcode == 0xd2L) {
             // SpelGetRemoteIn / SpelGetRemoteOut select 2 / 5 in the high WORD.
             // This PC-controlled runtime has no remote signal assignments.

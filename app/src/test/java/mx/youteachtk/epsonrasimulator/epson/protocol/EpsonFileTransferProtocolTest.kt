@@ -6,6 +6,28 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonFileTransferProtocolTest {
+    @Test fun projectIdentityReportsNoLoadedProjectWithoutDisturbingUpload() {
+        val store=EpsonProjectFileStore()
+        val session=EpsonFileTransferProtocol(123,store)
+        fun checkNoProject() {
+            val reply=session.respond(frame(0x161))
+            assertNotNull(reply)
+            assertEquals(0x66L,reply!!.opcode)
+            assertEquals(1104L,reply.parameter)
+        }
+        checkNoProject()
+        session.respond(frame(0x97,1,path("main.prg")))
+        session.respond(frame(0x14,bytes=header("main.prg",1)))
+        checkNoProject()
+        assertEquals(4660L,session.respond(frame(0x161,1))!!.parameter)
+        assertEquals(0x16L,session.respond(frame(0x15,0x10001,byteArrayOf(7)))!!.opcode)
+        assertEquals(0x65L,session.respond(frame(0x17))!!.opcode)
+        checkNoProject() // file transfer alone does not load/compile a project
+        assertArrayEquals(byteArrayOf(7),store.snapshot().getValue("main.prg"))
+        session.close()
+        assertEquals(4660L,session.respond(frame(0x161))!!.parameter)
+    }
+
     @Test fun storeCapacityAndFailedReplacementPreserveCommittedFiles() {
         val store=EpsonProjectFileStore(); val owner=Any(); check(store.acquire(owner))
         repeat(4) { assertTrue(store.commit(owner,"$it.prg",ByteArray(EpsonProjectFileStore.MAX_FILE_BYTES))) }

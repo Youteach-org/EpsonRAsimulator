@@ -2,8 +2,9 @@
 
 RC+ must select **USB**. An internal loopback bridge is separate from RC+'s
 connection type. No physical robot is opened and no user RC+ program is modified.
-**Windows enumeration and EpsonRobot driver binding are verified. RC+ exchanges
-startup commands through its USB profile, but full connection is still incomplete.**
+**Windows enumeration, EpsonRobot driver binding and RC+ GUI USB connection are
+verified against the Windows-hosted Kotlin lab. RC+ displays Connected and
+Robot 1, C4-A601S, simulation. Android control and program execution are pending.**
 
 ## Current runtime path
 
@@ -68,7 +69,8 @@ unsigned kernel driver and validates its INF with Microsoft's WDK. Outputs stay
 in ignored `.work/windows-usb-build`; no driver is installed by the build.
 Python tests are self-contained and require no generated profile, driver or robot.
 
-Remaining acceptance: signed host installed/healthy, actual USB/IP import,
-EpsonRobot driver binding, RC+ USB discovery/startup, simulator-only program
-execution and Android state synchronization. Passing these local tests is not
-proof of those acceptance criteria. Do not disable Windows signing protections.
+Remaining acceptance: simulator-only program execution and Android state
+synchronization, including GUI command channels and live motion/state.
+`JvmProtocolProbe --usb-lab` is a bounded 15-minute Windows test host, not a
+permanent Android bridge. Passing startup does not prove execution or motion.
+Do not disable Windows signing protections.

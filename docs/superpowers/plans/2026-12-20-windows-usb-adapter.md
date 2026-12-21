@@ -51,7 +51,7 @@ control-transfer evidence, and provide a signed driver and an isolated test targ
 - [x] Implement fragmented ROBT translation and reset/purge retirement.
 - [x] Implement loopback USB/IP exporter and independent socket tests for a signed host.
 - [x] Verify official usbip-win2 package and Microsoft driver/catalog signatures.
-- [ ] Install signed host, verify actual enumeration/binding and RC+ USB discovery.
+- [x] Install signed host, verify actual enumeration/binding and RC+ USB discovery.
 
 Ruling: use the existing signed USB/IP host for runtime testing instead of loading
 our unsigned custom driver. RC+ remains on USB; USB/IP is internal loopback only.
@@ -62,3 +62,14 @@ defers retirement; purge ends the session. USB/IP review found reconfiguration,
 configuration-state and unbounded close issues; fixed with fail-closed transport,
 configured export state and bounded close/abort. Clean-checkout tests use a local
 synthetic fixture. See the USB descriptors/framing report for provenance and gates.
+
+## 2026-12-20 GUI connection checkpoint
+
+The signed USB/IP host was installed with administrator approval. RC+ completed
+startup through its existing USB profile and displayed Connected, Program mode,
+Robot 1 / RA simulated robot / C4-A601S / simulation. D2 remote assignments,
+161 missing project identity (native error 1104), and 259 active robot selection
+were the final startup gates for this check. No user project was opened or run.
+851 JVM and five USB/IP Python tests passed. The Windows JVM lab remains bounded
+to 15 minutes; persistent Android bridging, GUI command channels and full task
+execution remain separate acceptance work.

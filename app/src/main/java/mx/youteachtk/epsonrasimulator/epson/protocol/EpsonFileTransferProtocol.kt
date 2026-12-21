@@ -40,6 +40,13 @@ class EpsonFileTransferProtocol(private val node: Int, private val store: EpsonP
     init { require(node in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
+        if (request.opcode == 0x161L) {
+            // SpelGetProjectName: uploads are stored but no project is loaded or
+            // compiled by this service. RC+ handles 1104 as no project identity.
+            // This read must not discard an in-progress transfer.
+            val valid=!closed && request.parameter == 0L && request.declaredLength == 0 && request.wireBody.size == 4
+            return EpsonFrame(request.fieldA,node,0x66,if (valid) 1104 else 4660,0,ByteArray(4))
+        }
         if (request.opcode !in setOf(0x97L,0x14L,0x15L,0x17L)) return null
         fun reply(op: Long, parameter: Long = 0, body: ByteArray = ByteArray(4)) =
             EpsonFrame(request.fieldA,node,op,parameter,0,body)
