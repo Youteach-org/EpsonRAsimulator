@@ -60,3 +60,12 @@ showing the Samsung ADB interface. PnP restart was denied by Windows permissions
 No driver/security/power configuration was changed. User was asked to try another
 physical USB port. These symptoms are not attributed to application code without
 evidence.
+
+Same-port follow-up: user has no alternate physical USB port. An isolated Google
+platform-tools 36.0.2 copy under .work/adb-36-test was compared with installed
+37.0.3. Neither native nor libusb recovered the tablet; libusb reported
+LIBUSB_ERROR_IO while reading the USB serial. This does not establish a 37.0.3
+regression or a cable/driver root cause. SDK binaries were not replaced, and the
+37.0.3 NATIVE server was restored after comparison. No Android motion or RC+ run
+was possible. A request is pending to allow the Windows administrator prompt for
+restarting only the Samsung ADB interface, whose ordinary PnP restart was denied.
