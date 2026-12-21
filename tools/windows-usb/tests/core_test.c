@@ -3,7 +3,7 @@
 #include <string.h>
 #include "../shared/bridge_core.h"
 
-int main(void) {
+int main(int argc, char **argv) {
     RA_RING ring = {0};
     unsigned char a[RA_CAPACITY], b[RA_CAPACITY];
     unsigned int i;
@@ -15,6 +15,27 @@ int main(void) {
         7,5,0x02,2,0,2,0,7,5,0x83,2,0,2,0
     };
     unsigned char in = 0, out = 0;
+    if(argc==2) {
+        FILE *f=NULL; unsigned char actual[51]; size_t count;
+        assert(fopen_s(&f,argv[1],"rb")==0 && f);
+        count=fread(actual,1,sizeof actual,f); fclose(f);
+        assert(ra_profile_valid(actual,(unsigned int)count,&in,&out));
+        assert(actual[8]==0xb8 && actual[9]==4 && actual[10]==0x26 && actual[11]==5);
+        assert(actual[4]==255 && actual[5]==255 && actual[6]==255);
+        printf("PASS: experimental profile validated; bulk IN=%02x OUT=%02x\n",in,out);
+    }
+    RA_SESSION session={0};
+    assert(ra_session_begin(&session));
+    assert(!ra_session_begin(&session));
+    assert(ra_session_online(&session));
+    assert(ra_session_retire(&session));
+    assert(!ra_session_retire(&session));
+    assert(!ra_session_begin(&session));
+    ra_session_retired(&session,1);
+    assert(ra_session_begin(&session));
+    ra_session_failed(&session);
+    assert(!ra_session_begin(&session));
+    assert(!ra_session_online(&session));
     assert(!ra_lease_expired(1000,5999));
     assert(ra_lease_expired(1000,6000));
     assert(ra_lease_expired(1000,6001));

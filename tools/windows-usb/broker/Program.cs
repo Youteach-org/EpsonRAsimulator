@@ -41,7 +41,7 @@ sealed class NativeBridge : IUsbBridge {
 class Program {
     static int Main(string[] args) {
         if(args.Length!=2 || args[0]!="--descriptor-profile") {
-            Console.Error.WriteLine("Usage: RASimUsbBroker --descriptor-profile <verified-50-byte-profile.bin>"); return 2;
+            Console.Error.WriteLine("Usage: RASimUsbBroker --descriptor-profile <50-byte-profile.bin>"); return 2;
         }
         try {
             var file=new FileInfo(args[1]);
@@ -56,7 +56,7 @@ class Program {
                     var connection=client.ConnectAsync(IPAddress.Loopback,11002);
                     if(!connection.Wait(3000)) throw new TimeoutException("Simulator loopback endpoint unavailable");
                     connection.GetAwaiter().GetResult();
-                    using(var bridge=new NativeBridge(profile)) {
+                    using(var bridge=new RobtBridge(new NativeBridge(profile))) {
                         Console.WriteLine("Development USB relay attached; RC+ compatibility is NOT verified.");
                         Relay.Run(bridge,client,stop.Token);
                     }

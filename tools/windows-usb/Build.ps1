@@ -22,12 +22,19 @@ try {
     if ($LASTEXITCODE) { throw 'Shared core test compilation failed.' }
     & "$out\core_test.exe"
     if ($LASTEXITCODE) { throw 'Shared core tests failed.' }
+    $profile = & (Join-Path $PSScriptRoot 'Write-ExperimentalProfile.ps1') -OutputDirectory $out
+    & "$out\core_test.exe" $profile
+    if ($LASTEXITCODE) { throw 'Experimental descriptor profile validation failed.' }
     $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     & $csc /nologo /warnaserror+ "/out:$out\BrokerTests.exe" (Join-Path $PSScriptRoot 'broker\Relay.cs') (Join-Path $PSScriptRoot 'tests\BrokerTests.cs')
     if ($LASTEXITCODE) { throw 'Broker test compilation failed.' }
     & "$out\BrokerTests.exe"
     if ($LASTEXITCODE) { throw 'Broker tests failed.' }
-    & $csc /nologo /warnaserror+ "/out:$out\RASimUsbBroker.exe" (Join-Path $PSScriptRoot 'broker\Relay.cs') (Join-Path $PSScriptRoot 'broker\Program.cs')
+    & $csc /nologo /warnaserror+ "/out:$out\RobtTests.exe" (Join-Path $PSScriptRoot 'broker\Relay.cs') (Join-Path $PSScriptRoot 'broker\RobtBridge.cs') (Join-Path $PSScriptRoot 'tests\RobtTests.cs')
+    if ($LASTEXITCODE) { throw 'USB envelope test compilation failed.' }
+    & "$out\RobtTests.exe"
+    if ($LASTEXITCODE) { throw 'USB envelope tests failed.' }
+    & $csc /nologo /warnaserror+ "/out:$out\RASimUsbBroker.exe" (Join-Path $PSScriptRoot 'broker\Relay.cs') (Join-Path $PSScriptRoot 'broker\RobtBridge.cs') (Join-Path $PSScriptRoot 'broker\Program.cs')
     if ($LASTEXITCODE) { throw 'Broker compilation failed.' }
     if ($TestsOnly) { return }
     $env:INCLUDE = "$WdkRoot\Include\$SdkVersion\km;$WdkRoot\Include\wdf\kmdf\1.15;$WdkRoot\Include\$SdkVersion\km\ude\1.0;$env:INCLUDE"

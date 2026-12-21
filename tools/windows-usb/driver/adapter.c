@@ -27,7 +27,12 @@ typedef struct {
     UDECXUSBDEVICE Usb;
     WDFFILEOBJECT Owner;
     RA_RING In, Out;
-    BOOLEAN Online;
+    RA_SESSION Session;
+    BOOLEAN RetireAfterActivation;
+    WDFWORKITEM RetireWork;
+    WDFQUEUE EndpointQueues[3];
+    WDFWORKITEM PurgeWorks[3], ResetWorks[3];
+    ULONG EndpointCount;
     ULONG CompletingReads;
     KEVENT ReadsCompleted;
     ULONGLONG LastPollMs;
@@ -35,10 +40,12 @@ typedef struct {
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(ADAPTER, GetAdapter)
 typedef struct { UCHAR Address; } PIPE;
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(PIPE, GetPipe)
-typedef struct { WDFDEVICE Device; WDFQUEUE Queue; WDFWORKITEM FinishPurge; UCHAR Address; } ENDPOINT;
+typedef struct { WDFDEVICE Device; WDFQUEUE Queue; WDFWORKITEM FinishPurge,ResetWork; WDFREQUEST ResetRequest; UCHAR Address; } ENDPOINT;
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(ENDPOINT, GetEndpoint)
 typedef struct { UDECXUSBENDPOINT Endpoint; } PURGE_WORK;
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(PURGE_WORK, GetPurgeWork)
+typedef struct { PUCHAR Buffer; ULONG Length; } READ_BUFFER;
+WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(READ_BUFFER, GetReadBuffer)
 
 DRIVER_INITIALIZE DriverEntry;
 EVT_WDF_DRIVER_DEVICE_ADD AddDevice;
@@ -54,6 +61,8 @@ EVT_WDF_IO_QUEUE_STATE EndpointPurged;
 EVT_WDF_IO_QUEUE_STATE PendingPurged;
 EVT_WDF_WORKITEM FinishPurge;
 EVT_WDF_TIMER Watchdog;
+EVT_WDF_WORKITEM RetireChild;
+EVT_WDF_WORKITEM ResetWork;
 
 static void CompleteUsb(WDFREQUEST r, NTSTATUS s, ULONG n) {
     UdecxUrbSetBytesCompleted(r,n);
@@ -80,11 +89,11 @@ static void DrainOffline(ADAPTER *a) {
 void Watchdog(WDFTIMER timer) {
     ADAPTER *a=GetAdapter(WdfTimerGetParentObject(timer)); BOOLEAN expired=FALSE;
     WdfSpinLockAcquire(a->Lock);
-    if(a->Online && ra_lease_expired(a->LastPollMs,KeQueryInterruptTime()/10000)) {
-        expired=TRUE; a->Online=FALSE; ra_ring_reset(&a->In); ra_ring_reset(&a->Out);
+    if(a->Session.phase==RA_ONLINE && ra_lease_expired(a->LastPollMs,KeQueryInterruptTime()/10000)) {
+        expired=(BOOLEAN)ra_session_retire(&a->Session); ra_ring_reset(&a->In); ra_ring_reset(&a->Out);
     }
     WdfSpinLockRelease(a->Lock);
-    if(expired) DrainOffline(a);
+    if(expired) { DrainOffline(a); WdfWorkItemEnqueue(a->RetireWork); }
     WdfTimerStart(timer,WDF_REL_TIMEOUT_IN_MS(1000));
 }
 static void Pump(ADAPTER *a) {
@@ -92,11 +101,13 @@ static void Pump(ADAPTER *a) {
     PUCHAR p; ULONG n,done; NTSTATUS s;
     for (;;) {
         WdfSpinLockAcquire(a->Lock);
-        if (!a->Online || !a->In.count || !NT_SUCCESS(WdfIoQueueRetrieveNextRequest(a->Pending,&r))) {
+        if (a->Session.phase!=RA_ONLINE || !a->In.count || !NT_SUCCESS(WdfIoQueueRetrieveNextRequest(a->Pending,&r))) {
             WdfSpinLockRelease(a->Lock); return;
         }
-        s=UdecxUrbRetrieveBuffer(r,&p,&n); done=0;
-        if(NT_SUCCESS(s)) done=ra_ring_read(&a->In,p,n);
+        /* Buffer was retrieved at PASSIVE_LEVEL before forwarding. UDE buffer
+         * APIs must not be called while a spin lock has raised the IRQL. */
+        p=GetReadBuffer(r)->Buffer; n=GetReadBuffer(r)->Length; s=STATUS_SUCCESS;
+        done=ra_ring_read(&a->In,p,n);
         if(a->CompletingReads++==0) KeClearEvent(&a->ReadsCompleted);
         WdfSpinLockRelease(a->Lock);
         CompleteUsb(r,s,done);
@@ -109,14 +120,21 @@ void UsbIo(WDFQUEUE q, WDFREQUEST r, size_t outLength, size_t inLength, ULONG co
     ADAPTER *a=GetAdapter(WdfIoQueueGetDevice(q));
     UCHAR ep=GetPipe(q)->Address;
     PUCHAR p; ULONG n,done=0,queued=0; NTSTATUS s;
+    WDF_OBJECT_ATTRIBUTES attrs; READ_BUFFER *read;
     UNREFERENCED_PARAMETER(outLength); UNREFERENCED_PARAMETER(inLength);
     if(code!=IOCTL_INTERNAL_USB_SUBMIT_URB) { WdfRequestComplete(r,STATUS_INVALID_DEVICE_REQUEST); return; }
     /* No fabricated vendor/control transfer responses. */
     if(!ep) { UdecxUrbComplete(r,USBD_STATUS_STALL_PID); return; }
     s=UdecxUrbRetrieveBuffer(r,&p,&n);
     if(!NT_SUCCESS(s) || n>RA_CAPACITY) { CompleteUsb(r,STATUS_INVALID_BUFFER_SIZE,0); return; }
+    if(ep&0x80) {
+        WDF_OBJECT_ATTRIBUTES_INIT_CONTEXT_TYPE(&attrs,READ_BUFFER);
+        s=WdfObjectAllocateContext(r,&attrs,(PVOID*)&read);
+        if(!NT_SUCCESS(s)) { CompleteUsb(r,s,0); return; }
+        read->Buffer=p; read->Length=n;
+    }
     WdfSpinLockAcquire(a->Lock);
-    if(!a->Online) s=STATUS_DEVICE_NOT_CONNECTED;
+    if(a->Session.phase!=RA_ONLINE) s=STATUS_DEVICE_NOT_CONNECTED;
     else if(!(ep&0x80)) {
         s=ra_ring_write(&a->Out,p,n)?STATUS_SUCCESS:STATUS_DEVICE_BUSY;
         if(NT_SUCCESS(s)) done=n;
@@ -133,9 +151,48 @@ void UsbIo(WDFQUEUE q, WDFREQUEST r, size_t outLength, size_t inLength, ULONG co
     CompleteUsb(r,s,done);
 }
 void ResetEndpoint(UDECXUSBENDPOINT ep, WDFREQUEST r) {
-    UNREFERENCED_PARAMETER(ep);
-    /* Do not report reset semantics we have not implemented. */
-    WdfRequestComplete(r,STATUS_NOT_SUPPORTED);
+    ENDPOINT *e=GetEndpoint(ep); ADAPTER *a=GetAdapter(e->Device);
+    WdfSpinLockAcquire(a->Lock);
+    if(e->ResetRequest) { WdfSpinLockRelease(a->Lock); WdfRequestComplete(r,STATUS_DEVICE_BUSY); return; }
+    e->ResetRequest=r; WdfObjectReference(ep);
+    WdfSpinLockRelease(a->Lock);
+    WdfWorkItemEnqueue(e->ResetWork);
+}
+void ResetWork(WDFWORKITEM work) {
+    UDECXUSBENDPOINT ep=GetPurgeWork(work)->Endpoint;
+    ENDPOINT *e=GetEndpoint(ep); ADAPTER *a=GetAdapter(e->Device);
+    WDFREQUEST r; BOOLEAN retire;
+    /* A pipe reset can discard a partial ROBT envelope. End the backend session
+     * instead of splicing subsequent commands onto that partial message. */
+    WdfSpinLockAcquire(a->Lock);
+    retire=(BOOLEAN)ra_session_retire(&a->Session);
+    if(a->Session.phase==RA_ATTACHING) a->RetireAfterActivation=TRUE;
+    ra_ring_reset(&a->In); ra_ring_reset(&a->Out);
+    r=e->ResetRequest; e->ResetRequest=NULL;
+    WdfSpinLockRelease(a->Lock);
+    DrainOffline(a);
+    KeWaitForSingleObject(&a->ReadsCompleted,Executive,KernelMode,FALSE,NULL);
+    WdfRequestCompleteWithInformation(r,STATUS_SUCCESS,0);
+    WdfObjectDereference(ep);
+    if(retire) WdfWorkItemEnqueue(a->RetireWork);
+}
+void RetireChild(WDFWORKITEM work) {
+    WDFDEVICE d=(WDFDEVICE)WdfWorkItemGetParentObject(work); ADAPTER *a=GetAdapter(d);
+    NTSTATUS s; ULONG i;
+    DrainOffline(a);
+    KeWaitForSingleObject(&a->ReadsCompleted,Executive,KernelMode,FALSE,NULL);
+    s=UdecxUsbDevicePlugOutAndDelete(a->Usb);
+    if(NT_SUCCESS(s)) {
+        for(i=0;i<a->EndpointCount;++i) {
+            WdfWorkItemFlush(a->ResetWorks[i]); WdfWorkItemFlush(a->PurgeWorks[i]);
+            WdfObjectDelete(a->ResetWorks[i]); WdfObjectDelete(a->PurgeWorks[i]);
+            WdfObjectDelete(a->EndpointQueues[i]);
+        }
+    }
+    WdfSpinLockAcquire(a->Lock);
+    if(NT_SUCCESS(s)) { a->Usb=NULL; a->EndpointCount=0; }
+    ra_session_retired(&a->Session,NT_SUCCESS(s));
+    WdfSpinLockRelease(a->Lock);
 }
 void PendingPurged(WDFQUEUE q, WDFCONTEXT context) {
     UNREFERENCED_PARAMETER(q);
@@ -160,12 +217,17 @@ void EndpointPurged(WDFQUEUE q, WDFCONTEXT context) {
 }
 void PurgeEndpoint(UDECXUSBENDPOINT ep) {
     ENDPOINT *e=GetEndpoint(ep); ADAPTER *a=GetAdapter(e->Device);
+    BOOLEAN retire;
     WdfObjectReference(ep);
     WdfSpinLockAcquire(a->Lock);
-    if(e->Address&0x80) ra_ring_reset(&a->In);
-    else if(e->Address) ra_ring_reset(&a->Out);
+    /* Purging may invalidate a partially consumed ROBT frame. Never resume
+     * the old parser after dropping its bytes. Retire exactly once. */
+    retire=(BOOLEAN)ra_session_retire(&a->Session);
+    if(a->Session.phase==RA_ATTACHING) a->RetireAfterActivation=TRUE;
+    ra_ring_reset(&a->In); ra_ring_reset(&a->Out);
     WdfSpinLockRelease(a->Lock);
     WdfIoQueuePurge(e->Queue,EndpointPurged,ep);
+    if(retire) WdfWorkItemEnqueue(a->RetireWork);
 }
 void StartEndpoint(UDECXUSBENDPOINT ep) {
     ENDPOINT *e=GetEndpoint(ep);
@@ -178,6 +240,7 @@ static NTSTATUS AddEndpoint(WDFDEVICE d, UDECXUSBDEVICE usb, UCHAR address) {
     UDECXUSBENDPOINT ep; WDFQUEUE q; WDF_IO_QUEUE_CONFIG config;
     WDF_WORKITEM_CONFIG work;
     WDF_OBJECT_ATTRIBUTES attrs; NTSTATUS s;
+    ADAPTER *a=GetAdapter(d);
     if(!init) return STATUS_INSUFFICIENT_RESOURCES;
     UdecxUsbEndpointInitSetEndpointAddress(init,address);
     UDECX_USB_ENDPOINT_CALLBACKS_INIT(&callbacks,ResetEndpoint);
@@ -200,48 +263,65 @@ static NTSTATUS AddEndpoint(WDFDEVICE d, UDECXUSBDEVICE usb, UCHAR address) {
     s=WdfWorkItemCreate(&work,&attrs,&GetEndpoint(ep)->FinishPurge);
     if(!NT_SUCCESS(s)) return s;
     GetPurgeWork(GetEndpoint(ep)->FinishPurge)->Endpoint=ep;
+    WDF_WORKITEM_CONFIG_INIT(&work,ResetWork); work.AutomaticSerialization=FALSE;
+    s=WdfWorkItemCreate(&work,&attrs,&GetEndpoint(ep)->ResetWork);
+    if(!NT_SUCCESS(s)) return s;
+    GetPurgeWork(GetEndpoint(ep)->ResetWork)->Endpoint=ep;
+    a->EndpointQueues[a->EndpointCount]=q;
+    a->PurgeWorks[a->EndpointCount]=GetEndpoint(ep)->FinishPurge;
+    a->ResetWorks[a->EndpointCount]=GetEndpoint(ep)->ResetWork;
+    ++a->EndpointCount;
     UdecxUsbEndpointSetWdfIoQueue(ep,q);
     return STATUS_SUCCESS;
 }
 static NTSTATUS Attach(WDFDEVICE d, PUCHAR profile, ULONG n) {
     ADAPTER *a=GetAdapter(d); UCHAR in,out;
     PUDECXUSBDEVICE_INIT init; UDECX_USB_DEVICE_PLUG_IN_OPTIONS options;
-    NTSTATUS s;
+    NTSTATUS s; BOOLEAN retire=FALSE;
     if(!ra_profile_valid(profile,n,&in,&out)) return STATUS_INVALID_PARAMETER;
-    /* One child per driver lifetime; reconnect/re-enumeration is a later gate. */
-    if(a->Usb) return STATUS_DEVICE_BUSY;
+    WdfSpinLockAcquire(a->Lock);
+    s=(!a->Usb && ra_session_begin(&a->Session))?STATUS_SUCCESS:STATUS_DEVICE_BUSY;
+    if(NT_SUCCESS(s)) a->RetireAfterActivation=FALSE;
+    WdfSpinLockRelease(a->Lock);
+    if(!NT_SUCCESS(s)) return s;
     init=UdecxUsbDeviceInitAllocate(d);
-    if(!init) return STATUS_INSUFFICIENT_RESOURCES;
+    if(!init) { ra_session_failed(&a->Session); return STATUS_INSUFFICIENT_RESOURCES; }
     UdecxUsbDeviceInitSetSpeed(init,UdecxUsbHighSpeed);
     UdecxUsbDeviceInitSetEndpointsType(init,UdecxEndpointTypeSimple);
     s=UdecxUsbDeviceInitAddDescriptor(init,profile,18);
     if(NT_SUCCESS(s)) s=UdecxUsbDeviceInitAddDescriptor(init,profile+18,32);
     if(NT_SUCCESS(s)) s=UdecxUsbDeviceCreate(&init,WDF_NO_OBJECT_ATTRIBUTES,&a->Usb);
     if(init) UdecxUsbDeviceInitFree(init);
-    if(!NT_SUCCESS(s)) return s;
+    if(!NT_SUCCESS(s)) { ra_session_failed(&a->Session); return s; }
     s=AddEndpoint(d,a->Usb,0);
     if(NT_SUCCESS(s)) s=AddEndpoint(d,a->Usb,out);
     if(NT_SUCCESS(s)) s=AddEndpoint(d,a->Usb,in);
-    if(!NT_SUCCESS(s)) return s;
-    WdfSpinLockAcquire(a->Lock);
-    a->LastPollMs=KeQueryInterruptTime()/10000; a->Online=TRUE;
-    WdfSpinLockRelease(a->Lock);
+    if(!NT_SUCCESS(s)) { ra_session_failed(&a->Session); return s; }
     UDECX_USB_DEVICE_PLUG_IN_OPTIONS_INIT(&options); options.Usb20PortNumber=1;
     s=UdecxUsbDevicePlugIn(a->Usb,&options);
-    if(!NT_SUCCESS(s)) { WdfSpinLockAcquire(a->Lock); a->Online=FALSE; WdfSpinLockRelease(a->Lock); }
+    /* Do not publish ONLINE before PlugIn returns: callbacks can request reset
+     * during activation, but must not delete the child under the active call. */
+    WdfSpinLockAcquire(a->Lock);
+    if(NT_SUCCESS(s)) {
+        a->LastPollMs=KeQueryInterruptTime()/10000; (void)ra_session_online(&a->Session);
+        if(a->RetireAfterActivation) { retire=(BOOLEAN)ra_session_retire(&a->Session); s=STATUS_DEVICE_NOT_CONNECTED; }
+    } else ra_session_failed(&a->Session);
+    WdfSpinLockRelease(a->Lock);
+    if(retire) WdfWorkItemEnqueue(a->RetireWork);
     return s;
 }
 void BrokerCleanup(WDFFILEOBJECT file) {
-    ADAPTER *a=GetAdapter(WdfFileObjectGetDevice(file)); BOOLEAN owned=FALSE;
+    ADAPTER *a=GetAdapter(WdfFileObjectGetDevice(file)); BOOLEAN owned=FALSE,retire=FALSE;
     WdfSpinLockAcquire(a->Lock);
     if(a->Owner==file) {
-        owned=TRUE; a->Online=FALSE; a->Owner=NULL;
+        owned=TRUE; retire=(BOOLEAN)ra_session_retire(&a->Session); a->Owner=NULL;
         ra_ring_reset(&a->In); ra_ring_reset(&a->Out);
     }
     WdfSpinLockRelease(a->Lock);
     /* Drain rather than issuing a second purge that could replace an endpoint
      * lifecycle callback. Online=false prevents any new deferred reads. */
     if(owned) DrainOffline(a);
+    if(retire) WdfWorkItemEnqueue(a->RetireWork);
 }
 void BrokerIo(WDFQUEUE q, WDFREQUEST r, size_t outputSize, size_t inputSize, ULONG code) {
     WDFDEVICE d=WdfIoQueueGetDevice(q); ADAPTER *a=GetAdapter(d);
@@ -274,7 +354,7 @@ void BrokerIo(WDFQUEUE q, WDFREQUEST r, size_t outputSize, size_t inputSize, ULO
         s=code==RA_READ?WdfRequestRetrieveOutputBuffer(r,1,(PVOID*)&p,&length):WdfRequestRetrieveInputBuffer(r,1,(PVOID*)&p,&length);
         if(NT_SUCCESS(s)) {
             WdfSpinLockAcquire(a->Lock);
-            if(a->Owner!=file || !a->Online) s=STATUS_DEVICE_NOT_CONNECTED;
+            if(a->Owner!=file || a->Session.phase!=RA_ONLINE) s=STATUS_DEVICE_NOT_CONNECTED;
             else {
                 a->LastPollMs=KeQueryInterruptTime()/10000;
                 if(code==RA_READ) done=ra_ring_read(&a->Out,p,(ULONG)length);
@@ -294,6 +374,7 @@ NTSTATUS AddDevice(WDFDRIVER driver, PWDFDEVICE_INIT init) {
     WDFDEVICE d; ADAPTER *a; NTSTATUS s; WDF_OBJECT_ATTRIBUTES attrs,lockAttrs;
     WDF_IO_QUEUE_CONFIG queue; WDFQUEUE broker; WDF_FILEOBJECT_CONFIG file;
     WDF_TIMER_CONFIG timerConfig; WDFTIMER timer;
+    WDF_WORKITEM_CONFIG retireConfig;
     UDECX_WDF_DEVICE_CONFIG config;
     DECLARE_CONST_UNICODE_STRING(name,L"\\Device\\RASimUde");
     DECLARE_CONST_UNICODE_STRING(link,L"\\DosDevices\\RASimUde");
@@ -315,6 +396,8 @@ NTSTATUS AddDevice(WDFDRIVER driver, PWDFDEVICE_INIT init) {
     KeInitializeEvent(&a->ReadsCompleted,NotificationEvent,TRUE);
     WDF_OBJECT_ATTRIBUTES_INIT(&lockAttrs); lockAttrs.ParentObject=d;
     s=WdfSpinLockCreate(&lockAttrs,&a->Lock); if(!NT_SUCCESS(s)) return s;
+    WDF_WORKITEM_CONFIG_INIT(&retireConfig,RetireChild); retireConfig.AutomaticSerialization=FALSE;
+    s=WdfWorkItemCreate(&retireConfig,&lockAttrs,&a->RetireWork); if(!NT_SUCCESS(s)) return s;
     WDF_IO_QUEUE_CONFIG_INIT(&queue,WdfIoQueueDispatchManual);
     queue.PowerManaged=WdfFalse; queue.EvtIoCanceledOnQueue=CancelRead;
     WDF_OBJECT_ATTRIBUTES_INIT(&attrs); attrs.SynchronizationScope=WdfSynchronizationScopeNone;

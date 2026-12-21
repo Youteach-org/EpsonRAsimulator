@@ -43,3 +43,22 @@ Compilation proves toolchain/API consistency, not kernel correctness. User-mode
 tests prove shared logic and relay behavior, not USB enumeration or RC+ discovery.
 Before deployment, review kernel cancellation/removal, obtain USB descriptors and
 control-transfer evidence, and provide a signed driver and an isolated test target.
+
+## 2026-12-20 follow-up: descriptors and framed transport
+
+- [x] Characterize installed USB driver's descriptor selection and ROBT framing.
+- [x] Generate explicitly experimental descriptors with provenance; validate them.
+- [x] Implement fragmented ROBT translation and reset/purge retirement.
+- [x] Implement loopback USB/IP exporter and independent socket tests for a signed host.
+- [x] Verify official usbip-win2 package and Microsoft driver/catalog signatures.
+- [ ] Install signed host, verify actual enumeration/binding and RC+ USB discovery.
+
+Ruling: use the existing signed USB/IP host for runtime testing instead of loading
+our unsigned custom driver. RC+ remains on USB; USB/IP is internal loopback only.
+The earlier one-child limitation is superseded for normal retirement, but partial
+construction failure still requires host teardown. No kernel runtime claim.
+Review found activation/deletion and partial-frame purge races: activation now
+defers retirement; purge ends the session. USB/IP review found reconfiguration,
+configuration-state and unbounded close issues; fixed with fail-closed transport,
+configured export state and bounded close/abort. Clean-checkout tests use a local
+synthetic fixture. See the USB descriptors/framing report for provenance and gates.

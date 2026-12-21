@@ -5,6 +5,13 @@
 /* No OS dependencies: tested in user mode and compiled unchanged into the driver.
  * Caller must serialize access. Writes are atomic and never overwrite unread data. */
 #define RA_CAPACITY 65536u
+enum { RA_IDLE, RA_ATTACHING, RA_ONLINE, RA_RETIRING, RA_FAILED };
+typedef struct { unsigned int phase; } RA_SESSION;
+static int ra_session_begin(RA_SESSION *s) { if(s->phase!=RA_IDLE) return 0; s->phase=RA_ATTACHING;return 1; }
+static int ra_session_online(RA_SESSION *s) { if(s->phase!=RA_ATTACHING) return 0;s->phase=RA_ONLINE;return 1; }
+static int ra_session_retire(RA_SESSION *s) { if(s->phase!=RA_ONLINE) return 0;s->phase=RA_RETIRING;return 1; }
+static void ra_session_retired(RA_SESSION *s,int success) { if(s->phase==RA_RETIRING) s->phase=success?RA_IDLE:RA_FAILED; }
+static void ra_session_failed(RA_SESSION *s) { s->phase=RA_FAILED; }
 static int ra_lease_expired(unsigned long long last, unsigned long long now) {
     return now-last>=5000u;
 }

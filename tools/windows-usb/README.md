@@ -1,104 +1,73 @@
-# Windows virtual USB adapter — development implementation
+# Windows USB adapter — development and runtime test paths
 
-This implements a UDE/KMDF adapter and a user-mode relay. **It has not been loaded
-into a Windows kernel or detected by RC+. It is not a deployable Epson controller.**
-The user authorized this architecture on 2026-12-20. No RC+ Ethernet profile is
-needed by this design; an internal Android transport is separate from RC+'s USB
-selection.
+RC+ must select **USB**. An internal loopback bridge is separate from RC+'s
+connection type. No physical robot is opened and no user RC+ program is modified.
+**Windows enumeration and RC+ recognition have not yet been verified.**
 
-## Implemented
+## Current runtime path
 
-- `driver/adapter.c`: UDE host, explicit descriptor-driven child creation, default
-  control endpoint and two bulk endpoints, administrative broker interface,
-  64 KiB per-direction rings, maximum 32 deferred IN requests, owner cleanup,
-  cancellation, endpoint purge completion at PASSIVE_LEVEL, and a 5-second broker
-  lease checked every second. No default Epson identity is supplied.
-- Broker/file callbacks serialize with each other; endpoint queues are sequential
-  and use a shared spin lock. Deferred reads receive bytes oldest-first. Purging
-  waits for requests already retrieved for completion, not just queued requests.
-- `broker/`: full-duplex byte relay, bounded backpressure and socket send timeouts,
-  cancellation and disconnect cleanup. Connects only to `127.0.0.1:11002`, which
-  must be an owned simulator test endpoint or owned Android tunnel.
-- `shared/bridge_core.h`: actual kernel ring and descriptor validation code,
-  compiled unchanged in user-mode tests. Descriptor support is deliberately
-  restricted to USB 2 high speed, no strings, one configuration/interface/alternate,
-  one 512-byte bulk IN and one 512-byte bulk OUT. Unsupported profiles are rejected.
-- `RASimUde.inf`: root-enumerated development host package for Windows x64
-  10.0.16299 or later; passed WDK `InfVerif /w`.
+Use the legitimately signed usbip-win2 virtual host with `usbip/server.py`.
+The official v0.9.8.1 x64 package's UDE/filter drivers and their catalog membership
+were verified with `signtool /kp /c`. This avoids deploying our unsigned UDE driver.
+See [evidence and remaining gates](../../docs/superpowers/reports/2026-12-20-usb-descriptors-and-framing.md).
 
-USB OUT completion means accepted into the bounded transport buffer, not that a
-robot instruction finished. Only the existing simulator protocol/runtime may
-report instruction execution. Control requests not handled by UDE are stalled;
-endpoint reset explicitly returns unsupported. There are no fabricated ACKs.
+The export listens only on 127.0.0.1:3240, bus 1-1. It requires the owned simulator
+on 127.0.0.1:11002 before accepting import. The simulator can run on Windows for
+initial tests or behind an Android ADB tunnel. No Ethernet profile is used in RC+.
 
-## Build and checks
+After the signed virtual host has been installed through normal Windows admin
+approval, start the simulator, then:
 
-Prerequisites: Visual C++ x64 Build Tools, .NET Framework compiler and Windows SDK
-10.0.26100.0. The checked build used MSVC 14.50.35717. From repository root:
+```powershell
+./tools/windows-usb/Write-ExperimentalProfile.ps1
+python tools/windows-usb/usbip/server.py --descriptor-profile .work/windows-usb-build/epson-experimental-profile.bin
+# In another terminal, using the signed package's client:
+usbip.exe attach --remote 127.0.0.1 --bus-id 1-1 --once
+```
+
+The profile records cached Epson VID/PID/revision/class. Endpoints 81/02, high
+speed, 512-byte packets and absent optional strings are laboratory choices,
+not claimed hardware captures. The installed Epson driver's selection logic
+uses bulk type/direction rather than fixed addresses. Generated provenance is
+stored alongside the binary profile.
+
+The server implements standard descriptors/configuration, bulk IN/OUT, pending
+read cancellation and ROBT envelope translation. Unknown control operations stall;
+malformed frames or endpoint reconfiguration after traffic close the session.
+Buffers, pending requests, connection count and shutdown waits are bounded.
+It does not invent controller command replies or simulate successful execution.
+
+## Custom UDE source
+
+`driver/adapter.c` remains an unsigned alternative under development: UDE/KMDF
+host, admin-only broker IOCTLs, 64 KiB rings, 32 pending IN requests, 5-second
+lease, passive purge completion and activation-aware retirement. Reset/purge
+retire the framing session. Successful child retirement allows another attach;
+partial construction failure retains objects until host teardown. Driver Verifier,
+PnP, cancellation/reset races and runtime reconnect remain untested.
+
+`broker/RobtBridge.cs` translates Epson USB `ROBT` + uint32LE length envelopes
+into the simulator byte stream. Headers may arrive separately from payloads.
+The decoder accepts up to 100000 bytes; outgoing envelopes fit the 64 KiB IOCTL.
+The custom kernel currently rejects individual URBs above 65536 bytes; the
+USB/IP implementation accepts up to 100000. Actual driver URB behavior still
+requires runtime verification.
+
+## Reproducible checks
 
 ```powershell
 ./tools/windows-usb/Acquire-Wdk.ps1
 ./tools/windows-usb/Build.ps1
+python -m unittest discover -s tools/windows-usb/tests -p test_usbip.py -v
 ```
 
-The acquisition script downloads the official Microsoft WDK NuGet
-10.0.26100.6584, checks a pinned SHA-256, and extracts only under `.work/wdk`.
-It does not install software system-wide. Build outputs are ignored under
-`.work/windows-usb-build`: `RASimUde.sys`, `RASimUde.inf`, `RASimUsbBroker.exe`,
-and test executables. The driver is **unsigned**, and no catalog is generated.
-The build fails on compiler warnings, failing tests, link failures or invalid INF.
+`Build.ps1 -TestsOnly` runs C profile/ring/lifecycle tests, C# real socket relay
+and ROBT tests, and builds the broker. Full build additionally compiles/links the
+unsigned kernel driver and validates its INF with Microsoft's WDK. Outputs stay
+in ignored `.work/windows-usb-build`; no driver is installed by the build.
+Python tests are self-contained and require no generated profile, driver or robot.
 
-`Build.ps1 -TestsOnly` runs the shared C tests, actual local-socket broker tests
-and builds the broker without requiring WDK. Tests cover malformed/truncated
-profiles, invalid endpoints, ring overflow/wrap/reset, lease expiry, 64 KiB binary
-traffic with fragmented reads, backpressure, EOF, cancellation and failure deadlines.
-They do not simulate the Windows kernel or prove UDE request lifecycle correctness.
-
-No installer or security-setting changes are included. After a separately reviewed
-and signed deployment, the broker command would be:
-
-```text
-RASimUsbBroker --descriptor-profile <verified-50-byte-profile.bin>
-```
-
-No production profile is supplied: obtaining verified descriptor bytes is still
-required. The synthetic bytes in unit tests are not Epson descriptors and are not
-written to a profile file. The adapter rejects profiles outside its narrow support;
-extend validation and implementation together when evidence requires it.
-
-## Remaining gates before RC+ can use it
-
-1. Establish the Epson USB descriptor/control-transfer contract. The installed INF
-   confirms only VID/PID, not endpoint numbers or transfer semantics. The relay
-   currently assumes a raw byte stream, which is **unverified for Epson USB**.
-2. Implement any required vendor control requests, endpoint reset and USB-specific
-   framing. Do not replace these with guessed successful responses.
-3. Complete reconnect and rollback: this increment allows one child per driver
-   instance. A failure after child creation, a disconnect or lease expiration
-   requires an adapter restart; partially created objects live until teardown.
-   This is a recorded development limitation, not reconnect support.
-4. Exercise PnP removal, cancellation, reset, endpoint purge, overlapping cleanup,
-   hung broker and memory pressure using Driver Verifier on an isolated Windows
-   target. Source review fixes do not count as runtime proof of those paths.
-5. Produce a legitimately signed deployment package. Do not disable Secure Boot,
-   integrity checks or other Windows protections to load this development build.
-6. Verify RC+ USB discovery and full GUI startup, then transfer and execute a
-   simulator-only program. Existing Kotlin source-subset proofs are separate.
-
-## Evidence and decisions
-
-An independent source review found FIFO, cleanup/attach and deferred-request purge
-issues. The implementation now always queues nonempty IN requests, uses sequential
-endpoint dispatch, serializes broker cleanup/attach, and coordinates purge through
-passive work items and completion tracking. Runtime review remains required.
-
-Ruling: use bounded byte rings instead of request-ID messages for this first bulk
-transport implementation. Cost: USB transfer-boundary semantics may require a
-different bridge when characterized. Ruling: retain failed child objects until
-driver teardown rather than attempt untested live rollback. Cost: restart required.
-No claim that these decisions satisfy Epson's unknown USB contract.
-
-References: [Microsoft UDE implementation](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/writing-a-ude-client-driver),
-[WDF automatic synchronization](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/using-automatic-synchronization),
-[UDE purge completion](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/udecxusbendpoint/nf-udecxusbendpoint-udecxusbendpointpurgecomplete),
-[official WDK package](https://www.nuget.org/packages/Microsoft.Windows.WDK.x64/10.0.26100.6584).
+Remaining acceptance: signed host installed/healthy, actual USB/IP import,
+EpsonRobot driver binding, RC+ USB discovery/startup, simulator-only program
+execution and Android state synchronization. Passing these local tests is not
+proof of those acceptance criteria. Do not disable Windows signing protections.

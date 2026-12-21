@@ -10,8 +10,8 @@ public interface IUsbBridge : IDisposable {
 }
 
 public static class Relay {
-    // Raw stream relay is an explicit experimental transport assumption. No
-    // parsing, responses, credentials or controller execution occurs here.
+    // Transport-neutral payload relay. Production wraps the USB bridge with
+    // RobtBridge; no controller responses or execution occur here.
     public static void Run(IUsbBridge bridge,TcpClient client,CancellationToken cancellation) {
         using(client)
         using(var stop=CancellationTokenSource.CreateLinkedTokenSource(cancellation)) {
@@ -34,7 +34,7 @@ public static class Relay {
                     }
                 });
                 try {
-                    var bytes=new byte[65536];
+                    var bytes=new byte[65528]; // Room for the USB envelope in a 64 KiB IOCTL.
                     while(!stop.IsCancellationRequested) {
                         int n=stream.Read(bytes,0,bytes.Length);
                         if(n==0) break;
