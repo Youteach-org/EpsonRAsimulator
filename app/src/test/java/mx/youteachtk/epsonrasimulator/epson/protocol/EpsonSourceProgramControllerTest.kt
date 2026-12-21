@@ -7,6 +7,44 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonSourceProgramControllerTest {
+    @Test fun reconnectedPeerCanCloseAndReopenAnIdleProjectWithoutLosingFiles() {
+        val store=EpsonProjectFileStore(); put(store,"Function main\nWait 1\nFend")
+        val runtime=AppRuntimeFactory.createDefault().runtime
+        val controller=EpsonSourceProgramController(runtime,store)
+        val first=EpsonProgramProtocol(123,controller)
+        fun request(op:Long,parameter:Long=0)=EpsonFrame(1,0,op,parameter,0,ByteArray(4))
+        assertEquals(0x65L,first.respond(request(0x15e))?.opcode)
+        assertEquals(0x65L,first.respond(request(0x193))?.opcode)
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(1200))
+        first.close()
+        val next=EpsonProgramProtocol(123,controller)
+        assertEquals(1L,next.respond(request(0x16b))?.parameter)
+        assertEquals(0x65L,next.respond(request(0x15f))?.opcode)
+        assertEquals(0L,next.respond(request(0x16b))?.parameter)
+        assertEquals(4660L,next.respond(request(0x193))?.parameter)
+        assertEquals(0x65L,next.respond(request(0x15f))?.opcode)
+        assertEquals(0x65L,next.respond(request(0x15e))?.opcode)
+        assertEquals(0x65L,next.respond(request(0x193))?.opcode)
+        next.close()
+    }
+
+    @Test fun closeProjectRejectsActiveTasksAndMalformedRequestsWithoutChangingState() {
+        val store=EpsonProjectFileStore(); put(store,"Function main\nWait 5\nFend")
+        val runtime=AppRuntimeFactory.createDefault().runtime
+        val controller=EpsonSourceProgramController(runtime,store)
+        val protocol=EpsonProgramProtocol(123,controller)
+        fun request(op:Long,parameter:Long=0)=EpsonFrame(1,0,op,parameter,0,ByteArray(4))
+        assertTrue(controller.open())
+        assertEquals(4660L,protocol.respond(request(0x15f,1))?.parameter)
+        assertTrue(controller.isOpen)
+        assertEquals(0x65L,protocol.respond(request(0x193))?.opcode)
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(1))
+        assertEquals(4660L,protocol.respond(request(0x15f))?.parameter)
+        assertTrue(controller.isOpen)
+        assertEquals(TaskStatus.WAITING,runtime.state.taskState.tasks.values.single().status)
+        protocol.close()
+    }
+
     @Test fun taskNotificationsFollowRealRuntimeTransitionsWithoutTickFlooding() {
         val store=EpsonProjectFileStore(); put(store,"Function main\nWait 1\nOn 74\nFend")
         val runtime=AppRuntimeFactory.createDefault().runtime

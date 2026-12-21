@@ -1,0 +1,90 @@
+"""Restore the owned Android tunnel and loopback USB import after ADB returns.
+
+This never restarts ADB, changes drivers, opens RC+, or sends robot commands.
+transport-ready means the transport exists, NOT that RC+ has negotiated a session.
+"""
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path
+import subprocess
+import time
+
+
+def run_command(args):
+    return subprocess.run(args, capture_output=True, text=True, errors='replace',
+                          timeout=6, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+
+
+def recover(adb, usbip, serial, run=run_command):
+    try:
+        return _recover(adb, usbip, serial, run)
+    except subprocess.TimeoutExpired:
+        return 'command-timeout'
+    except OSError:
+        return 'command-unavailable'
+
+
+def _recover(adb, usbip, serial, run):
+    result = run([adb, 'devices'])
+    if result.returncode:
+        return 'adb-query-failed'
+    states = [parts[1] for line in result.stdout.splitlines()
+              if len(parts := line.split()) >= 2 and parts[0] == serial]
+    if not states:
+        return 'device-missing'
+    if states != ['device']:
+        return 'device-' + (states[0] if states[0] in ('offline', 'unauthorized') else 'unavailable')
+    result = run([adb, 'forward', '--list'])
+    if result.returncode:
+        return 'forward-query-failed'
+    mappings = [parts for line in result.stdout.splitlines()
+                if len(parts := line.split()) == 3 and parts[1] == 'tcp:11002']
+    if mappings and mappings != [[serial, 'tcp:11002', 'tcp:10001']]:
+        return 'forward-conflict'
+    if not mappings:
+        # Atomic no-rebind also protects against another process winning the race.
+        result = run([adb, '-s', serial, 'forward', '--no-rebind', 'tcp:11002', 'tcp:10001'])
+        if result.returncode:
+            return 'forward-unavailable'
+    result = run([usbip, 'port'])
+    if result.returncode:
+        return 'usb-query-failed'
+    target = '-> usbip://127.0.0.1:3240/1-1'
+    if target not in (line.strip() for line in result.stdout.splitlines()):
+        run([usbip, 'attach', '--remote', '127.0.0.1', '--bus-id', '1-1', '--once'])
+        # A concurrent auto-import can make attach fail even though the device
+        # is now present; verify the resulting state instead of trusting stdout.
+        result = run([usbip, 'port'])
+        if result.returncode or target not in (line.strip() for line in result.stdout.splitlines()):
+            return 'usb-import-unavailable'
+    return 'transport-ready'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--adb', required=True, type=Path)
+    parser.add_argument('--usbip', required=True, type=Path)
+    parser.add_argument('--serial', required=True)
+    parser.add_argument('--watch', action='store_true', help='Check every 3 seconds until stopped')
+    args = parser.parse_args()
+    if not args.adb.is_file() or not args.usbip.is_file():
+        parser.error('ADB and USB/IP executable files must exist')
+    if not args.serial or args.serial.startswith('-') or any(c.isspace() for c in args.serial):
+        parser.error('A single explicit device serial is required')
+    previous = None
+    try:
+        while True:
+            state = recover(str(args.adb.resolve()), str(args.usbip.resolve()), args.serial)
+            if state != previous:
+                print(json.dumps({'time': datetime.now().astimezone().isoformat(), 'state': state}), flush=True)
+                previous = state
+            if not args.watch:
+                return 0 if state == 'transport-ready' else 1
+            time.sleep(3)
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

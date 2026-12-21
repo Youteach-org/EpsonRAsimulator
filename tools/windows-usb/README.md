@@ -99,8 +99,9 @@ Do not run recovery commands during an active RC+ session. This is an observed
 recovery combination, not a proven diagnosis of the underlying disconnect.
 See [official release notes](https://developer.android.com/tools/releases/platform-tools).
 
-Remaining acceptance includes GUI task notifications, pause/stop and speed/power
-controls, broader source-language support and transparent session reconnect.
+Remaining acceptance includes motor/power controls, broader source-language
+support and recovery from persistent ADB transport failures. GUI task
+notifications, pause/stop and speed factor have separate acceptance reports.
 `JvmProtocolProbe --usb-lab` is a bounded 15-minute Windows test host, not a
 permanent Android bridge. Passing startup does not prove execution or motion.
 Do not disable Windows signing protections.
@@ -119,3 +120,29 @@ ends its session. Start the server and reconnect RC+ afterward; no interrupted
 program resumes automatically. Raw ADB offline/read failures are distinct from
 an available ADB device whose application port refuses connections. See
 [stability evidence](../../docs/superpowers/reports/2026-12-21-usb-session-stability.md).
+
+## Restore the transport after ADB reconnects
+
+ADB reconnection removes its forwarding table and the imported virtual USB
+device. `recover_android_usb.py` repairs these when the explicitly selected
+tablet returns online. Start the Android server and owned loopback exporter
+first, then run with the actual installed executable paths:
+
+```powershell
+python tools/windows-usb/recover_android_usb.py --adb <adb.exe> --usbip <usbip.exe> --serial <tablet-serial> --watch
+```
+
+Without `--watch`, it performs one recovery attempt. With it, checks run every
+three seconds, each subprocess has a six-second deadline, and only state changes
+are printed as JSON. Stop with Ctrl+C. No service or Windows startup entry is
+installed. Run only one supervisor for the laboratory bridge.
+
+It restores only tcp:11002 -> tcp:10001 and imports only loopback bus 1-1.
+Conflicting forwards are reported and never overwritten (`--no-rebind`).
+Offline/unauthorized/missing devices remain waiting; no ADB restart, USB driver
+change, authorization prompt acceptance, RC+ command or motion replay occurs.
+`transport-ready` means the forward and USB import exist, not that Android's
+listener is healthy or RC+ has negotiated a connection. After a real drop,
+acknowledge RC+'s disconnect notice and reconnect its USB profile. A physical
+link failure still interrupts the current session; this is recovery, not a
+promise of uninterrupted execution through disconnected hardware.

@@ -1,6 +1,25 @@
 # Continuación Epson RA — 2026-12-21
 
-## Estado más reciente: cierre por inactividad corregido y probado
+## Estado más reciente: recuperación del puente y recompilación después de caída
+
+Añadido supervisor `tools/windows-usb/recover_android_usb.py`: al volver ADB,
+restaura el reenvío y la importación USB sin reiniciar ADB ni repetir movimientos.
+Probado dos veces con pérdida controlada; ambos recursos volvieron en la ventana
+de cinco segundos. Queda activo un proceso oculto de laboratorio; PID y registros
+en `.work/usb-recovery-watch.*`. No se instala arranque automático de Windows.
+
+Corregido 4660 al recompilar tras reconectar: operación 0x15F cierra realmente el
+proyecto en reposo y conserva archivos para reabrir. APK actualizado instalado:
+`.work/usbip-package/android-usb-recovery.apk`. 878 pruebas JVM aprobadas, una
+omitida; 16 pruebas Python aprobadas. RC+ recompiló a las 00:38:11 y ejecutó main
+de 00:38:47 a 00:39:00; Android movió los seis ejes y terminó en la postura prevista.
+Programa del usuario intacto. [Informe y pendientes](superpowers/reports/2026-12-21-usb-recovery.md).
+
+Tras una caída auténtica, cerrar el aviso y reconectar el perfil USB de RC+;
+no hay continuidad transparente de la sesión. La causa física de los errores
+históricos de ADB sigue sin demostrarse. No confundir recuperación con prevención.
+
+## Estado anterior: cierre por inactividad corregido y probado
 
 El servidor activo mantiene encendida la pantalla de Visual Lab y restaura el
 estado anterior al detenerlo o salir. La versión corregida está instalada.

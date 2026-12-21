@@ -61,6 +61,15 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             pointTables=tables;functions=compiled;true
         } catch (_: IllegalArgumentException) { false }
     }
+    /** A reconnected GUI closes the previous project before recompiling.
+     * Keep committed files and terminal task identity for a later reopen. */
+    fun closeProject(): Boolean {
+        if (runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) return false
+        functions=null
+        pointTables=emptyMap()
+        owner=null
+        return true
+    }
     fun start(peer: Any, function: String): Boolean {
         val actions=functions?.get(function.lowercase(Locale.ROOT)) ?: return false
         if(actions.isEmpty()) return false // configuration-only helpers are callable, not runnable entry points
