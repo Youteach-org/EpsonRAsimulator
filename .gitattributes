@@ -1,0 +1,2 @@
+# Epson RC+ 7.5 requires Windows line endings for imported SPEL source.
+tools/protocol/examples/*.prg text eol=crlf

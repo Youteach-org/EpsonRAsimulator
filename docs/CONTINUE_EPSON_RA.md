@@ -1,6 +1,41 @@
 # Continuación Epson RA — 2026-12-21
 
-## Estado más reciente: recuperación del puente y recompilación después de caída
+## Estado más reciente: tarea distinta y caída USB espontánea documentada
+
+RAUsbLab usa ahora `tools/protocol/examples/UsbWarehouseInspection.prg`: diez
+movimientos, tres estaciones y cambios de orientación de muñeca, usando los seis
+ejes. RC+ compiló a las 01:07:44 y ejecutó de 01:08:25 a 01:09:27 en Android.
+Lecturas de la tablet confirmaron las tres estaciones y la postura final.
+No recoge objetos: es una secuencia de inspección con marcadores de E/S simulados.
+Programa del usuario intacto. 879 pruebas JVM aprobadas, una omitida; 24 Python.
+
+Corregido el ejemplo para importación en RC+: necesita CRLF. LF solo produjo
+3100 en línea 1; el mismo texto con CRLF compiló. `.gitattributes` conserva ese
+formato en ejemplos SPEL. Usar Recompilar si se sustituyó el archivo externamente.
+
+Auto Connect nativo habilitado con perfil USB. Tras reconocer el aviso de pérdida,
+abrir Ejecutar (F5) reconecta y compila sin pulsar Conectar; Iniciar sigue explícito.
+Probado con pérdida controlada y nuevamente con caída espontánea a las 01:09:33:
+RC+ recompiló a las 01:10:02 e inició la nueva secuencia a las 01:10:28.
+Terminó a las 01:11:30; lecturas nuevas de Android confirmaron movimiento y
+postura final. Reconexión, compilación y ejecución verificadas tras la caída real.
+
+La aceptación de 20 minutos FALLÓ. Última muestra estable a 1110.61 segundos;
+después ADB registró read failed / Input-output error y Android USB se reenumeró.
+No se ordenó un reinicio del enlace en ese momento. No atribuir todavía la causa
+a cable, controlador o ahorro de energía: falta aislarla. El supervisor permanece
+activo; no reinicia ADB ni reanuda movimientos. El aviso modal de RC+ todavía
+requiere reconocimiento. Pendientes: causa del reinicio USB, aceptación prolongada
+sin caídas y comportamiento tras reinicio de PC/tablet. No declarar conexión
+ininterrumpida ni reconexión desatendida completa.
+
+[Informe completo](superpowers/reports/2026-12-21-rcplus-autoconnect.md).
+Evidencia privada en `.work/warehouse-android-joints.json`,
+`.work/warehouse-after-recovery.json`, `.work/usb-autoconnect-long-soak.json`
+y `.work/usb-spontaneous-drop-android.log`. Los últimos dos registros de la primera
+captura de articulaciones reutilizaron XML tras fallo de ADB y no son evidencia.
+
+## Estado anterior: recuperación del puente y recompilación después de caída
 
 Añadido supervisor `tools/windows-usb/recover_android_usb.py`: al volver ADB,
 restaura el reenvío y la importación USB sin reiniciar ADB ni repetir movimientos.

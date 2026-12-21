@@ -1,5 +1,20 @@
 # Native source-program interoperability test
 
+## Three-station inspection example
+
+`examples/UsbWarehouseInspection.prg` visits left, upper and right inspection
+poses, changes wrist orientation at each station and returns to its waiting pose.
+It contains ten joint moves using all six axes and three subroutine calls.
+Output 73 marks an inspection interval; output 74 marks completion. These are
+simulated markers, not physical sensors or object pickup. Run only in the isolated
+simulator laboratory project. The runtime regression checks completion, all three
+intervals, final joints and absence of a collision stop.
+
+Import SPEL files into RC+ with CRLF line endings. RC+ 7.5.3 rejected this example
+with LF-only endings as syntax error 3100 on line 1; the identical source with
+CRLF compiled successfully. Git attributes preserve CRLF for checked-out examples.
+If replacing an already compiled file externally, use Project / Rebuild.
+
 `run_jvm_program_probe.py` verifies the installed Epson COM client against the
 same Kotlin controller/runtime used by Android. This is not a full RC+ GUI test.
 

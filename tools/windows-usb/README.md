@@ -153,7 +153,8 @@ In **Setup / PC to Controller Communications**, select USB, enable **Auto Connec
 and Apply. This uses RC+'s existing connection preference; it does not modify a
 SPEL program. With RC+ 7.5.3, after the bridge returns and the disconnect notice
 is acknowledged, opening **Run / Execute (F5)** reconnects USB and builds the
-project without pressing Connect. Build itself may be disabled while disconnected.
+project without pressing Connect. Close the Run window before manual rebuilding;
+Build may also be disabled when RC+ considers the project already up to date.
 The Run window still requires an explicit Start; interrupted work is not replayed.
 
 This is operation-triggered reconnection, not unattended reconnection behind a
