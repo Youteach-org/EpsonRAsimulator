@@ -125,7 +125,7 @@ class EpsonTcpServer(
                         val request = EpsonFrameCodec.read(peer.getInputStream(), maxPayload = 65536) ?: break
                         synchronized(lock) {
                             current = current.copy(received = current.received + 1, lastOpcode = request.opcode)
-                            record("RX 0x${request.opcode.toString(16)} A=${request.fieldA} B=${request.fieldB} len=${request.declaredLength}")
+                            record("RX 0x${request.opcode.toString(16)} A=${request.fieldA} B=${request.fieldB} param=${request.parameter} len=${request.declaredLength}")
                         }
                         if (session != null) session.receive(request)
                         else handler(request).forEach { send(it) }

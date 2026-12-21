@@ -81,10 +81,16 @@ execution remain separate acceptance work.
 - [x] Verify GUI Print and six-joint Go JA against the actual simulator runtime on Windows.
 - [x] Verify native Epson USB source upload/start/halt/resume/finish/abort on an owned fixture.
 - [ ] Repeat against Android; ADB still absent/offline after reconnection.
-- [ ] Complete GUI Run-window project transfer/execution and unsupported source semantics.
+- [x] Verify GUI project transfer and Run-window main startup with actual Windows runtime motion.
+- [ ] Verify GUI task notifications, speed/power and pause/stop controls; expand unsupported source semantics.
 - [ ] Verify client reconnect without retiring/reimporting the virtual USB device.
 
 854 JVM tests and eight Python USB/IP tests pass; APK builds. Source execution
 through the native client and GUI command motion are distinct verified paths.
 No claim of full Android or arbitrary-project compatibility. See the report for
 actual joint targets and remaining gates.
+
+Latest GUI checkpoint: metadata query 8C/8D and main entry 193/0 implemented.
+RAUsbLab builds without errors, uploads all project files, and Iniciar runs its
+source to [5,-5,10,5,5,10] on the Windows runtime. 857 JVM tests pass; APK builds.
+Android installation of the latest fixes remains pending after ADB disappeared.

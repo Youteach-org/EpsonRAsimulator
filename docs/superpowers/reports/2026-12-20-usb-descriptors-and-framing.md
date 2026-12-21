@@ -201,11 +201,51 @@ The native C# probe compiles with the existing x86 framework-reference warnings.
 The runtime host accepts a bounded lifetime argument (1..3600 seconds); this
 session used 1800. This timeout belongs only to the Windows diagnostic host.
 
-Outstanding: Android-backed verification (ADB absent/offline despite Windows
+Outstanding at that checkpoint: Android-backed verification (ADB absent/offline despite Windows
 seeing the Samsung interface), GUI Run-window project transfer/execution,
 compiled objects and unsupported SPEL constructs. Switching USB clients required
 detach/attach to establish a fresh backend session; transparent reconnect is not
 yet verified. Native source execution is not proof of arbitrary RC+ projects.
+
+### GUI build and Run-window main checkpoint
+
+Created the owned `RAUsbLab` project under `.work/rcplus-usb-projects`, exposed to
+RC+'s project picker by the `C:\EpsonRC70\projects\CodexRALab` junction. Its only
+program turns output 73 on, waits one second, turns it off, and moves with
+`Go JA(5,-5,10,5,5,10)`. No user project was opened or changed.
+
+The GUI aborted transfer after Main.prg and robot1.pts because 8C
+(`SpelGetFileInfomation`) was unsupported. An isolated virtual reference returned
+8D with 82 bytes for an existing owned file, or error 1103 for a missing file.
+The first 40 bytes match the upload metadata: attributes, size, 16-bit transfer
+checksum, reserved bytes and three FILETIMEs. The store now atomically retains
+the meaningful metadata with committed content, clears reserved reply bytes and
+serves read-only queries without disrupting an in-progress upload. Failed and
+incomplete transfers never publish metadata.
+
+After the fix, RC+ displayed **Compilacion completa, sin errores** and transferred
+Main.prg, robot1.pts, RAUsbLab.sprj, RAUsbLab.obj, IOLabels.dat, UserErrors.dat and
+RAUsbLab.vis. Loading still validates/interprets the supported source subset;
+accepting an .obj upload does not imply compiled-object execution.
+
+The Run window then exposed a different 4660: its main entry uses
+`SpelRunRemote(0)` / 193 parameter 0 rather than named `SpelStartTask` / 1C2.
+That entry now starts the same validated source controller. Unmapped numbered
+entries remain rejected. At 20:52 local, GUI Iniciar showed **Tarea main iniciada**;
+the Windows runtime independently logged intermediate joints [2.2,-2.2,4.4,
+2.2,2.2,4.4] and [4.72,-4.72,9.44,4.72,4.72,9.44], then the exact requested
+[5,-5,10,5,5,10] with motion ownership released. Thus GUI project transfer and
+main startup with actual simulated motion are verified on Windows.
+
+857 JVM tests pass with no failures/errors; APK build succeeds. Both metadata
+regressions and the GUI main-start regression failed before implementation.
+GUI task-status notifications, speed/power controls and pause/stop controls still
+need acceptance work; no claim of full GUI or arbitrary SPEL compatibility.
+
+ADB briefly recovered and installed the preceding GUI-console APK successfully.
+The subsequent metadata APK installation failed when the device disappeared;
+the final build including 193 has not been installed or verified on Android.
+Do not confuse the Windows runtime proof with an Android-backed session.
 
 Continue RC+ USB hardware/configuration startup validation. Exercise a simulator-only
 program and Android state before claiming complete integration. If enumeration

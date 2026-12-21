@@ -37,12 +37,18 @@ object EpsonUsbRuntimeFixture {
                     }
                     server.start(11002)
                     println("READY runtime loopback:11002; simulation only; lifetime=${seconds}s")
+                    var received=-1L
                     repeat(seconds) {
                         Thread.sleep(1000)
                         if (ticker.isDone) ticker.get() // surface runtime failures
                         owner.submit {
                             println("JOINTS=${runtime.state.jointState.values} OWNER=${runtime.state.motionOwner}")
                         }.get()
+                        val status=server.status()
+                        if (status.received != received) {
+                            received=status.received
+                            status.log.takeLast(40).forEach(::println)
+                        }
                     }
                 }
             } finally {

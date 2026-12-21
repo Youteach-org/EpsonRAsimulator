@@ -57,5 +57,13 @@ interop and run `--isolated-usb-lab` with a 20-second external timeout. It check
 the simulator model/serial before writing its own `.work/UsbProgramProbe.prg` and
 transferring it. It finds the source task by name because earlier manual motions
 can occupy preceding task slots. Successful native execution does not verify the
-GUI Run window or compiled-project downloads. The Android-backed path remains
+GUI Run window or compiled-project downloads by itself. The Android-backed path remains
 unverified while ADB is unavailable.
+
+The separate GUI `RAUsbLab` test now completes build/project download and starts
+`main` from the Run window with actual joint motion on the Windows fixture.
+8C returns 82-byte 8D metadata only for committed files (1103 when absent),
+preserving uploaded attributes, size, checksum and timestamps across sessions.
+193 parameter 0 maps to source `main`; other numbered entries are rejected.
+The GUI transfers .obj files but execution still requires supported .prg source.
+GUI task notifications, speed/power and pause/stop behavior remain unverified.

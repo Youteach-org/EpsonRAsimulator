@@ -6,6 +6,48 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonFileTransferProtocolTest {
+    @Test fun fileInformationSurvivesReleaseAndReconnectWithUploadedMetadata() {
+        val store=EpsonProjectFileStore()
+        val session=EpsonFileTransferProtocol(123,store)
+        val metadata=header("Main.prg",3)
+        val fields=ByteBuffer.wrap(metadata).order(ByteOrder.LITTLE_ENDIAN)
+        fields.putShort(8,0x1234.toShort())
+        for (offset in listOf(16,24,32)) fields.putLong(offset,133000000000000000L+offset)
+        metadata[12]=99 // reserved bytes are not returned to the client
+        session.respond(frame(0x97,1,path("Main.prg")))
+        session.respond(frame(0x14,bytes=metadata))
+        session.respond(frame(0x15,0x10003,byteArrayOf(1,2,3)))
+        session.respond(frame(0x17))
+        session.respond(frame(0x97,5))
+        session.close()
+        val reply=EpsonFileTransferProtocol(124,store).respond(frame(0x8c,bytes=path("MAIN.PRG")))
+        assertNotNull(reply)
+        assertEquals(0x8dL,reply!!.opcode)
+        assertEquals(82,reply.declaredLength)
+        val result=ByteBuffer.wrap(reply.payload).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(32,result.getInt(0)); assertEquals(3,result.getInt(4))
+        assertEquals(0x1234.toShort(),result.getShort(8))
+        for (offset in listOf(16,24,32)) assertEquals(fields.getLong(offset),result.getLong(offset))
+        assertTrue(reply.payload.copyOfRange(10,16).all { it==0.toByte() })
+        assertTrue(reply.payload.copyOfRange(40,82).all { it==0.toByte() })
+    }
+
+    @Test fun metadataReadsNeverPublishStagedFilesOrInterruptTransfer() {
+        val session=EpsonFileTransferProtocol(1,EpsonProjectFileStore())
+        session.respond(frame(0x97,1,path("main.prg")))
+        session.respond(frame(0x14,bytes=header("main.prg",1)))
+        val missing=session.respond(frame(0x8c,bytes=path("main.prg")))
+        assertNotNull(missing)
+        assertEquals(1103L,missing!!.parameter)
+        assertEquals(4660L,session.respond(frame(0x8c,1,path("main.prg")))!!.parameter)
+        assertEquals(4660L,session.respond(frame(0x8c,bytes=path("../escape")))!!.parameter)
+        assertEquals(0x16L,session.respond(frame(0x15,0x10001,byteArrayOf(7)))!!.opcode)
+        assertEquals(0x65L,session.respond(frame(0x17))!!.opcode)
+        assertEquals(0x8dL,session.respond(frame(0x8c,bytes=path("main.prg")))!!.opcode)
+        session.close()
+        assertEquals(4660L,session.respond(frame(0x8c,bytes=path("main.prg")))!!.parameter)
+    }
+
     @Test fun projectIdentityReportsNoLoadedProjectWithoutDisturbingUpload() {
         val store=EpsonProjectFileStore()
         val session=EpsonFileTransferProtocol(123,store)

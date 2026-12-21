@@ -8,11 +8,17 @@ class EpsonProgramProtocol(private val node: Int, private val programs: EpsonSou
     private var closed=false
     init { require(node in 0..65535) }
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode !in setOf(0x15eL,0x16bL,0x1c2L,0x1c3L,0x1c4L,0x1c5L)) return null
+        if (request.opcode !in setOf(0x15eL,0x16bL,0x193L,0x1c2L,0x1c3L,0x1c4L,0x1c5L)) return null
         fun reply(op: Long, parameter: Long=0, body: ByteArray=ByteArray(4)) = EpsonFrame(request.fieldA,node,op,parameter,0,body)
         fun reject() = reply(0x66,4660)
         fun ack() = reply(0x65,body=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(request.opcode.toInt()).array())
         if (closed || request.declaredLength < 0 || request.wireBody.size != maxOf(4,request.declaredLength)) return reject()
+        if (request.opcode == 0x193L) {
+            // RC+ Run window uses SpelRunRemote(0) for main, not SpelStartTask.
+            // Other numbered entry points are not mapped by this source subset.
+            if (request.parameter != 0L || request.declaredLength != 0) return reject()
+            return if (programs.start(this,"main")) ack() else reject()
+        }
         if (request.opcode == 0x1c2L) {
             if (request.parameter != 0L || request.declaredLength !in 2..65) return reject()
             val bytes=request.payload
