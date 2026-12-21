@@ -8,6 +8,25 @@ import java.nio.ByteOrder
 class EpsonControllerStateProtocolTest {
     private fun query() = EpsonFrame(2, 0, 0x1f4, 511, 0, ByteArray(4))
 
+    @Test fun selectingExistingProgramModeIsIdempotentAndPreservesCollision() {
+        val protocol=EpsonControllerStateProtocol(123) { EpsonControllerStateSnapshot(true) }
+        val request=EpsonFrame(2,0,0x199,4,1,ByteArray(4))
+        repeat(2) {
+            val reply=protocol.respond(request)
+            assertNotNull(reply)
+            assertEquals(0x65L,reply!!.opcode)
+            assertEquals(0L,reply.parameter)
+            assertArrayEquals(byteArrayOf(0x99.toByte(),1,0,0),reply.wireBody)
+        }
+        val state=ByteBuffer.wrap(protocol.respond(query())!!.payload).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(3,state.getShort(8).toInt())
+        assertEquals(4660,state.getShort(22).toInt())
+        for (bad in listOf(request.copy(parameter=3),request.copy(declaredLength=0),
+                request.copy(wireBody=byteArrayOf(1,0,0,0)),request.copy(wireBody=byteArrayOf())))
+            assertEquals(0x66L,protocol.respond(bad)!!.opcode)
+        assertEquals(0x66L,EpsonControllerStateProtocol(123) { null }.respond(request)!!.opcode)
+    }
+
     @Test fun stateReportsOnlyKnownFieldsAndTracksCollisionWithoutClearingIt() {
         var stopped = false
         val protocol = EpsonControllerStateProtocol(123) { EpsonControllerStateSnapshot(stopped) }

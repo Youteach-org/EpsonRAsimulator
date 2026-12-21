@@ -26,11 +26,42 @@ class EpsonRobotConfigurationProtocol(
     init { require(nodeField in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L,0x371L,0x33fL)) return null
+        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L,0x371L,0x33fL,0xd5L,0xdfL,0x279L,0xd2L)) return null
         fun reject() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
         if (request.declaredLength != 0 || request.wireBody.size != 4) return reject()
         val current = snapshot() ?: return reject()
         if (current.robot.id != EpsonRobotCatalog.C4_A601S.id || current.robot.joints.size != 6) return reject()
+        if (request.opcode == 0xd2L) {
+            // SpelGetRemoteIn / SpelGetRemoteOut select 2 / 5 in the high WORD.
+            // This PC-controlled runtime has no remote signal assignments.
+            // Reply parameter counts DWORD entries, not payload bytes.
+            if (request.parameter !in setOf(2L shl 16,5L shl 16)) return reject()
+            return EpsonFrame(request.fieldA,nodeField,0xd3,0,0,ByteArray(4))
+        }
+        if (request.opcode == 0xdfL) {
+            if (request.parameter != 1L) return reject()
+            // SpelGetJointExist: four WORDs: installed joints, manual brakes,
+            // SFree support, mechanical calibration. Only six joints are present;
+            // this virtual runtime has no physical brake/free/calibration service.
+            val body = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+            body.putShort(0,((1 shl current.robot.joints.size)-1).toShort())
+            return EpsonFrame(request.fieldA,nodeField,0xe0,0,8,body.array())
+        }
+        if (request.opcode == 0xd5L) {
+            val axis = ByteBuffer.wrap(request.wireBody).order(ByteOrder.LITTLE_ENDIAN).int
+            if (request.parameter != 1L || axis !in 1..2) return reject()
+            // SpelGetAdditionalSTAxis: fixed model-name area (256 bytes) then
+            // joint type DWORD. No S/T axis is installed in the active model.
+            return EpsonFrame(request.fieldA,nodeField,0xd6,0,260,ByteArray(260))
+        }
+        if (request.opcode == 0x279L) {
+            if (request.parameter != 0L) return reject()
+            // SpelGetGripperDefined: six DWORD flags per slot, fifteen slots per
+            // robot. These are Epson function definitions, not the scene gripper.
+            // No Epson gripper functions have been defined in this controller.
+            val body = ByteArray(15*6*4)
+            return EpsonFrame(request.fieldA,nodeField,0x27a,body.size.toLong(),body.size,body)
+        }
         if (request.opcode == 0x33fL) {
             if (request.parameter !in 1L..16L) return reject()
             // SpelGetEncoder describes external conveyor encoder assignments,

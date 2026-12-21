@@ -27,11 +27,33 @@ class EpsonSimulationProtocol(
     private val version: () -> String = { EpsonProtocolVersions.CONTROLLER_FEATURE_LEVEL }
 ) {
     init { require(nodeField in 0..65535) }
+    // FILETIME is UTC in 100 ns ticks since 1601. This is a controller-local
+    // clock; synchronization never calls an OS time-setting API.
+    @Volatile private var controllerClock =
+        (System.currentTimeMillis()*10000L + 116444736000000000L) to clockMillis()
 
     /** Observed greeting profile; only validated with the isolated Ethernet COM probe. */
     fun greeting() = EpsonFrame(0, nodeField, 0x0f, 2, 0, byteArrayOf(0xdc.toByte(), 5, 0, 0))
 
     fun respond(request: EpsonFrame): EpsonFrame? {
+        if (request.opcode == 0x7fL || request.opcode == 0x80L) {
+            fun rejectDate() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
+            if (request.parameter != 0L) return rejectDate()
+            if (request.opcode == 0x7fL) {
+                if (request.declaredLength != 180 || request.wireBody.size != 180) return rejectDate()
+                val ticks=java.nio.ByteBuffer.wrap(request.wireBody).order(java.nio.ByteOrder.LITTLE_ENDIAN).long
+                if (ticks !in 0L..2650467743999999999L) return rejectDate()
+                // Remaining 172 bytes are Windows timezone metadata. UTC clock
+                // reads do not apply that offset or change the host timezone.
+                controllerClock=ticks to clockMillis()
+                return EpsonFrame(request.fieldA,nodeField,0x65,0,0,byteArrayOf(0x7f,0,0,0))
+            }
+            if (request.declaredLength != 0 || request.wireBody.size != 4) return rejectDate()
+            val (ticks,at)=controllerClock
+            val delta=(clockMillis()-at).coerceIn(0,(2650467743999999999L-ticks)/10000)
+            val body=java.nio.ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN).putLong(ticks+delta*10000).array()
+            return EpsonFrame(request.fieldA,nodeField,0x81,0,8,body)
+        }
         if (request.opcode == 0x0fL && request.parameter == 4L && request.declaredLength == 0 &&
             request.wireBody.contentEquals(byteArrayOf(1,0,0,0))) return null
         if (request.opcode == 0x83L && request.parameter in setOf(0L, 2L) &&
@@ -52,6 +74,8 @@ class EpsonSimulationProtocol(
                 // SpelGetBgMainStart: this simulator does not automatically launch
                 // background tasks. Native client converts parameter != 0 to true.
                 0x113L -> return EpsonFrame(request.fieldA,nodeField,0x114,0,0,ByteArray(4))
+                // SpelGetAutoStart: no program is launched automatically.
+                0x10bL -> return EpsonFrame(request.fieldA,nodeField,0x10c,0,0,ByteArray(4))
                 // Own simulator has no Epson software-option extensions. Count 0
                 // is an empty list; never copy keys or claim enabled capabilities.
                 0x8fL -> return EpsonFrame(request.fieldA,nodeField,0x90,0,0,ByteArray(4))

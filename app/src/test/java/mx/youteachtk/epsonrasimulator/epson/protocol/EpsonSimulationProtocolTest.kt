@@ -6,9 +6,30 @@ import org.junit.Test
 class EpsonSimulationProtocolTest {
     private fun request(op: Long, parameter: Long = 1) = EpsonFrame(7, 0, op, parameter, 0, ByteArray(4))
 
+    @Test fun controllerClockAdvancesFromAcceptedUtcFileTimeWithoutChangingHostTime() {
+        var elapsed=100L
+        val protocol=EpsonSimulationProtocol(123,clockMillis={ elapsed })
+        val ticks=134108352000000000L
+        val setting=java.nio.ByteBuffer.allocate(180).order(java.nio.ByteOrder.LITTLE_ENDIAN).putLong(ticks).array()
+        val set=request(0x7f,0).copy(declaredLength=180,wireBody=setting)
+        val ack=protocol.respond(set)!!
+        assertEquals(0x65L,ack.opcode)
+        assertArrayEquals(byteArrayOf(0x7f,0,0,0),ack.wireBody)
+        setting.fill(0) // caller buffer cannot mutate accepted time
+        elapsed+=1250
+        val read=protocol.respond(request(0x80,0))!!
+        assertEquals(0x81L,read.opcode)
+        assertEquals(8,read.declaredLength)
+        assertEquals(ticks+12500000,java.nio.ByteBuffer.wrap(read.payload).order(java.nio.ByteOrder.LITTLE_ENDIAN).long)
+        for (bad in listOf(set.copy(parameter=1),set.copy(declaredLength=179),
+                set.copy(wireBody=ByteArray(4)),set.copy(wireBody=ByteArray(180) { 0xff.toByte() })))
+            assertEquals(0x66L,protocol.respond(bad)!!.opcode)
+        assertEquals(ticks+12500000,java.nio.ByteBuffer.wrap(protocol.respond(request(0x80,0))!!.payload).order(java.nio.ByteOrder.LITTLE_ENDIAN).long)
+    }
+
     @Test fun startupReportsIndependentArmWithoutDesktopServiceOrBackgroundAutostart() {
         val protocol = EpsonSimulationProtocol(123)
-        for (op in listOf(0x11cL,0x108L,0x113L)) {
+        for (op in listOf(0x11cL,0x108L,0x113L,0x10bL)) {
             val reply=protocol.respond(request(op,0))!!
             assertEquals(op+1,reply.opcode)
             assertEquals(0L,reply.parameter)

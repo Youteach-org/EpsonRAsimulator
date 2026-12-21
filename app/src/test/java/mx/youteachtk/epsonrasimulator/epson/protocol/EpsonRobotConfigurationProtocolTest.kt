@@ -7,6 +7,53 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonRobotConfigurationProtocolTest {
+    @Test fun remoteAssignmentsAreEmptyForPcControlledSimulation() {
+        val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        for (selector in listOf(2L,5L)) {
+            val request=query(selector shl 16).copy(opcode=0xd2)
+            val reply=protocol.respond(request)
+            assertNotNull(reply)
+            assertEquals(0xd3L,reply!!.opcode)
+            assertEquals(0L,reply.parameter) // number of assigned remote signals
+            assertEquals(0,reply.declaredLength)
+            assertArrayEquals(ByteArray(4),reply.wireBody)
+        }
+        for (request in listOf(query(0),query(2),query(3L shl 16),query((2L shl 16)+1),
+                query(2L shl 16).copy(declaredLength=4))) {
+            assertEquals(0x66L,protocol.respond(request.copy(opcode=0xd2))!!.opcode)
+        }
+        assertEquals(0x66L,EpsonRobotConfigurationProtocol(123) { null }
+            .respond(query(2L shl 16).copy(opcode=0xd2))!!.opcode)
+    }
+
+    @Test fun jointAndAdditionalAxisInventoryMatchesTheSixAxisModel() {
+        val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        val joints=protocol.respond(query(1).copy(opcode=0xdf))
+        assertNotNull(joints)
+        assertEquals(0xe0L,joints!!.opcode)
+        assertEquals(8,joints.declaredLength)
+        assertArrayEquals(byteArrayOf(63,0,0,0,0,0,0,0),joints.payload)
+        for (axis in 1..2) {
+            val reply=protocol.respond(query(1).copy(opcode=0xd5,wireBody=byteArrayOf(axis.toByte(),0,0,0)))!!
+            assertEquals(0xd6L,reply.opcode)
+            assertEquals(260,reply.declaredLength)
+            assertArrayEquals(ByteArray(260),reply.payload) // empty model + no joint type
+        }
+        assertEquals(0x66L,protocol.respond(query(2).copy(opcode=0xdf))!!.opcode)
+        assertEquals(0x66L,protocol.respond(query(1).copy(opcode=0xd5))!!.opcode)
+    }
+
+    @Test fun gripperFunctionInventoryHasFifteenUndefinedSlotsForTheOneRobot() {
+        val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        val reply=protocol.respond(query(0).copy(opcode=0x279))
+        assertNotNull(reply)
+        assertEquals(0x27aL,reply!!.opcode)
+        assertEquals(360L,reply.parameter)
+        assertEquals(360,reply.declaredLength)
+        assertArrayEquals(ByteArray(15*6*4),reply.payload)
+        assertEquals(0x66L,protocol.respond(query(1).copy(opcode=0x279))!!.opcode)
+    }
+
     @Test fun conveyorEncodersReportNoPhysicalBoardOrChannel() {
         val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
         for (slot in 1L..16L) {

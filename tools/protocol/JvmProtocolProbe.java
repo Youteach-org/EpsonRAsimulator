@@ -41,6 +41,21 @@ public final class JvmProtocolProbe {
                     new mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTaskStatusProtocol(0x1234,
                         () -> taskFixture);
                 @Override public void receive(EpsonFrame request) {
+                    if (args.length == 1 && args[0].equals("--usb-lab") && request.getOpcode()==0x199) {
+                        System.out.println("MODE parameter="+request.getParameter()+
+                            " length="+request.getDeclaredLength()+
+                            " empty="+(request.getDeclaredLength()==1 && request.getWireBody()[0]==0)+
+                            " paddingZero="+java.util.Arrays.equals(request.getWireBody(),new byte[4]));
+                    }
+                    if (args.length == 1 && args[0].equals("--usb-lab") &&
+                        (request.getOpcode()==0xd5 || request.getOpcode()==0xdf ||
+                         request.getOpcode()==0x279 || request.getOpcode()==0x2bc)) {
+                        // Bounded diagnostics for owned-lab startup only, not credentials.
+                        byte[] body=request.getWireBody();
+                        System.out.println("STARTUP op="+Long.toHexString(request.getOpcode())+
+                            " parameter="+request.getParameter()+" body="+
+                            java.util.HexFormat.of().formatHex(body,0,Math.min(body.length,64)));
+                    }
                     List<EpsonFrame> frames = console.exchange(request);
                     if (frames == null) {
                         EpsonFrame config = configuration.respond(request);

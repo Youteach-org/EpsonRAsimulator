@@ -107,6 +107,28 @@ The Android server's default remains three seconds. Configure timeout before
 starting; live mutation is rejected. These are Windows-hosted protocol tests,
 not evidence of Android execution or complete RC+ connection.
 
+### Subsequent USB startup checkpoint
+
+The GUI now accepts D5/D6 (no additional S/T axes), DF/E0 (six installed
+joints), 279/27A (no Epson gripper function definitions), Program-mode setter
+199 (wire value 4, distinct from status value 3), controller UTC clock 7F/80,
+and AutoStart 10B/10C disabled. The clock belongs to the simulator; Windows
+time is never changed. Native clock set/get validation confirmed advancing
+FILETIME values through the installed Epson library.
+
+D2/D3 is the remote input/output assignment query: selectors 2 and 5 in the
+high WORD. The PC-controlled simulator has no remote assignments and returns
+count zero with the protocol's minimum four-byte body. The native
+`LoopbackRemoteAssignmentsProbe` confirmed successful empty `int[]` results
+for both queries. RC+ then passed both queries through its USB GUI profile
+and advanced to 259 and 161; 161 is the next fatal unsupported query.
+The same 4660 message can therefore represent a different startup operation.
+
+Verification: 849 JVM tests, zero failures/errors. The new D2 regression was
+observed failing before implementation. The JVM lab diagnostics require
+JDK 17 or newer (`HexFormat`); Android does not use this Java probe.
+These remain Windows-hosted integration tests, not completed Android control.
+
 Continue RC+ USB hardware/configuration startup validation. Exercise a simulator-only
 program and Android state before claiming complete integration. If enumeration
 fails, record the actual control/URB error and implement its semantics; no fake

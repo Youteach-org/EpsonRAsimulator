@@ -18,8 +18,19 @@ class EpsonControllerStateProtocol(
     init { require(nodeField in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode != 0x1f4L) return null
+        if (request.opcode !in setOf(0x1f4L,0x199L)) return null
         fun reject() = EpsonFrame(request.fieldA, nodeField, 0x66, 4660, 0, ByteArray(4))
+        if (request.opcode == 0x199L) {
+            // Native SpelSetOprMode(2, "") maps Program to wire value 4;
+            // the status query represents that same mode as 3.
+            // This controller is already in Program mode and has no configured
+            // mode password. Confirm only this idempotent selection; no other
+            // mode, credential, motor state or collision reset is accepted.
+            if (request.parameter != 4L || request.declaredLength != 1 ||
+                request.wireBody.size != 4 || request.wireBody.any { it != 0.toByte() } ||
+                snapshot() == null) return reject()
+            return EpsonFrame(request.fieldA,nodeField,0x65,0,0,byteArrayOf(0x99.toByte(),1,0,0))
+        }
         // Only the independently observed native client's full query is supported.
         if (request.parameter != 511L || request.declaredLength != 0 || request.wireBody.size != 4)
             return reject()
