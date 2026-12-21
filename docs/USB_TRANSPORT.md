@@ -1,5 +1,18 @@
 # USB transport status
 
+## Windows virtual USB adapter selected and implemented in development
+
+Later on 2026-12-20, the user explicitly selected the Windows virtual USB adapter.
+The earlier statement below that this architecture had not been selected is now
+historical. Source, reproducible build and tests are in
+[`tools/windows-usb`](../tools/windows-usb/README.md). The UDE/KMDF driver and
+user-mode broker compile; shared-core and local-socket relay tests pass, as does
+WDK INF validation. The binary is unsigned and has not been installed or loaded.
+No verified Epson descriptor profile is supplied. Native USB discovery, endpoint
+reset/vendor control semantics and full RC+ compatibility remain unverified.
+Do not revert to an Ethernet profile or call this development build a completed
+USB controller. The next gates are in the adapter README.
+
 ## Current requirement and native USB blocker — 2026-12-20
 
 The user explicitly requires selecting **USB in RC+**, with the tablet detected

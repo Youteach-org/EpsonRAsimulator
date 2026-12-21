@@ -1,0 +1,45 @@
+# Windows virtual USB adapter implementation plan
+
+Execute inline using executing-plans; user explicitly selected the Windows USB
+adapter and requested implementation and GitHub backup, not another design gate.
+
+## Design
+
+RC+ USB -> installed Epson USB driver -> our UDE/KMDF virtual device -> bounded
+user-mode broker -> independent simulator. The Android link can use an internal
+ADB tunnel; RC+ itself must use USB, not an Ethernet connection profile.
+This is Windows USB emulation, not a change to Samsung USB firmware.
+
+Implement the host adapter and a transport-independent, bounded transfer bridge.
+Descriptor bytes and Epson USB-specific control requests require evidence before
+claiming discovery. Do not fabricate a successful USB handshake. Keep unsupported
+operations explicit. Build outputs and downloaded WDK remain ignored under .work.
+No physical robot connections, user program changes, driver installation, test
+signing changes, or disabling protections during this development increment.
+
+## Tasks
+
+- [x] Implement and test descriptor validation and bounded byte rings, including
+  oversized input, malformed descriptor lengths, wrap, disconnect and lease
+  expiry. Shared code compiles into the kernel adapter. Ruling: raw stream rings
+  replace transfer IDs for this increment; transfer-boundary compatibility remains
+  unverified and may require a different bridge.
+- [x] Implement a UDE/KMDF host and administrative broker interface; compile with
+  the official WDK. Requests must fail if no backend is available. Loading an
+  unsigned kernel binary is not part of build verification.
+- [x] Implement a user-mode broker transport and tests against a real local
+  socket, preserving binary traffic and partial reads; no physical endpoints.
+- [ ] Review, run appropriate checks, document exact remaining discovery gates,
+  commit and verify the GitHub hash.
+
+Independent source review completed; FIFO, deferred purge and attach/cleanup
+findings addressed in source. Driver runtime verification remains outstanding.
+Ruling: failed/closed child instances require driver restart in this increment;
+no live rollback or reconnect claim. No binary was installed or loaded.
+
+## Verification boundary
+
+Compilation proves toolchain/API consistency, not kernel correctness. User-mode
+tests prove shared logic and relay behavior, not USB enumeration or RC+ discovery.
+Before deployment, review kernel cancellation/removal, obtain USB descriptors and
+control-transfer evidence, and provide a signed driver and an isolated test target.

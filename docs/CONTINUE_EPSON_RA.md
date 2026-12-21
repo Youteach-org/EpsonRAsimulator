@@ -5,6 +5,11 @@ controlador. No retomar Ethernet/localhost como solución de entrega. Leer prime
 [USB_TRANSPORT.md](USB_TRANSPORT.md), luego el
 [plan actualizado](superpowers/plans/2026-12-16-controller-emulation.md).
 
+Actualización posterior del 20/12: el usuario eligió el adaptador USB virtual de
+Windows. Ya existe implementación UDE/KMDF y broker en tools/windows-usb, con
+compilación y pruebas locales aprobadas. Leer su README antes de continuar:
+driver sin firma, no cargado, sin perfil Epson verificado ni detección RC+ probada.
+
 Repositorio local: C:/Users/BATMAN/Documents/Codex/ra-local-release.
 Rama: feature/epson-controller-emulation. Consultar git status/log y remoto.
 No modificar PruebaEmotions, Epson Emotion ni sus ramas de respaldo.
@@ -27,8 +32,8 @@ de cualquier programa SPEL+. No repetir estos ensayos como sustituto de USB.
 
 Siguiente bloqueo: establecer una vía soportada para exponer la función USB,
 verificar descriptores/endpoints/transferencias y después probar descubrimiento
-y ejecución desde la interfaz RC+. Un adaptador virtual USB de Windows sería
-otra arquitectura, todavía no elegida ni implementada. No cambiar drivers,
+y ejecución desde la interfaz RC+. El adaptador virtual USB de Windows ya está
+elegido y en desarrollo; aún no se ha instalado. No cambiar drivers existentes,
 firmware, root, bootloader o protecciones. No conectar robots físicos.
 
 Capturas privadas: .work/capture; módulo original: .work/epson-protocol-v01.

@@ -1,5 +1,11 @@
 # Prompt para continuar en chat normal — 16 de diciembre de 2026
 
+Actualización 20/12/2026: el usuario eligió el adaptador USB virtual de Windows.
+Continuar desde tools/windows-usb/README.md y el plan
+docs/superpowers/plans/2026-12-20-windows-usb-adapter.md. Hay driver UDE y broker
+compilados y pruebas locales aprobadas; todavía no están instalados ni se ha
+demostrado detección en RC+. No reinterpretar la conexión como Ethernet de RC+.
+
 Copia desde aquí y adjunta el paquete de fuentes si el chat no puede acceder a GitHub.
 
 Continúa la implementación de Epson RA Simulator. Quiero controlar el simulador Android directamente desde Epson RC+, como un controlador independiente: RC+ envía instrucciones y Android ejecuta su simulación. No quiero un espejo de un controlador virtual Epson. Actualización del 20 de diciembre: necesito seleccionar USB en RC+ y detectar la tablet como controlador. No retomes la ruta Ethernet/localhost como solución aprobada. Lee primero docs/USB_TRANSPORT.md: la prueba Ethernet se descartó y la enumeración USB nativa sigue sin implementar. Los resultados históricos de TCP sobre ADB no prueban compatibilidad USB nativa.

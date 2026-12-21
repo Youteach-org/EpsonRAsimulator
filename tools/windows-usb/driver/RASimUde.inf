@@ -1,0 +1,51 @@
+; Development package only. No production catalog/signature is supplied.
+[Version]
+Signature="$WINDOWS NT$"
+Class=USB
+ClassGuid={36FC9E60-C465-11CF-8056-444553540000}
+Provider=%Provider%
+DriverVer=12/20/2026,0.1.0.0
+CatalogFile=RASimUde.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Provider%=Models,NTamd64.10.0...16299
+
+[Models.NTamd64.10.0...16299]
+%Device%=Install,Root\RASimUde
+
+[DestinationDirs]
+DriverCopy=13
+
+[SourceDisksNames]
+1=%Disk%,,,
+
+[SourceDisksFiles]
+RASimUde.sys=1
+
+[Install.NT]
+CopyFiles=DriverCopy
+
+[DriverCopy]
+RASimUde.sys
+
+[Install.NT.Services]
+AddService=RASimUde,0x00000002,Service
+
+[Service]
+DisplayName=%Device%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%13%\RASimUde.sys
+
+[Install.NT.Wdf]
+KmdfService=RASimUde,WdfSection
+
+[WdfSection]
+KmdfLibraryVersion=1.15
+
+[Strings]
+Provider="Youteach RA Simulator"
+Device="RA Simulator Virtual USB Host (Development)"
+Disk="RA Simulator Development Driver"

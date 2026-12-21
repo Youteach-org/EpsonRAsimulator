@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-20",
+  "sharedCoreTests": "passed",
+  "brokerSocketTests": "passed",
+  "kernelCompileAndLink": "passed",
+  "infVerif": "passed",
+  "driverSignature": "NotSigned",
+  "driverLoaded": false,
+  "rcplusUsbDiscoveryVerified": false,
+  "epsonDescriptorProfileVerified": false,
+  "artifacts": [
+    {
+      "sha256": "EEF4CCB0E46A6F250FB4D5253710A5D72D02AD7BACADD5B525AD69964F760243",
+      "name": "RASimUde.sys"
+    },
+    {
+      "sha256": "452759A5D50B12D8E6AE2B59F2D9AE7DFF3420E88EAEFEFFCDE4DA2A26727DF8",
+      "name": "RASimUsbBroker.exe"
+    }
+  ]
+}
