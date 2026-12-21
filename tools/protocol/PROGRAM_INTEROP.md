@@ -67,3 +67,10 @@ preserving uploaded attributes, size, checksum and timestamps across sessions.
 193 parameter 0 maps to source `main`; other numbered entries are rejected.
 The GUI transfers .obj files but execution still requires supported .prg source.
 GUI task notifications, speed/power and pause/stop behavior remain unverified.
+
+The same GUI build/download/main sequence is now verified on SM-T970 Android 13,
+with RC+ on USB and the adapter forwarding through ADB to the Android server.
+Android displayed the exact target [5,-5,10,5,5,10] after main started from RC+.
+An Android-only three-second idle cutoff was reproduced and fixed by configuring
+a bounded five-minute wait before RC+ connects. All four Epson connection
+instrumentation tests pass on-device. This does not expand the source subset.

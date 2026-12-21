@@ -80,7 +80,7 @@ execution remain separate acceptance work.
 - [x] Accept the observed auxiliary registration and GUI command envelope 2BC.
 - [x] Verify GUI Print and six-joint Go JA against the actual simulator runtime on Windows.
 - [x] Verify native Epson USB source upload/start/halt/resume/finish/abort on an owned fixture.
-- [ ] Repeat against Android; ADB still absent/offline after reconnection.
+- [x] Repeat GUI build/upload/main execution against Android through the USB profile.
 - [x] Verify GUI project transfer and Run-window main startup with actual Windows runtime motion.
 - [ ] Verify GUI task notifications, speed/power and pause/stop controls; expand unsupported source semantics.
 - [ ] Verify client reconnect without retiring/reimporting the virtual USB device.
@@ -93,4 +93,18 @@ actual joint targets and remaining gates.
 Latest GUI checkpoint: metadata query 8C/8D and main entry 193/0 implemented.
 RAUsbLab builds without errors, uploads all project files, and Iniciar runs its
 source to [5,-5,10,5,5,10] on the Windows runtime. 857 JVM tests pass; APK builds.
-Android installation of the latest fixes remains pending after ADB disappeared.
+That checkpoint's pending Android installation was completed in the follow-up below.
+
+## 2026-12-20 Android acceptance checkpoint
+
+- [x] Install the GUI metadata/main fixes on the physical Android tablet.
+- [x] Reproduce Android's three-second backend timeout with an instrumented test.
+- [x] Allow a bounded five-minute foreground wait between USB import and RC+ Connect.
+- [x] Re-run all four Epson connection UI tests on Android successfully.
+- [x] Connect the RC+ USB profile to Android through ADB, with no Windows JVM runtime.
+- [x] Compile/upload RAUsbLab without errors and start main using the RC+ Run window.
+- [x] Observe Android joints change from zero to [5,-5,10,5,5,10], including the 3D lab controls.
+
+857 JVM tests pass; debug and instrumentation APKs build. Android 13 on SM-T970
+executed the program at 21:03 local (UTC-06). The limited source language and
+GUI task/speed/power/pause/stop acceptance items above remain outstanding.

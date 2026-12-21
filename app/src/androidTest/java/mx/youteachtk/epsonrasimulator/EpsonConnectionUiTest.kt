@@ -17,6 +17,33 @@ import java.net.Socket
 class EpsonConnectionUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun usbEnumerationCanWaitBeforeRcPlusOpensItsSession() {
+        lateinit var session: AppSessionViewModel
+        compose.activityRule.scenario.onActivity { activity ->
+            session = AppSessionViewModel()
+            session.setForeground(true)
+            activity.setContent { MaterialTheme { AppExperienceRoot(session) } }
+        }
+        try {
+            compose.onNodeWithTag("project-menu").performClick()
+            compose.onNodeWithText("Conexión Epson RC+").performClick()
+            compose.onNodeWithTag("epson-start").performScrollTo().performClick()
+            compose.waitUntil(5000) { session.epsonServer.status().running }
+            Socket("127.0.0.1",session.epsonServer.status().port).use { socket ->
+                socket.soTimeout=2000
+                assertEquals(0x0fL,EpsonFrameCodec.read(socket.getInputStream())!!.opcode)
+                // Importing the USB device precedes the human pressing Connect in RC+.
+                Thread.sleep(4200)
+                socket.getOutputStream().write(EpsonFrameCodec.encode(EpsonFrame(1,0,0x70,1,0,ByteArray(4))))
+                val response=EpsonFrameCodec.read(socket.getInputStream())
+                assertNotNull("Android closed the USB backend before RC+ could connect",response)
+                assertEquals(0x71L,response!!.opcode)
+            }
+        } finally {
+            compose.activityRule.scenario.onActivity { session.setForeground(false) }
+        }
+    }
+
     @Test fun socketRegistersIndependentConsolesWithoutMovingRobot() {
         lateinit var session: AppSessionViewModel
         compose.activityRule.scenario.onActivity { activity ->

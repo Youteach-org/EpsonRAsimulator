@@ -247,6 +247,42 @@ The subsequent metadata APK installation failed when the device disappeared;
 the final build including 193 has not been installed or verified on Android.
 Do not confuse the Windows runtime proof with an Android-backed session.
 
+### Android-backed GUI acceptance (2026-12-20, UTC-06)
+
+The final GUI-main APK was installed on SM-T970 / Android 13 after the tablet
+restarted. Windows used ADB 37.0.3 with the documented `ADB_USB_LEGACY=1`
+fallback (`server-status` reported NATIVE) and `install --no-streaming -r`.
+The earlier LIBADBUSB session failed writes during transfer. Restart, backend
+selection and non-streaming installation changed together, so the exact USB
+failure cause has not been isolated. No driver replacement, key reset or
+permanent security-setting change was made. The fallback is documented by
+[Android's platform-tools release notes](https://developer.android.com/tools/releases/platform-tools).
+
+An instrumented test then reproduced a separate application bug: after reading
+the greeting and waiting 4.2 seconds, the Android server had closed the socket
+before RC+ could open its session. AppSessionViewModel now configures the same
+bounded 300000 ms idle timeout as the Windows USB fixture. Foreground lifecycle
+still closes the listener when leaving the app. The previously failing test and
+all three existing Epson connection tests passed on the tablet: **OK (4 tests)**.
+The corrected APK was installed successfully; 857 JVM tests and both APK builds
+also passed.
+
+For the actual GUI check, no Windows JVM listened on 11002. `adb forward` mapped
+11002 to the tablet's 10001 listener, and the signed USB/IP adapter used that
+endpoint. RC+ remained on its USB profile. At 21:03:16 RC+ transferred the seven
+RAUsbLab project files and displayed **Compilacion completa, sin errores**.
+At 21:03:40, Run > Iniciar started main. Android's own connection panel recorded
+RX 193 / parameter 0 and TX 65, and changed its actual six-joint state from
+[0,0,0,0,0,0] to [5,-5,10,5,5,10]. Its tool mount changed from (0,415,570) mm to
+(-38.39,433.15,602.10) mm. Opening Visual Lab showed the same final joint values.
+Private UI dumps and the Android screenshot are retained under ignored `.work`.
+
+This verifies the limited test program's compilation/download and execution on
+Android from the RC+ GUI over USB, not just a Windows fixture. It does not extend
+the supported SPEL subset or certify unimplemented speed/power, task notifications,
+pause/stop controls or physical-controller parity. The user's original project
+was not modified. Android was left displaying Visual Lab with its server active.
+
 Continue RC+ USB hardware/configuration startup validation. Exercise a simulator-only
 program and Android state before claiming complete integration. If enumeration
 fails, record the actual control/URB error and implement its semantics; no fake

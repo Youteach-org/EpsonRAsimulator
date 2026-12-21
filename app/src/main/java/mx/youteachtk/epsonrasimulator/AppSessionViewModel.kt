@@ -60,6 +60,9 @@ class AppSessionViewModel(
     private val epsonSourcePrograms = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSourceProgramController(bundle.runtime,epsonFiles)
     val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
         greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply {
+        // USB enumeration opens the backend before the user presses Connect in RC+.
+        // Keep that foreground-only wait bounded, matching the verified USB host.
+        setIdleTimeoutMillis(300000)
         setSessionFactory { emit, abort ->
             mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRemoteMotionSession(
                 epsonProtocol, epsonCommands, epsonMotion,

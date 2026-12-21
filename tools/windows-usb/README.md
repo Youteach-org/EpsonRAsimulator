@@ -69,8 +69,37 @@ unsigned kernel driver and validates its INF with Microsoft's WDK. Outputs stay
 in ignored `.work/windows-usb-build`; no driver is installed by the build.
 Python tests are self-contained and require no generated profile, driver or robot.
 
-Remaining acceptance: simulator-only program execution and Android state
-synchronization, including GUI command channels and live motion/state.
+Android acceptance now includes RC+ GUI build/download and Run-window main:
+the owned RAUsbLab source completed actual six-joint movement on Android 13.
+Use the foreground Android connection panel to start port 10001, then forward
+the cable connection before importing the virtual USB device:
+
+```powershell
+adb -s <tablet-serial> forward tcp:11002 tcp:10001
+# Ensure no Windows runtime fixture is using 11002.
+usbip.exe attach --remote 127.0.0.1 --bus-id 1-1 --once
+```
+
+RC+ still selects USB. AppSessionViewModel allows five minutes of idle waiting
+for the GUI to connect; leaving the Android app stops the server. If ADB 37.0.3
+on Windows repeatedly loses the device during writes, this session recovered
+after a tablet restart using the documented process-scoped native fallback:
+
+```powershell
+adb kill-server
+$env:ADB_USB_LEGACY = '1'
+$env:ADB_LIBUSB = '0'
+adb start-server
+adb server-status
+adb -s <tablet-serial> install --no-streaming -r <correctly-signed-apk>
+```
+
+Do not run recovery commands during an active RC+ session. This is an observed
+recovery combination, not a proven diagnosis of the underlying disconnect.
+See [official release notes](https://developer.android.com/tools/releases/platform-tools).
+
+Remaining acceptance includes GUI task notifications, pause/stop and speed/power
+controls, broader source-language support and transparent session reconnect.
 `JvmProtocolProbe --usb-lab` is a bounded 15-minute Windows test host, not a
 permanent Android bridge. Passing startup does not prove execution or motion.
 Do not disable Windows signing protections.
