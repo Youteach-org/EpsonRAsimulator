@@ -1,6 +1,29 @@
 # Continuación Epson RA — 2026-12-20
 
-## Estado más reciente: controles y ciclo Android por USB
+## Estado más reciente: variables, bucles y cuadrícula cartesiana en Android
+
+Integer/Real locales, expresiones aritméticas, For/Next anidados con Step y
+Go XY de seis coordenadas ya están implementados. RC+ compiló y transfirió
+UsbInspectionGrid.prg por USB; Android recorrió seis destinos calculados y terminó.
+Se verificó también reinicio y parada desde RC+. Leer el
+[informe de cuadrícula](superpowers/reports/2026-12-20-android-grid.md) y
+[ejemplo](../tools/protocol/examples/UsbInspectionGrid.prg).
+
+APK final instalado: `.work/usbip-package/android-grid-final.apk`.
+Regresión: 863 aprobadas, cero fallos/errores y una captura opcional omitida.
+RC+ queda en RAUsbLab, conectado por USB y con la tarea detenida; Visual Lab
+permanece visible en Android. Video local: `.work/usbip-package/ra-grid-proof.mp4`.
+
+Go XY usa cinemática del TCP montado y marco Z-up del simulador; es movimiento
+articular entre destinos, no Move lineal ni calibración del robot físico.
+Las variables y bucles deterministas se expanden antes de ejecutar; no hay
+variables globales, ramas, tablas de puntos ni expresiones dependientes de entradas.
+Siguiente trabajo: Move lineal, ramas/I/O, puntos y selección de herramientas,
+motor/potencia y reconexión. Ver el alcance exacto en PROGRAM_INTEROP.md.
+No modificar el programa del usuario ni confundir el subconjunto fuente con
+ejecución de cualquier SPEL o .obj.
+
+## Estado anterior: controles y ciclo Android por USB
 
 La conexión GUI, compilación/transferencia y ejecución fuente en Android ya están
 verificadas; los bloqueos históricos de abajo no describen el estado actual.
@@ -14,8 +37,8 @@ y [el ejemplo reutilizable](../tools/protocol/examples/UsbMultiDestination.prg).
 APK final instalado; RC+ queda en RAUsbLab, USB conectado, tarea detenida.
 Regresión: 859 pruebas aprobadas, cero fallos y una prueba privada opcional omitida.
 
-Siguiente trabajo: variables/expresiones y bucles SPEL, I/O desde RC+, puntos y
-movimiento cartesiano, motor/potencia y mejor reconexión. No repetir la prueba
+En ese checkpoint quedaban variables/expresiones y bucles SPEL, I/O desde RC+,
+puntos y movimiento cartesiano, motor/potencia y mejor reconexión. No repetir la prueba
 de un único Go como sustituto. La app sigue ejecutando un subconjunto fuente;
 no ejecuta .obj ni cualquier proyecto SPEL. No modificar el programa del usuario.
 

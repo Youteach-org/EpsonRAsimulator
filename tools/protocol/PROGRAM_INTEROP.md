@@ -27,8 +27,9 @@ bytes and real runtime I/O/task transitions. Any missing proof fails the script.
   No controller path is resolved on Windows or Android's filesystem. Files are
   volatile for the app session. Disconnect discards incomplete transfers.
 - An independent source subset: `Function`/`Fend`, `Call` without arguments,
-  literal `Wait`, `Wait Sw(n) = On/Off`, `Speed 1..100`, literal `On`/`Off`,
-  and literal six-axis `Go JA(...)`. Speed changes carry through no-argument calls,
+  `Wait`, `Wait Sw(n) = On/Off`, `Speed 1..100`, `On`/`Off`, local Integer/Real,
+  arithmetic, bounded For/Next and six-axis `Go JA(...)` / `Go XY(...)`.
+  Speed changes carry through no-argument calls,
   including helpers containing only Speed. Configuration-only entry points reject.
 - The controller validates all `.prg` sources before opening; unsupported syntax,
   recursive calls, invalid joint values and excessive expansion reject the open.
@@ -38,8 +39,8 @@ bytes and real runtime I/O/task transitions. Any missing proof fails the script.
   that task without clearing a latched collision. Abort does not reset outputs.
 
 This does not implement compiled `.obj` execution, project manifests/identity,
-variables, branches, loops, Cartesian movement, points/tools, motor/power commands,
-or the complete hardware/pose/bootstrap required by the GUI. Source files must
+branches, general runtime expressions, point tables/tool selection, linear Move,
+motor/power commands, or the complete controller configuration. Source files must
 be supplied; a compiled-only project cannot run. Do not treat this test as proof
 that arbitrary existing SPEL+ programs or the full RC+ interface work.
 
@@ -99,8 +100,40 @@ Speed is an approximate simulator motion-duration scale, not Epson servo timing:
 the source Speed and GUI factor multiply, each 1..100, on the baseline 2-second
 joint move (subject to runtime trajectory limits). Waits are not scaled. GUI
 factor changes are accepted only with no active task, matching the tested Run
-window. Direct command-window Go retains its existing duration. Motor/power,
-general expressions, variables, loops, Cartesian Go/Move and compiled-only
-programs remain unsupported. This does not establish arbitrary SPEL+ compatibility.
+window. Direct command-window Go retains its existing duration. The later grid
+increment below extends source expressions and Cartesian Go. Motor/power, linear
+Move and compiled-only programs remain unsupported.
 
 Details: [acceptance report](../../docs/superpowers/reports/2026-12-20-android-task-controls.md).
+
+## Variables, loops and Cartesian grid (latest)
+
+[UsbInspectionGrid.prg](examples/UsbInspectionGrid.prg) was compiled, transferred
+and started from the RC+ GUI USB connection on Android. Two nested loops calculate
+six 10 mm-spaced inspection destinations, preserving tool orientation. Output 73
+is pulsed at each destination and 74 marks completion in the simulated runtime.
+This is an inspection-position sequence, not object pickup or a physical sensor.
+
+Supported deterministic source subset:
+
+- Function-local Integer and Real declarations at the beginning of the function;
+  assignment, numeric literals, parentheses, unary signs and `+ - * /` precedence.
+  Names are case-insensitive; locals initialize to zero on each invocation.
+- Integer values must be integral and within -32768..32767; implicit fractional
+  conversion is deliberately rejected. Real assignments narrow to finite Float.
+  No global variables, arrays, parameters or input-dependent arithmetic.
+- Integer `For counter = start To end [Step step]` / `Next [counter]`, including
+  nested and descending loops. End and step are evaluated once; zero step rejects.
+  Source expansion is bounded to 16384 visits and 4096 emitted instructions.
+  All original call graphs are validated, including zero-iteration loop bodies.
+- `Go XY(x,y,z,u,v,w)` requires six coordinates in the simulator Z-up base frame,
+  millimetres and degrees, with rotation Rz(u)*Ry(v)*Rx(w). It uses the currently
+  mounted simulator tool. It is joint-interpolated point-to-point positioning,
+  **not linear Move**, and is not calibrated to physical Epson base/tool frames.
+- At start, at most 32 Cartesian endpoints are solved from the current pose and
+  preceding targets. Failed IK rejects before task/I/O mutation. Collision checks
+  still run during motion; no endpoint solver guarantees a collision-free path.
+
+Locals and loops are expanded before execution; this is not a general SPEL VM.
+The GUI still transfers .obj files, but Android executes supported .prg source.
+See [grid acceptance](../../docs/superpowers/reports/2026-12-20-android-grid.md).

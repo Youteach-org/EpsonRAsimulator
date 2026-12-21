@@ -1,0 +1,147 @@
+package mx.youteachtk.epsonrasimulator.epson.protocol
+
+import java.util.Locale
+import kotlin.math.floor
+
+/** Deterministic local variables and For/Next, expanded before any runtime mutation.
+ * Input waits remain runtime actions; reading inputs into expressions is unsupported.
+ */
+internal object EpsonStructuredSource {
+    private sealed interface Statement {
+        data class Assign(val name: String,val expression: EpsonNumericExpression): Statement
+        data class Loop(val name: String,val start: EpsonNumericExpression,val end: EpsonNumericExpression,
+            val step: EpsonNumericExpression,val body: List<Statement>): Statement
+        data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String=""): Statement
+        data class Call(val name: String): Statement
+    }
+    private fun regex(pattern: String)=Regex(pattern,RegexOption.IGNORE_CASE)
+    private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)")
+    private val declaration=regex("(Integer|Real)\\s+(.+)")
+    private val loop=regex("For\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+?)\\s+To\\s+(.+?)(?:\\s+Step\\s+(.+))?")
+    private val next=regex("Next(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?")
+    private val assignment=regex("([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)")
+    private val call=regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)")
+    private val move=regex("Go\\s+(JA|XY)\\s*\\((.*)\\)")
+    private val input=regex("Wait\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)")
+    private val scalar=regex("(Speed|Wait|On|Off)\\s+(.+)")
+    fun expand(snapshot: Map<String,ByteArray>): Map<String,ByteArray> {
+        var visits=0; var linesRead=0
+        val calls=linkedMapOf<String,MutableSet<String>>()
+        fun budget() {require(++visits<=16384)}
+        val expanded=snapshot.mapValues { (path,bytes) ->
+            if(!path.endsWith(".prg")) return@mapValues bytes
+            require(bytes.all { (it.toInt() and 255) in 32..126 || it.toInt() in listOf(9,10,13) })
+            val lines=bytes.toString(Charsets.US_ASCII).lineSequence().map {it.substringBefore('\'').trim()}.filter {it.isNotEmpty()}.toList()
+            linesRead+=lines.size; require(linesRead<=4096)
+            var at=0; val output=StringBuilder()
+            while(at<lines.size) {
+                val header=requireNotNull(function.matchEntire(lines[at++]))
+                val functionName=header.groupValues[1].lowercase(Locale.ROOT)
+                require(functionName !in calls && calls.size<128)
+                val functionCalls=mutableSetOf<String>()
+                calls[functionName]=functionCalls
+                output.append("Function ").append(header.groupValues[1]).append('\n')
+                val types=linkedMapOf<String,Boolean>()
+                while(at<lines.size) {
+                    val decl=declaration.matchEntire(lines[at]) ?: break
+                    for(raw in decl.groupValues[2].split(',')) {
+                        val name=raw.trim().lowercase(Locale.ROOT)
+                        require(Regex("[a-z_][a-z0-9_]{0,63}").matches(name) && name !in types && types.size<128)
+                        types[name]=decl.groupValues[1].equals("Integer",true)
+                    }
+                    at++
+                }
+                fun expr(text: String)=EpsonNumericExpression.parse(text.trim(),types.keys)
+                fun parseBlock(active: Set<String>): List<Statement> {
+                    require(active.size<16)
+                    val result=mutableListOf<Statement>()
+                    while(at<lines.size && !lines[at].equals("Fend",true) && next.matchEntire(lines[at])==null) {
+                        val line=lines[at++]
+                        val forMatch=loop.matchEntire(line)
+                        if(forMatch!=null) {
+                            val name=forMatch.groupValues[1].lowercase(Locale.ROOT)
+                            require(types[name]==true && name !in active)
+                            val first=expr(forMatch.groupValues[2]); val last=expr(forMatch.groupValues[3])
+                            val step=expr(forMatch.groupValues[4].ifEmpty {"1"})
+                            val body=parseBlock(active+name)
+                            val end=requireNotNull(lines.getOrNull(at)?.let {next.matchEntire(it)})
+                            require(end.groupValues[1].isEmpty() || end.groupValues[1].equals(name,true));at++
+                            result.add(Statement.Loop(name,first,last,step,body));continue
+                        }
+                        val assign=assignment.matchEntire(line)
+                        val called=call.matchEntire(line)
+                        val go=move.matchEntire(line)
+                        val wait=input.matchEntire(line)
+                        val value=scalar.matchEntire(line)
+                        result.add(when {
+                            assign!=null -> {
+                                val name=assign.groupValues[1].lowercase(Locale.ROOT);require(name in types)
+                                Statement.Assign(name,expr(assign.groupValues[2]))
+                            }
+                            called!=null -> {
+                                val name=called.groupValues[1].lowercase(Locale.ROOT)
+                                functionCalls.add(name)
+                                Statement.Call(name)
+                            }
+                            go!=null -> {
+                                val args=go.groupValues[2].split(',');require(args.size==6)
+                                Statement.Command("Go ${go.groupValues[1].uppercase(Locale.ROOT)}(",args.map(::expr),")")
+                            }
+                            wait!=null -> Statement.Command("Wait Sw(",listOf(expr(wait.groupValues[1])),") = ${wait.groupValues[2]}")
+                            value!=null -> Statement.Command(value.groupValues[1]+" ",listOf(expr(value.groupValues[2])))
+                            else -> throw IllegalArgumentException("Unsupported source statement")
+                        })
+                    }
+                    return result
+                }
+                val statements=parseBlock(emptySet())
+                require(lines.getOrNull(at)?.equals("Fend",true)==true);at++
+                val variables=types.mapValues {0.0}.toMutableMap()
+                fun assign(name: String,value: Double) {
+                    require(value.isFinite())
+                    variables[name]=if(types.getValue(name)) {
+                        require(value==floor(value) && value in -32768.0..32767.0);value
+                    } else value.toFloat().also {require(it.isFinite())}.toDouble()
+                }
+                fun execute(body: List<Statement>) {
+                    for(s in body) {
+                        budget()
+                        when(s) {
+                            is Statement.Assign -> assign(s.name,s.expression.value(variables))
+                            is Statement.Call -> output.append("Call ").append(s.name).append('\n')
+                            is Statement.Loop -> {
+                                assign(s.name,s.start.value(variables))
+                                val end=s.end.value(variables);val step=s.step.value(variables)
+                                require(step!=0.0 && step==floor(step) && end==floor(end) && end in -32768.0..32767.0)
+                                while(if(step>0) variables.getValue(s.name)<=end else variables.getValue(s.name)>=end) {
+                                    budget();execute(s.body);assign(s.name,variables.getValue(s.name)+step)
+                                }
+                            }
+                            is Statement.Command -> {
+                                val values=s.values.map {it.value(variables).also {v->require(v.isFinite())}}
+                                fun number(v: Double)=if(v==floor(v) && kotlin.math.abs(v)<1e15) v.toLong().toString() else v.toString()
+                                output.append(s.prefix).append(values.joinToString(",",transform=::number)).append(s.suffix).append('\n')
+                            }
+                        }
+                        require(output.length<=1_048_576)
+                    }
+                }
+                execute(statements);output.append("Fend\n")
+            }
+            output.toString().toByteArray(Charsets.US_ASCII)
+        }
+        // Validate original source, including calls inside zero-iteration loops.
+        val depths=mutableMapOf<String,Int>()
+        fun depth(name: String, stack: Set<String>): Int {
+            require(name !in stack && stack.size<32)
+            depths[name]?.let {return it}
+            val children=requireNotNull(calls[name])
+            val value=1+(children.maxOfOrNull {depth(it,stack+name)} ?: 0)
+            require(value<=32)
+            depths[name]=value
+            return value
+        }
+        calls.keys.forEach {depth(it,emptySet())}
+        return expanded
+    }
+}

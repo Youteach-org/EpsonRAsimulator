@@ -6,18 +6,25 @@ import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 import mx.youteachtk.epsonrasimulator.runtime.task.*
 import java.util.Locale
 import kotlin.math.ceil
+import mx.youteachtk.epsonrasimulator.domain.CartesianPose
+import mx.youteachtk.epsonrasimulator.kinematics.*
 
 enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
 
 /** Independent, deliberately bounded source subset. All calls run on the runtime owner thread.
- * Function/Fend, Call without arguments, Speed, literal Wait, Wait Sw = On/Off,
- * On/Off and literal Go JA are
- * supported. Every source is validated before any task starts. Compiled Epson .obj
+ * Local numeric variables, arithmetic, bounded For/Next, no-argument Call,
+ * Speed, Wait/Wait Sw, On/Off, Go JA and Go XY are supported. XY uses the
+ * simulator's Z-up base and current tool, with joint-interpolated Go motion.
+ * Every source is validated before any task starts. Compiled Epson .obj
  * files are never interpreted; source must be present. Unknown syntax fails closed.
  */
 class EpsonSourceProgramController(private val runtime: SharedRuntime, private val files: EpsonProjectFileStore) {
     private val id=TaskId("epson-source-program")
-    private var functions: Map<String,List<SimAction>>? = null
+    private sealed interface Step {
+        data class Action(val action: SimAction): Step
+        data class Cartesian(val coordinates: List<Double>,val durationMillis: Long): Step
+    }
+    private var functions: Map<String,List<Step>>? = null
     private var ownedProgram: TaskProgram? = null
     private var owner: Any? = null
     var speedFactor: Int = 100
@@ -53,7 +60,30 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             state.taskState.tasks.values.any { it.status in ACTIVE }) return false
         val existing=state.taskState.tasks[id]?.program
         if (existing != null && existing !== ownedProgram || existing == null && state.taskState.order.size >= 32) return false
-        val scaled=actions.map { if(it is SimAction.MoveJoints) it.copy(durationMillis=ceil(it.durationMillis*100.0/speedFactor).toLong()) else it }
+        // Resolve the entire trajectory before loading any task or changing I/O.
+        // Replan from the current pose on every start, never a stale open-project seed.
+        val resolved=try {
+            var seed=state.jointState
+            var cartesianCount=0
+            val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
+            val tool=SimulationPoseTransforms.fromPose(tcp)
+            actions.map { step ->
+                val action=when(step) {
+                    is Step.Action -> step.action
+                    is Step.Cartesian -> {
+                        require(++cartesianCount<=32)
+                        val v=step.coordinates
+                        val world=SimulationPoseTransforms.fromPose(CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3]))
+                        val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*world
+                        val joints=requireNotNull(CartesianJogPath.solve(target,seed,tool,true))
+                        SimAction.MoveJoints(joints,step.durationMillis)
+                    }
+                }
+                if(action is SimAction.MoveJoints) seed=action.target
+                action
+            }
+        } catch(_: IllegalArgumentException) { return false }
+        val scaled=resolved.map { if(it is SimAction.MoveJoints) it.copy(durationMillis=ceil(it.durationMillis*100.0/speedFactor).toLong()) else it }
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function)
         return try {
             runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next) else RuntimeCommand.ReloadTerminalTask(existing,next))
@@ -95,11 +125,12 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         data class Action(val action: SimAction): Instruction
         data class Call(val name: String): Instruction
         data class Speed(val percent: Int): Instruction
+        data class Cartesian(val coordinates: List<Double>): Instruction
     }
-    private fun compile(snapshot: Map<String,ByteArray>): Map<String,List<SimAction>> {
+    private fun compile(snapshot: Map<String,ByteArray>): Map<String,List<Step>> {
         val definitions=linkedMapOf<String,MutableList<Instruction>>()
         var instructions=0
-        val sources=snapshot.filterKeys { it.endsWith(".prg") }
+        val sources=EpsonStructuredSource.expand(snapshot).filterKeys { it.endsWith(".prg") }
         require(sources.isNotEmpty())
         for (bytes in sources.values) {
             require(bytes.all { (it.toInt() and 255) in 32..126 || it.toInt() in listOf(9,10,13) })
@@ -128,6 +159,13 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 val input=INPUT.matchEntire(line)
                 val output=OUTPUT.matchEntire(line)
                 val move=GO.matchEntire(line)
+                val cartesian=XY.matchEntire(line)
+                if(cartesian!=null) {
+                    val values=cartesian.groupValues[1].split(',').map {requireNotNull(it.trim().toDoubleOrNull())}
+                    require(values.size==6 && values.all {it.isFinite()})
+                    require(values.take(3).all {kotlin.math.abs(it)<=2000} && values.drop(3).all {kotlin.math.abs(it)<=360})
+                    target.add(Instruction.Cartesian(values));continue
+                }
                 val action: SimAction = when {
                     input != null -> {
                         val address=requireNotNull(input.groupValues[1].toIntOrNull()); require(address in 0..4095)
@@ -158,7 +196,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         require(definitions.isNotEmpty())
         var expansionVisits=0
         var speed=100
-        fun expand(name: String, stack: Set<String>, result: MutableList<SimAction>) {
+        fun expand(name: String, stack: Set<String>, result: MutableList<Step>) {
             require(++expansionVisits <= 16384)
             require(name !in stack && stack.size < 32)
             for (instruction in requireNotNull(definitions[name])) {
@@ -167,14 +205,15 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                     is Instruction.Action -> {
                         require(result.size < 4096)
                         val action=instruction.action
-                        result.add(if(action is SimAction.MoveJoints) action.copy(durationMillis=ceil(action.durationMillis*100.0/speed).toLong()) else action)
+                        result.add(Step.Action(if(action is SimAction.MoveJoints) action.copy(durationMillis=ceil(action.durationMillis*100.0/speed).toLong()) else action))
                     }
                     is Instruction.Call -> expand(instruction.name,stack+name,result)
                     is Instruction.Speed -> speed=instruction.percent
+                    is Instruction.Cartesian -> {require(result.size<4096);result.add(Step.Cartesian(instruction.coordinates,ceil(2000*100.0/speed).toLong()))}
                 }
             }
         }
-        return definitions.keys.associateWith { name -> speed=100; mutableListOf<SimAction>().also { expand(name,emptySet(),it) } }
+        return definitions.keys.associateWith { name -> speed=100; mutableListOf<Step>().also { expand(name,emptySet(),it) } }
     }
     private companion object {
         val ACTIVE=setOf(TaskStatus.RUNNING,TaskStatus.WAITING,TaskStatus.PAUSED,TaskStatus.HALTED)
@@ -185,5 +224,6 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val SPEED=Regex("Speed\\s+(\\d+)",RegexOption.IGNORE_CASE)
         val OUTPUT=Regex("(On|Off)\\s+(\\d+)",RegexOption.IGNORE_CASE)
         val GO=Regex("Go\\s+JA\\s*\\(([^()]*)\\)",RegexOption.IGNORE_CASE)
+        val XY=Regex("Go\\s+XY\\s*\\(([^()]*)\\)",RegexOption.IGNORE_CASE)
     }
 }

@@ -48,13 +48,13 @@ fun EpsonConnectionPanel(
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Experimental: identidad, Print y Go JA con seis ángulos. Trayectoria local de 2 s o más, con límites y colisiones. La negociación completa con RC+ sigue pendiente; otras órdenes se rechazan.")
+                Text("Programas desde RC+: variables Integer/Real, For/Next, Call, Speed, Wait, On/Off y Go JA/XY. Pausa, continuar y detener sobre el simulador. Compatibilidad SPEL parcial; las instrucciones no admitidas se rechazan.")
                 Text("Transporte: TCP local; preparado para reenvío por cable USB (ADB).")
                 Text("Dirección: 127.0.0.1")
                 Text(if (status.running) "Servidor iniciado · puerto ${status.port}" else "Servidor detenido",
                     Modifier.testTag("epson-server-status"))
-                Text(status.peer?.let { "Cliente TCP: $it · compatibilidad RC+ sin confirmar" } ?: "Sin cliente TCP")
-                Text("Identidad: Epson RA Simulator\nConexión completa con RC+: pendiente")
+                Text(status.peer?.let { "Cliente TCP: $it" } ?: "Sin cliente TCP")
+                Text("Identidad: Epson RA Simulator\nGo XY usa el marco base y la herramienta del simulador; Move lineal aún no está disponible.")
                 OutlinedTextField(portText, { portText = it.filter(Char::isDigit).take(5) },
                     enabled = !status.running && !busy, singleLine = true, label = { Text("Puerto") })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
