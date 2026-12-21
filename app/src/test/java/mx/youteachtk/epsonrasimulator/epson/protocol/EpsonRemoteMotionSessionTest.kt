@@ -5,6 +5,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonRemoteMotionSessionTest {
+    @Test fun guiMotionCompletesOnlyWhenRuntimeReachesItsTarget() {
+        val runtime=AppRuntimeFactory.createDefault().runtime
+        val controller=EpsonJointMotionController(runtime)
+        val frames=mutableListOf<EpsonFrame>()
+        val base=EpsonSimulationProtocol(12)
+        val session=EpsonRemoteMotionSession(base,EpsonCommandProtocol(base),controller,
+            { it() },{ frames+=it },{ fail("Unexpected abort") })
+        try {
+            session.receive(command("Go JA(20,-20,30,25,15,40)").copy(opcode=0x2bc))
+            assertEquals(listOf(0x2dbL,0x2c0L),frames.map { it.opcode })
+            assertArrayEquals(byteArrayOf(0xbc.toByte(),2,0,0),frames[1].wireBody)
+            assertEquals(List(6) { 0.0 },runtime.state.jointState.values)
+            runtime.dispatch(RuntimeCommand.AdvanceSimulation(120_000))
+            assertEquals(listOf(20.0,-20.0,30.0,25.0,15.0,40.0),runtime.state.jointState.values)
+            assertEquals(listOf(0x2f1L,0x2dcL),frames.takeLast(2).map { it.opcode })
+        } finally { session.close();controller.close() }
+    }
     @Test fun queuedRequestsAreBoundedWhenRuntimeThreadIsBusy() {
         val runtime = AppRuntimeFactory.createDefault().runtime
         val controller = EpsonJointMotionController(runtime)

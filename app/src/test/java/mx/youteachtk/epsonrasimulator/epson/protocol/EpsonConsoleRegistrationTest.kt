@@ -7,6 +7,18 @@ class EpsonConsoleRegistrationTest {
     private fun request(parameter: Long = 1, mask: Int = 0x8000) = EpsonFrame(
         7, 0, 0xa8, parameter, 0, ByteArray(4) { (mask ushr (8 * it)).toByte() })
 
+    @Test fun usbGuiAuxiliaryChannelRegistersAndReleasesIndependently() {
+        val session=EpsonConsoleRegistration(123)
+        session.exchange(request(0x30001,8).copy(fieldA=1))
+        val auxiliary=request(1,0x100).copy(fieldA=3)
+        assertEquals(0x65L,session.exchange(auxiliary)!!.single().opcode)
+        assertEquals(0x100,session.registration(3)?.consoleFlags)
+        assertEquals(8,session.registration(1)?.consoleFlags)
+        assertTrue(session.exchange(auxiliary.copy(parameter=0))!!.isEmpty())
+        assertNull(session.registration(3))
+        assertNotNull(session.registration(1))
+    }
+
     @Test fun registrationAndClientVersionAreOwnedByThisConnection() {
         val session = EpsonConsoleRegistration(123)
         val ack = session.exchange(request())!!.single()

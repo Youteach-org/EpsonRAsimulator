@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonCommandProtocolTest {
+    @Test fun guiPrintUsesItsOwnAcknowledgementAndObservedCompletionRecord() {
+        val protocol=EpsonCommandProtocol(EpsonSimulationProtocol(123)) { "123" }
+        val frames=protocol.exchange(command("Print 123",1).copy(opcode=0x2bc))
+        assertEquals(listOf(0x2dbL,0x2c0L,0x2f3L,0x2f1L,0x2dcL),frames.map { it.opcode })
+        assertArrayEquals(byteArrayOf(0xbc.toByte(),2,0,0),frames[1].wireBody)
+        assertEquals(" 123\r\n\u0000",frames[2].payload.toString(Charsets.US_ASCII))
+        assertArrayEquals(ByteArray(94),frames[3].wireBody)
+        assertEquals(0x66L,protocol.exchange(command("Print 123").copy(opcode=0x2bc)).single().opcode)
+    }
     private fun command(text: String, parameter: Long = 0x01000001): EpsonFrame {
         val body = (text + '\u0000').toByteArray(Charsets.US_ASCII)
         return EpsonFrame(7, 111, 0x2c8, parameter, body.size, body.copyOf(maxOf(4, body.size)))

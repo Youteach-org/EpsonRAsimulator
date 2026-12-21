@@ -40,3 +40,22 @@ variables, branches, loops, Cartesian movement, points/tools, motor/power comman
 or the complete hardware/pose/bootstrap required by the GUI. Source files must
 be supplied; a compiled-only project cannot run. Do not treat this test as proof
 that arbitrary existing SPEL+ programs or the full RC+ interface work.
+
+## USB runtime verification
+
+`EpsonUsbRuntimeFixture` on the test classpath hosts the real runtime on loopback
+11002 for the signed USB/IP exporter. Its optional argument is lifetime in seconds
+(1..3600, default 900). It prints actual joint values and motion ownership; runtime
+tick failures terminate the fixture. RC+ selects its USB profile. GUI literal
+`Print 123` and `Go JA(5,-5,10,5,5,10)` have been verified through this path.
+
+`UsbSourceProgramProbe.cs` is a separate x86 native USB lifecycle probe. Before
+running, verify the only present Epson USB controller is the owned USB/IP device,
+disconnect the GUI, and detach/reimport that virtual port for a fresh session.
+Never run it with a physical controller attached. Compile with the installed Epson
+interop and run `--isolated-usb-lab` with a 20-second external timeout. It checks
+the simulator model/serial before writing its own `.work/UsbProgramProbe.prg` and
+transferring it. It finds the source task by name because earlier manual motions
+can occupy preceding task slots. Successful native execution does not verify the
+GUI Run window or compiled-project downloads. The Android-backed path remains
+unverified while ADB is unavailable.

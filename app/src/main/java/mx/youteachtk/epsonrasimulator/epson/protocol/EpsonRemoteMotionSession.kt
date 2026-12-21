@@ -80,7 +80,7 @@ class EpsonRemoteMotionSession(
         if (!accepted) { reject(); return }
         ownsMotion = true
         emit(listOf(frame(0, 0x2db), frame(request.fieldA, 0x2c0,
-            byteArrayOf(0xc8.toByte(), 2, 0, 0))))
+            byteArrayOf(request.opcode.toByte(), 2, 0, 0))))
     }
 
     override fun close() {
@@ -94,7 +94,8 @@ class EpsonRemoteMotionSession(
     }
 
     private fun commandText(frame: EpsonFrame): String? {
-        if (frame.opcode != 0x2c8L || frame.parameter !in setOf(1L, 0x01000001L, 0x00100001L, 0x01100001L)) return null
+        if (frame.opcode !in setOf(0x2bcL,0x2c8L) || frame.parameter !in setOf(1L, 0x01000001L, 0x00100001L, 0x01100001L)) return null
+        if (frame.opcode == 0x2bcL && frame.parameter != 1L) return null
         val size = frame.declaredLength
         if (size !in 1..1024 || frame.wireBody.size != maxOf(4, size)) return null
         val bytes = frame.payload

@@ -73,3 +73,18 @@ were the final startup gates for this check. No user project was opened or run.
 851 JVM and five USB/IP Python tests passed. The Windows JVM lab remains bounded
 to 15 minutes; persistent Android bridging, GUI command channels and full task
 execution remain separate acceptance work.
+
+## 2026-12-20 runtime execution checkpoint
+
+- [x] Reproduce/fix TCP segmentation breaking USB replies (1807), verify GUI reconnection.
+- [x] Accept the observed auxiliary registration and GUI command envelope 2BC.
+- [x] Verify GUI Print and six-joint Go JA against the actual simulator runtime on Windows.
+- [x] Verify native Epson USB source upload/start/halt/resume/finish/abort on an owned fixture.
+- [ ] Repeat against Android; ADB still absent/offline after reconnection.
+- [ ] Complete GUI Run-window project transfer/execution and unsupported source semantics.
+- [ ] Verify client reconnect without retiring/reimporting the virtual USB device.
+
+854 JVM tests and eight Python USB/IP tests pass; APK builds. Source execution
+through the native client and GUI command motion are distinct verified paths.
+No claim of full Android or arbitrary-project compatibility. See the report for
+actual joint targets and remaining gates.

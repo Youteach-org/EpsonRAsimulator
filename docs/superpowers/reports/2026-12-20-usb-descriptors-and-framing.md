@@ -174,6 +174,39 @@ prove the Android-backed connection or GUI motion/program execution. No user
 project or physical robot was used. The diagnostic relay and vendor dumps remain
 private under `.work` and are not published.
 
+### GUI commands, live runtime motion and native USB source execution
+
+The auxiliary GUI A8 registration uses start mode 0 / flags 0x100 on channel 3.
+It is now stored/released independently of the main console. The GUI Command
+window sends 2BC / parameter 1 rather than the previously implemented 2C8.
+An isolated factory virtual reference executing only `Print 123` confirmed the
+2DB, 2C0 (body BC020000), 2F3, 2F1 (94-byte completion), 2DC sequence. No user
+project was opened. Literal Print and Go JA now accept this GUI envelope; motion
+completion still comes from the actual shared runtime, never the initial ACK.
+
+RC+ GUI USB verification against `EpsonUsbRuntimeFixture` succeeded:
+- `Print 123` displayed `123` and returned to its prompt.
+- `Go JA(5,-5,10,5,5,10)` advanced through intermediate joint values, reached
+  exactly [5,-5,10,5,5,10], released motion ownership and returned to the prompt.
+- The separate native `UsbSourceProgramProbe` uploaded its own source, opened it,
+  started main, halted/resumed, observed completion, then started/aborted again.
+  Its source toggles output 73, waits and moves to [10,-10,15,10,10,15]; the host
+  separately observed the final joint values. The source task occupied slot 2
+  after the earlier GUI motion; the probe locates it by name, not a fixed slot 1.
+  Connect/upload/open returned zero, finished/aborted checks were true, exit 0.
+
+854 JVM tests, eight Python USB/IP tests and the Android debug build passed.
+The new GUI-envelope regressions were observed failing before implementation.
+The native C# probe compiles with the existing x86 framework-reference warnings.
+The runtime host accepts a bounded lifetime argument (1..3600 seconds); this
+session used 1800. This timeout belongs only to the Windows diagnostic host.
+
+Outstanding: Android-backed verification (ADB absent/offline despite Windows
+seeing the Samsung interface), GUI Run-window project transfer/execution,
+compiled objects and unsupported SPEL constructs. Switching USB clients required
+detach/attach to establish a fresh backend session; transparent reconnect is not
+yet verified. Native source execution is not proof of arbitrary RC+ projects.
+
 Continue RC+ USB hardware/configuration startup validation. Exercise a simulator-only
 program and Android state before claiming complete integration. If enumeration
 fails, record the actual control/URB error and implement its semantics; no fake

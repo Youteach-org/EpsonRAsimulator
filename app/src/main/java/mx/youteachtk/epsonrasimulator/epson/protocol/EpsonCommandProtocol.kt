@@ -8,8 +8,9 @@ class EpsonCommandProtocol(
     private val executePrint: ((String) -> String?)? = null
 ) {
     fun exchange(request: EpsonFrame): List<EpsonFrame> {
-        if (request.opcode != 0x2c8L) return listOfNotNull(base.respond(request))
+        if (request.opcode !in setOf(0x2bcL,0x2c8L)) return listOfNotNull(base.respond(request))
         fun reject() = listOf(requireNotNull(base.respond(request)))
+        if (request.opcode == 0x2bcL && request.parameter != 1L) return reject()
         if (request.parameter !in setOf(1L, 0x01000001L, 0x00100001L, 0x01100001L)) return reject()
         val size = request.declaredLength
         if (size !in 1..1024 || request.wireBody.size != maxOf(4, size)) return reject()
@@ -29,7 +30,7 @@ class EpsonCommandProtocol(
         // observed normal-completion record, verified through EndAsyncCmdEvent.
         return listOf(
             frame(0, 0x2db),
-            frame(request.fieldA, 0x2c0, body = byteArrayOf(0xc8.toByte(), 2, 0, 0)),
+            frame(request.fieldA, 0x2c0, body = byteArrayOf(request.opcode.toByte(), 2, 0, 0)),
             frame(request.fieldA, 0x2f3, 65665, printBody.copyOf(maxOf(4, printBody.size)), printBody.size),
             frame(request.fieldA, 0x2f1, body = ByteArray(94), length = 94),
             frame(0, 0x2dc)

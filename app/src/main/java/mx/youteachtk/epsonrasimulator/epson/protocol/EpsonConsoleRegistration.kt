@@ -41,7 +41,7 @@ class EpsonConsoleRegistration(private val nodeField: Int) : AutoCloseable {
         when (action) {
             1 -> {
                 // Only profiles observed from native RC+ and the reference probe.
-                if ((startMode to flags) !in setOf(0 to 1, 0 to 0x8000, 1 to 8, 3 to 8) ||
+                if ((startMode to flags) !in setOf(0 to 1, 0 to 0x100, 0 to 0x8000, 1 to 8, 3 to 8) ||
                     (request.fieldA !in channels && channels.size >= 16)) return reject()
                 channels[request.fieldA] = Registration(startMode,flags)
                 return acknowledge()
@@ -53,7 +53,7 @@ class EpsonConsoleRegistration(private val nodeField: Int) : AutoCloseable {
                 return emptyList()
             }
             0 -> {
-                if (startMode != 0 || flags !in setOf(0,1,8,0x8000,0x309)) return reject()
+                if (startMode != 0 || flags !in setOf(0,1,8,0x100,0x8000,0x309)) return reject()
                 channels.remove(request.fieldA)
                 return emptyList()
             }
