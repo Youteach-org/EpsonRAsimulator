@@ -106,7 +106,7 @@ Motor/power and compiled-only programs remain unsupported.
 
 Details: [acceptance report](../../docs/superpowers/reports/2026-12-20-android-task-controls.md).
 
-## Variables, loops and Cartesian grid (latest)
+## Variables, loops and Cartesian grid
 
 [UsbInspectionGrid.prg](examples/UsbInspectionGrid.prg) was compiled, transferred
 and started from the RC+ GUI USB connection on Android. Two nested loops calculate
@@ -138,7 +138,7 @@ Locals and loops are expanded before execution; this is not a general SPEL VM.
 The GUI still transfers .obj files, but Android executes supported .prg source.
 See [grid acceptance](../../docs/superpowers/reports/2026-12-20-android-grid.md).
 
-## Linear Move and source-defined points/tools (latest)
+## Linear Move and source-defined points/tools
 
 [UsbLinearInspection.prg](examples/UsbLinearInspection.prg) compiled in RC+ and
 executed on Android through USB: approach 15 mm, trace a 30 x 20 mm rectangle,
@@ -163,8 +163,40 @@ five points. No Windows runtime executes the acceptance program.
   32 Cartesian instructions and 4096 final task actions per start. All planning
   occurs before task/I/O mutation; runtime collision checks still apply.
 - Point and TCP definitions reset on each start. They are independent source
-  semantics, not persistent controller memory. `.pts` tables, labels, dynamic
-  `P(expr)`, Local and arm/posture flags remain unsupported. Point definitions
-  must currently be included in `.prg` source; six XY coordinates are required.
+  semantics, not persistent controller memory. The following increment adds
+  `.pts` tables, labels and Local. Dynamic `P(expr)` and alternate arm/posture
+  flags remain unsupported; six XY coordinates are required.
 
 See [linear acceptance](../../docs/superpowers/reports/2026-12-20-android-linear.md).
+
+## Imported point tables and Local frames
+
+The Android source controller snapshots uploaded `.pts` files when opening the
+project. `robot1.pts` supplies the initial point table on each start. Native text
+version 2.0.0 is supported: Point1..PointN are record ordinals; `nNumber` identifies
+P0..P999. XYZUVW, Local index and labels are preserved. Source `Pn = XY(...)`
+updates coordinates/local while retaining an imported label.
+
+- `LoadPoints "name.pts"` replaces the active table. `, Merge` retains other
+  points and overwrites matching numbers. Only uploaded project filenames are
+  allowed, never host paths. Missing tables or duplicate merged labels reject.
+- `Local n, XY(x,y,z,u,v,w)` defines base-relative frames 1..15. `/0` is base;
+  `/n` on source points or Go/Move overrides the local attribute. Motion composes
+  Local * point, including orientation, before the tool/IK calculation.
+- `Go Label` / `Move Label` resolve imported labels case-insensitively. Undefined
+  points/locals reject the entire start before any task or I/O changes. Point
+  writes, locals and TCP definitions are per-start, not persistent calibration.
+- Parser limits: 1 MiB/table, 1000 records, ASCII, finite coordinates within
+  +/-2000 mm and +/-360 degrees, Local 0..15, exact fields/counts and unique IDs.
+  Currently accepted native flags are nUndefined=448, nHand/nElbow/nWrist=1,
+  nJ4Flag/nJ6Flag=0 and zero R/S/T. Other posture/external-axis variants fail
+  explicitly instead of being silently reinterpreted. Labels are ASCII
+  identifiers up to 64 characters, excluding reserved numeric Pn names.
+- Multi-point Local calibration, LocalClr, P(expr), persistent points/locals,
+  SavePoints, general SPEL/.obj execution and physical calibration are not added.
+
+The new example is [UsbLocalTriangle.prg](examples/UsbLocalTriangle.prg), with
+[its point table](examples/UsbLocalTriangle.pts). Install the table as robot1.pts
+in an isolated C4-A601S project; the source contains no point assignments.
+See [validation status](../../docs/superpowers/reports/2026-12-20-android-point-tables.md).
+Syntax: [official SPEL+ reference](https://download.epson.biz/robots/ww/data/pdf/en/SPEL%2BRef75.pdf), LoadPoints and Local.

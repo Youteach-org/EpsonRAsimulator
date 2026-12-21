@@ -1,5 +1,24 @@
 # ContinuaciÃ³n Epson RA â€” 2026-12-20
 
+## Estado más reciente: tablas .pts y Local; aceptación Android pendiente
+
+Implementados importación nativa v2.0.0, LoadPoints/Merge, etiquetas, Local n,XY
+y /n. Suite completa: 876 aprobadas, cero fallos/errores, una omitida. Revisión
+independiente y regresión corregidas. Leer el [informe de puntos](superpowers/reports/2026-12-20-android-point-tables.md).
+
+La versión inicial se instaló en la tablet, pero ADB volvió a quedar offline.
+Falta instalar `.work/usbip-package/android-points-final.apk`, arrancar servidor
+Android, forward 11002->10001, iniciar exporter USB/IP y conectar perfil USB de
+RC+. RAUsbLab ya tiene UsbLocalTriangle.prg como main.prg y tabla robot1.pts.
+Ejecutar desde GUI, registrar poses/vídeo/fin y actualizar informe. No sustituir
+esta aceptación por pruebas JVM. No tocar el programa del usuario.
+
+La tarea usa cuatro puntos importados en un marco inclinado; no define Pn en el
+código. Los datos originales de referencia están en `.work/reference-controller`.
+La cabecera pública de la tabla está anonimizada; falta confirmar su aceptación
+por RC+ en el proyecto. El cuerpo de tabla está probado en Android/JVM.
+
+
 ## Estado mÃ¡s reciente: Move lineal, puntos y TCP definidos en cÃ³digo
 
 Move XY/Pn, Pn = XY(...), TLSet/Tool y SpeedS estÃ¡n implementados y probados

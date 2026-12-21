@@ -14,7 +14,7 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
 /** Independent, deliberately bounded source subset. All calls run on the runtime owner thread.
  * Local numeric variables, arithmetic, bounded For/Next, no-argument Call,
  * Speed/SpeedS, Wait/Wait Sw, On/Off, Go JA/XY, linear Move, source Pn points
- * and TLSet/Tool are supported. XY uses the simulator's Z-up base; explicit
+ * uploaded .pts, LoadPoints/Merge, Local frames and TLSet/Tool are supported. XY uses the simulator's Z-up base; explicit
  * tool definitions are program-local TCP frames, not replacement CAD tools.
  * Every source is validated before any task starts. Compiled Epson .obj
  * files are never interpreted; source must be present. Unknown syntax fails closed.
@@ -27,6 +27,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         data class Motion(val statement:EpsonMotionStatement,val durationMillis:Long):Step
     }
     private var functions: Map<String,List<Step>>? = null
+    private var pointTables: Map<String,Map<Int,EpsonPointData>> = emptyMap()
     private var ownedProgram: TaskProgram? = null
     private var owner: Any? = null
     var speedFactor: Int = 100
@@ -51,8 +52,14 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     fun open(): Boolean {
         if (runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) return false
         functions=null
+        pointTables=emptyMap()
         if (runtime.state.activeRobotId != EpsonRobotCatalog.C4_A601S.id) return false
-        return try { functions=compile(files.snapshot()); true } catch (_: IllegalArgumentException) { false }
+        return try {
+            val snapshot=files.snapshot()
+            val tables=snapshot.filterKeys {it.endsWith(".pts")}.mapValues {EpsonPointTable.parse(it.value)}
+            val compiled=compile(snapshot)
+            pointTables=tables;functions=compiled;true
+        } catch (_: IllegalArgumentException) { false }
     }
     fun start(peer: Any, function: String): Boolean {
         val actions=functions?.get(function.lowercase(Locale.ROOT)) ?: return false
@@ -71,7 +78,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             var tool=SimulationPoseTransforms.fromPose(tcp)
             var selectedTool:Int?=null
             val tools=mutableMapOf(0 to Matrix4.identity())
-            val points=mutableMapOf<Int,CartesianPose>()
+            val points=pointTables["robot1.pts"].orEmpty().toMutableMap()
+            val locals=mutableMapOf(0 to Matrix4.identity())
             var linearSpeed=100.0
             val result=mutableListOf<SimAction>()
             for(step in actions) {
@@ -79,7 +87,16 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                     is Step.Action -> step.action
                     is Step.Motion -> {
                         when(val s=step.statement) {
-                            is EpsonMotionStatement.DefinePoint -> {points[s.index]=s.pose;continue}
+                            is EpsonMotionStatement.DefinePoint -> {points[s.index]=EpsonPointData(s.pose,s.local,points[s.index]?.label.orEmpty());continue}
+                            is EpsonMotionStatement.LoadPoints -> {
+                                val loaded=requireNotNull(pointTables[s.file])
+                                if(!s.merge) points.clear()
+                                points.putAll(loaded)
+                                val labels=points.values.map {it.label.lowercase(Locale.ROOT)}.filter {it.isNotEmpty()}
+                                require(labels.distinct().size==labels.size)
+                                continue
+                            }
+                            is EpsonMotionStatement.DefineLocal -> {locals[s.index]=SimulationPoseTransforms.fromPose(s.pose);continue}
                             is EpsonMotionStatement.DefineTool -> {
                                 tools[s.index]=SimulationPoseTransforms.fromPose(s.pose)
                                 if(selectedTool==s.index) tool=tools.getValue(s.index)
@@ -89,8 +106,9 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                             is EpsonMotionStatement.LinearSpeed -> {linearSpeed=s.mmPerSecond;continue}
                             is EpsonMotionStatement.Move -> {
                                 require(++cartesianCount<=32)
-                                val pose=s.pose ?: requireNotNull(points[s.point])
-                                val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*SimulationPoseTransforms.fromPose(pose)
+                                val point=s.pose?.let {EpsonPointData(it)} ?: requireNotNull(if(s.label!=null) points.values.singleOrNull {it.label.equals(s.label,true)} else points[s.point])
+                                val frame=requireNotNull(locals[s.local ?: point.local])
+                                val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)
                                 if(s.linear) {
                                     val start=C4Kinematics.forward(seed.values).baseToTcp*tool
                                     val samples=CartesianLinearPath.plan(seed,tool,target)

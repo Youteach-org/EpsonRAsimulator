@@ -21,9 +21,10 @@ internal object EpsonStructuredSource {
     private val next=regex("Next(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?")
     private val assignment=regex("([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)")
     private val call=regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)")
-    private val move=regex("(Go|Move)\\s+(JA|XY)\\s*\\((.*)\\)")
-    private val pointSet=regex("P(\\d+)\\s*=\\s*XY\\s*\\((.*)\\)")
-    private val pointMove=regex("(Go|Move)\\s+P(\\d+)")
+    private val move=regex("(Go|Move)\\s+(JA|XY)\\s*\\((.*)\\)(?:\\s*/(\\d+))?")
+    private val pointSet=regex("P(\\d+)\\s*=\\s*XY\\s*\\((.*)\\)(?:\\s*/(\\d+))?")
+    private val pointMove=regex("(Go|Move)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*/(\\d+))?")
+    private val localSet=regex("Local\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val toolSet=regex("TLSet\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val input=regex("Wait\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)")
     private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
@@ -79,14 +80,19 @@ internal object EpsonStructuredSource {
                         val point=pointSet.matchEntire(line)
                         val pointTarget=pointMove.matchEntire(line)
                         val tool=toolSet.matchEntire(line)
+                        val local=localSet.matchEntire(line)
                         result.add(when {
-                            point!=null || tool!=null -> {
-                                val m=point ?: tool!!
+                            point!=null || tool!=null || local!=null -> {
+                                val m=point ?: tool ?: local!!
                                 val args=m.groupValues[2].split(',');require(args.size==6)
-                                val prefix=if(point!=null) "P${m.groupValues[1]} = XY(" else "TLSet ${m.groupValues[1]}, XY("
-                                Statement.Command(prefix,args.map(::expr),")")
+                                val prefix=if(point!=null) "P${m.groupValues[1]} = XY(" else "${if(local!=null) "Local" else "TLSet"} ${m.groupValues[1]}, XY("
+                                Statement.Command(prefix,args.map(::expr),")"+(point?.groupValues?.get(3)?.takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""))
                             }
-                            pointTarget!=null -> Statement.Command("${pointTarget.groupValues[1]} P${pointTarget.groupValues[2]}",emptyList())
+                            line.startsWith("LoadPoints ",true) -> {
+                                require(EpsonMotionStatement.parse(line) is EpsonMotionStatement.LoadPoints)
+                                Statement.Command(line,emptyList())
+                            }
+                            pointTarget!=null -> Statement.Command("${pointTarget.groupValues[1]} ${pointTarget.groupValues[2]}"+(pointTarget.groupValues[3].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""),emptyList())
                             assign!=null -> {
                                 val name=assign.groupValues[1].lowercase(Locale.ROOT);require(name in types)
                                 Statement.Assign(name,expr(assign.groupValues[2]))
@@ -98,8 +104,9 @@ internal object EpsonStructuredSource {
                             }
                             go!=null -> {
                                 require(go.groupValues[1].equals("Go",true) || go.groupValues[2].equals("XY",true))
+                                require(go.groupValues[2].equals("XY",true) || go.groupValues[4].isEmpty())
                                 val args=go.groupValues[3].split(',');require(args.size==6)
-                                Statement.Command("${go.groupValues[1]} ${go.groupValues[2].uppercase(Locale.ROOT)}(",args.map(::expr),")")
+                                Statement.Command("${go.groupValues[1]} ${go.groupValues[2].uppercase(Locale.ROOT)}(",args.map(::expr),")"+(go.groupValues[4].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""))
                             }
                             wait!=null -> Statement.Command("Wait Sw(",listOf(expr(wait.groupValues[1])),") = ${wait.groupValues[2]}")
                             value!=null -> Statement.Command(value.groupValues[1]+" ",listOf(expr(value.groupValues[2])))
