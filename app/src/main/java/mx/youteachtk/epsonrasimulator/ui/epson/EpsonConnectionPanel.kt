@@ -75,7 +75,7 @@ fun EpsonConnectionPanel(
                         scope.launch { try { withContext(Dispatchers.IO) { server.close() } } finally { busy = false } }
                     }) { Text("Detener") }
                 }
-                Text("Se detiene al salir de la app. No controla equipos físicos.")
+                Text("La pantalla permanece encendida mientras el servidor está iniciado. Se detiene al salir de la app. No controla equipos físicos.")
                 Text("Recibidos: ${status.received} · Enviados: ${status.sent}")
                 Text("Última operación: ${status.lastOpcode?.let { "0x" + it.toString(16) } ?: "—"}")
                 Text("J1–J6: " + state.jointState.values.joinToString(" · ") { String.format(Locale.ROOT, "%.2f°", it) })

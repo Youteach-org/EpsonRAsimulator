@@ -2,9 +2,10 @@
 
 RC+ must select **USB**. An internal loopback bridge is separate from RC+'s
 connection type. No physical robot is opened and no user RC+ program is modified.
-**Windows enumeration, EpsonRobot driver binding and RC+ GUI USB connection are
-verified against the Windows-hosted Kotlin lab. RC+ displays Connected and
-Robot 1, C4-A601S, simulation. Android control and program execution are pending.**
+Windows enumeration, EpsonRobot driver binding and RC+ GUI USB connection are
+verified. Android acceptance includes compilation, transfer and execution of
+source programs, including imported points and Local frames. See the current
+[program subset](../protocol/PROGRAM_INTEROP.md).
 
 ## Current runtime path
 
@@ -103,3 +104,18 @@ controls, broader source-language support and transparent session reconnect.
 `JvmProtocolProbe --usb-lab` is a bounded 15-minute Windows test host, not a
 permanent Android bridge. Passing startup does not prove execution or motion.
 Do not disable Windows signing protections.
+
+
+## Preventing idle screen-off disconnects
+
+Leave the Android simulator visible and start its Epson server. The app now
+keeps its own screen awake while that server runs, so editing a program on the
+PC does not trigger Android's screen timeout and close the controller. Stopping
+the server restores the previous screen behavior. This changes no global power
+setting and needs no extra Android permission.
+
+Leaving the app or deliberately locking the tablet still closes the server and
+ends its session. Start the server and reconnect RC+ afterward; no interrupted
+program resumes automatically. Raw ADB offline/read failures are distinct from
+an available ADB device whose application port refuses connections. See
+[stability evidence](../../docs/superpowers/reports/2026-12-21-usb-session-stability.md).

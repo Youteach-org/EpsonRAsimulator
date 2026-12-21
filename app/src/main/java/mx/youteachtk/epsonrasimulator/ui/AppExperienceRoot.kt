@@ -44,6 +44,14 @@ fun AppExperienceRoot(
             kotlinx.coroutines.delay(500)
         }
     }
+    // RC+ work happens on the PC: a quiet tablet must not time out and invoke
+    // onStop(), which deliberately closes the foreground-only controller.
+    val connectionView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(connectionView, epsonStatus.running) {
+        val previous = connectionView.keepScreenOn
+        if (epsonStatus.running) connectionView.keepScreenOn = true
+        onDispose { connectionView.keepScreenOn = previous }
+    }
     val importLauncher = rememberLauncherForActivityResult(PersistableDocumentTreeContract()) { selection ->
         if (selection != null) session.importTreeSelected(selection)
     }

@@ -17,6 +17,34 @@ import java.net.Socket
 class EpsonConnectionUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun activeServerKeepsVisibleScreenAwakeAndReleasesItWhenStoppedOrDisposed() {
+        lateinit var session: AppSessionViewModel
+        lateinit var contentView: android.view.View
+        compose.activityRule.scenario.onActivity { activity ->
+            session = AppSessionViewModel()
+            session.setForeground(true)
+            activity.setContent {
+                contentView = androidx.compose.ui.platform.LocalView.current
+                MaterialTheme { AppExperienceRoot(session) }
+            }
+        }
+        try {
+            compose.waitForIdle()
+            compose.runOnIdle { assertFalse(contentView.keepScreenOn) }
+            compose.runOnIdle { session.epsonServer.start(0) }
+            compose.waitUntil(5000) { contentView.keepScreenOn }
+            compose.runOnIdle { session.epsonServer.close() }
+            compose.waitUntil(5000) { !contentView.keepScreenOn }
+            compose.runOnIdle { session.epsonServer.start(0) }
+            compose.waitUntil(5000) { contentView.keepScreenOn }
+            compose.activityRule.scenario.onActivity { it.setContent { MaterialTheme {} } }
+            compose.waitForIdle()
+            compose.runOnIdle { assertFalse(contentView.keepScreenOn) }
+        } finally {
+            compose.activityRule.scenario.onActivity { session.setForeground(false) }
+        }
+    }
+
     @Test fun usbEnumerationCanWaitBeforeRcPlusOpensItsSession() {
         lateinit var session: AppSessionViewModel
         compose.activityRule.scenario.onActivity { activity ->
