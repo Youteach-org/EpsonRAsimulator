@@ -7,6 +7,45 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonRobotConfigurationProtocolTest {
+    @Test fun conveyorEncodersReportNoPhysicalBoardOrChannel() {
+        val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        for (slot in 1L..16L) {
+            val reply = protocol.respond(query(slot).copy(opcode=0x33f))
+            assertNotNull(reply)
+            assertEquals(0x340L,reply!!.opcode)
+            assertEquals(0L,reply.parameter) // no PG board
+            assertEquals(0,reply.declaredLength)
+            assertArrayEquals(ByteArray(4),reply.wireBody) // no channel
+        }
+        for (slot in listOf(0L,17L))
+            assertEquals(0x66L,protocol.respond(query(slot).copy(opcode=0x33f))!!.opcode)
+        assertEquals(0x66L,protocol.respond(query(1).copy(opcode=0x33f,declaredLength=1))!!.opcode)
+    }
+
+    @Test fun pcSerialSlotsAreDisabledAndHaveCompleteSettingsRecords() {
+        val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
+        for (slot in 1001L..1008L) {
+            val reply = protocol.respond(query(slot).copy(opcode=0x371))
+            assertNotNull(reply)
+            assertEquals(0x372L,reply!!.opcode)
+            assertEquals(2,reply.fieldA)
+            assertEquals(123,reply.fieldB)
+            assertEquals(0L,reply.parameter)
+            assertEquals(48,reply.declaredLength)
+            val body=ByteBuffer.wrap(reply.payload).order(ByteOrder.LITTLE_ENDIAN)
+            assertEquals(9600,body.getInt(0))
+            assertEquals(8,body.get(4).toInt())
+            assertEquals(0,body.get(11).toInt()) // disabled: no host serial port opened
+            assertEquals(1000,body.getInt(12))
+            assertArrayEquals(ByteArray(32),reply.payload.copyOfRange(16,48))
+        }
+        for (bad in listOf(query(1000),query(1009),query(1001).copy(declaredLength=1),
+                query(1001).copy(wireBody=byteArrayOf()))) {
+            assertEquals(0x66L,protocol.respond(bad.copy(opcode=0x371))!!.opcode)
+        }
+        assertNull(protocol.respond(query(1001).copy(opcode=0x370))) // setting writes unsupported
+    }
+
     @Test fun hardwareAndControlDescribeThePcOnlyVirtualController() {
         val protocol = EpsonRobotConfigurationProtocol(123) { EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.C4_A601S) }
         val hardware = protocol.respond(query(0).copy(opcode=0x88))

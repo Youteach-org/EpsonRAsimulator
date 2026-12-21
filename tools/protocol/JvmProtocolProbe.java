@@ -63,10 +63,24 @@ public final class JvmProtocolProbe {
                 }
                 @Override public void close() { console.close(); files.close(); }
             });
-            server.start(11001); // server is hardcoded to loopback internally
-            System.out.println("READY 127.0.0.1:11001");
+            boolean usbLab = args.length == 1 && args[0].equals("--usb-lab");
+            int port = usbLab ? 11002 : 11001;
+            if (usbLab) server.setIdleTimeoutMillis(300000);
+            server.start(port); // server is hardcoded to loopback internally
+            System.out.println("READY 127.0.0.1:" + port);
             System.out.flush();
-            Thread.sleep(12000); // total lifetime, not extended by peer activity
+            if (usbLab) {
+                long received = -1;
+                for (int second=0; second<900; second++) {
+                    Thread.sleep(1000);
+                    if (server.status().getReceived()!=received) {
+                        received=server.status().getReceived();
+                        System.out.println("USB_LAB received="+received);
+                        for (String line : server.status().getLog()) System.out.println(line);
+                        System.out.flush();
+                    }
+                }
+            } else Thread.sleep(12000);
             for (String line : server.status().getLog()) System.out.println(line);
         }
         if (args.length == 1 && args[0].equals("--upload-file")) {

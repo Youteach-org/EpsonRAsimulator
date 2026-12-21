@@ -6,6 +6,23 @@ import org.junit.Test
 class EpsonSimulationProtocolTest {
     private fun request(op: Long, parameter: Long = 1) = EpsonFrame(7, 0, op, parameter, 0, ByteArray(4))
 
+    @Test fun startupReportsIndependentArmWithoutDesktopServiceOrBackgroundAutostart() {
+        val protocol = EpsonSimulationProtocol(123)
+        for (op in listOf(0x11cL,0x108L,0x113L)) {
+            val reply=protocol.respond(request(op,0))!!
+            assertEquals(op+1,reply.opcode)
+            assertEquals(0L,reply.parameter)
+            assertEquals(7,reply.fieldA)
+            assertEquals(123,reply.fieldB)
+            assertEquals(0,reply.declaredLength)
+            assertArrayEquals(ByteArray(4),reply.wireBody)
+            for (bad in listOf(request(op,1),request(op,0).copy(declaredLength=4),
+                    request(op,0).copy(wireBody=byteArrayOf()))) {
+                assertEquals(0x66L,protocol.respond(bad)!!.opcode)
+            }
+        }
+    }
+
     @Test fun softwareOptionsReportAnEmptyListAndNeverEnableExtensions() {
         val protocol = EpsonSimulationProtocol(123)
         val reply = protocol.respond(request(0x8f,0))!!

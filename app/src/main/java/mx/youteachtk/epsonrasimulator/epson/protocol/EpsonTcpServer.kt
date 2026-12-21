@@ -30,6 +30,7 @@ class EpsonTcpServer(
     private var worker: Thread? = null
     private var current = EpsonServerStatus()
     private var startAllowed = true
+    private var idleTimeoutMillis = 3000
     private var sessionFactory: (((List<EpsonFrame>) -> Unit, () -> Unit) -> EpsonPeerSession)? = null
 
     fun setSessionFactory(factory: ((List<EpsonFrame>) -> Unit, () -> Unit) -> EpsonPeerSession) = synchronized(lock) {
@@ -38,6 +39,14 @@ class EpsonTcpServer(
     }
 
     fun status(): EpsonServerStatus = synchronized(lock) { current.copy(log = current.log.toList()) }
+
+    /** USB enumeration can precede opening RC+ by minutes. Keep the wait bounded
+     * and explicit; ordinary callers retain the short timeout. */
+    fun setIdleTimeoutMillis(timeout: Int) = synchronized(lock) {
+        check(listener == null) { "Configure idle timeout before starting the server" }
+        require(timeout in 100..300000) { "Idle timeout must be 100..300000 ms" }
+        idleTimeoutMillis = timeout
+    }
 
     fun start(port: Int = 10001): Int = synchronized(lock) {
         check(startAllowed) { "Connection is available only while the app is visible" }
@@ -79,7 +88,7 @@ class EpsonTcpServer(
                 var session: EpsonPeerSession? = null
                 var writer: Thread? = null
                 try {
-                    peer.soTimeout = 3000
+                    peer.soTimeout = synchronized(lock) { idleTimeoutMillis }
                     peer.tcpNoDelay = true
                     fun send(frame: EpsonFrame) {
                         peer.getOutputStream().write(EpsonFrameCodec.encode(frame))

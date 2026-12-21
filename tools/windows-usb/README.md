@@ -2,7 +2,8 @@
 
 RC+ must select **USB**. An internal loopback bridge is separate from RC+'s
 connection type. No physical robot is opened and no user RC+ program is modified.
-**Windows enumeration and RC+ recognition have not yet been verified.**
+**Windows enumeration and EpsonRobot driver binding are verified. RC+ exchanges
+startup commands through its USB profile, but full connection is still incomplete.**
 
 ## Current runtime path
 

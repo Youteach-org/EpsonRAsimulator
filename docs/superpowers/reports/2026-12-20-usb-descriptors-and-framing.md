@@ -69,15 +69,50 @@ bad-frame disconnect. These are not Windows enumeration or RC+ GUI tests.
 
 ## Remaining acceptance evidence
 
-Install the verified signed virtual host through normal administrator approval;
-record its device status. Start the owned simulator and USB/IP export; attach
-only loopback bus 1-1. Verify EpsonRobot binding, then RC+ USB discovery and
-configuration without modifying the user's program. Exercise a simulator-only
+The signed virtual host was installed through normal administrator approval.
+Windows enumerated the synthetic bus 1-1 device as Epson Robot Controller,
+bound EpsonRobot, and reported PnP status OK/problem 0. RC+ 7.5.3 selected its
+existing USB profile and exchanged native startup queries with the Kotlin
+simulator hosted on Windows. No user project was edited or executed.
+
+The 4660 dialog is the simulator's explicit unsupported-operation response.
+The first missing queries were SpelGetSimulator (11C/11D),
+SpelGetCooperativeMode (108/109), and SpelGetBgMainStart (113/114).
+They now report the actual lab configuration: no Epson desktop simulation
+service, one independent arm, and no automatic background-task launch.
+GUI traces confirmed advancement beyond all three queries.
+
+SpelGetPCComPort (371/372) reads slots 1001 through 1008 unconditionally.
+The client consumes fixed 48-byte records: baud DWORD; data/parity/stop/flow/
+terminator bytes; enabled at byte 11; timeout DWORD at 12; port name at 16.
+All eight slots are disabled with empty names; no serial device is opened.
+GUI traces confirmed all eight records were accepted. ReadHardwareConfig
+ignores that helper's return code, so an earlier encoder failure can remain
+the final error even after these records succeed.
+
+SpelGetEncoder (33F/340) queries external conveyor encoder assignments 1..16;
+parameter and the minimum body DWORD carry PG board and channel. Both are
+zero because no physical conveyor encoder is assigned. Motor amplifier query
+86/87 is also still unsupported and requires separate inventory validation.
+The subsequent GUI test passed hardware loading and read the active C4 model
+via CB/CC. The next unsupported queries are D5, DF, 2BC (nine-byte payload),
+and 279; full GUI connection remains blocked at robot configuration startup.
+Verification at this checkpoint: 844 JVM tests, zero failures/errors, plus
+five passing Python USB/IP tests. All new query tests were first observed
+failing before their implementations were added.
+
+The USB lab probe uses a five-minute peer idle timeout because enumeration
+can precede a manual GUI connection by more than the normal three seconds.
+The Android server's default remains three seconds. Configure timeout before
+starting; live mutation is rejected. These are Windows-hosted protocol tests,
+not evidence of Android execution or complete RC+ connection.
+
+Continue RC+ USB hardware/configuration startup validation. Exercise a simulator-only
 program and Android state before claiming complete integration. If enumeration
 fails, record the actual control/URB error and implement its semantics; no fake
 successful controller replies.
 
 Rollback: stop this export, detach its recorded virtual port, remove the
-ROOT\USBIP_WIN2\UDE node using the signed devnode utility; remove only the two
+installed USBip virtual host node using the signed devnode utility; remove only the two
 identified usbip driver packages if no other user devices depend on them.
 Do not remove Epson drivers or change Windows signature/security policy.

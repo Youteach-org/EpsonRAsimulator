@@ -2,12 +2,13 @@
 import asyncio
 from pathlib import Path
 import struct
+import socket
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'usbip'))
-from server import Exporter, load_profile
+from server import Exporter, load_profile, close_stream
 
 PROFILE_BYTES = bytes((18,1,0,2,255,255,255,64,184,4,38,5,0,1,0,0,0,1,
     9,2,32,0,1,1,0,128,50,9,4,0,0,2,255,255,255,0,
@@ -120,5 +121,21 @@ class UsbIpTests(unittest.IsolatedAsyncioTestCase):
         w.write(submit(1,0,2,3)+b'ROB'); await w.drain(); await self.reply(r)
         w.write(submit(2,0,0,0,struct.pack('<BBHHH',0,9,1,0,0))); await w.drain()
         self.assertEqual(await asyncio.wait_for(r.read(),2),b'')
+
+    async def test_close_aborts_a_non_reading_peer(self):
+        peers=[]
+        async def hold(reader,writer):
+            peers.append(writer)
+            await asyncio.sleep(4)
+            writer.close()
+        listener=await asyncio.start_server(hold,'127.0.0.1',0,limit=1024)
+        _,writer=await asyncio.open_connection('127.0.0.1',listener.sockets[0].getsockname()[1])
+        writer.get_extra_info('socket').setsockopt(socket.SOL_SOCKET,socket.SO_SNDBUF,4096)
+        writer.write(b'x'*(4*1024*1024))
+        start=asyncio.get_running_loop().time()
+        await asyncio.wait_for(close_stream(writer),3)
+        self.assertLess(asyncio.get_running_loop().time()-start,3)
+        for peer in peers: peer.transport.abort()
+        listener.close(); await listener.wait_closed()
 
 if __name__=='__main__': unittest.main()

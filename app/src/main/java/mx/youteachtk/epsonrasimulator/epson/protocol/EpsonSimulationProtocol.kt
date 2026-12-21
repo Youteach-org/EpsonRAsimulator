@@ -43,6 +43,15 @@ class EpsonSimulationProtocol(
         }
         if (request.parameter == 0L && request.declaredLength == 0 && request.wireBody.size == 4) {
             when (request.opcode) {
+                // SpelGetSimulator: Epson's separate desktop simulator service
+                // is disabled. Android renders our robot; this is not that service.
+                0x11cL -> return EpsonFrame(request.fieldA,nodeField,0x11d,0,0,ByteArray(4))
+                // SpelGetCooperativeMode: one independent simulated arm, no
+                // multi-robot cooperative motion. Native client decodes parameter.
+                0x108L -> return EpsonFrame(request.fieldA,nodeField,0x109,0,0,ByteArray(4))
+                // SpelGetBgMainStart: this simulator does not automatically launch
+                // background tasks. Native client converts parameter != 0 to true.
+                0x113L -> return EpsonFrame(request.fieldA,nodeField,0x114,0,0,ByteArray(4))
                 // Own simulator has no Epson software-option extensions. Count 0
                 // is an empty list; never copy keys or claim enabled capabilities.
                 0x8fL -> return EpsonFrame(request.fieldA,nodeField,0x90,0,0,ByteArray(4))

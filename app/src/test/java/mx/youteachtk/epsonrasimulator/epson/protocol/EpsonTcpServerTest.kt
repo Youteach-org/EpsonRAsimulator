@@ -6,6 +6,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonTcpServerTest {
+    @Test fun usbLabIdleTimeoutIsBoundedAndConfiguredBeforeStart() {
+        val server = EpsonTcpServer { listOf(it) }
+        try {
+            try { server.setIdleTimeoutMillis(0); fail("unbounded idle") } catch (_: IllegalArgumentException) { }
+            try { server.setIdleTimeoutMillis(300001); fail("excessive idle") } catch (_: IllegalArgumentException) { }
+            server.setIdleTimeoutMillis(100)
+            val port=server.start(0)
+            try { server.setIdleTimeoutMillis(1000); fail("live change") } catch (_: IllegalStateException) { }
+            Socket("127.0.0.1",port).use { socket ->
+                socket.soTimeout=2000
+                assertEquals(-1,socket.getInputStream().read())
+            }
+        } finally { server.close() }
+    }
     @Test fun asynchronousSessionCanReplyAndIsClosedOnDisconnect() {
         val received = java.util.concurrent.CountDownLatch(1)
         val closed = java.util.concurrent.CountDownLatch(1)

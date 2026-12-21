@@ -26,11 +26,28 @@ class EpsonRobotConfigurationProtocol(
     init { require(nodeField in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L)) return null
+        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L,0x371L,0x33fL)) return null
         fun reject() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
         if (request.declaredLength != 0 || request.wireBody.size != 4) return reject()
         val current = snapshot() ?: return reject()
         if (current.robot.id != EpsonRobotCatalog.C4_A601S.id || current.robot.joints.size != 6) return reject()
+        if (request.opcode == 0x33fL) {
+            if (request.parameter !in 1L..16L) return reject()
+            // SpelGetEncoder describes external conveyor encoder assignments,
+            // not robot joint positions. No physical PG board/channel is assigned.
+            return EpsonFrame(request.fieldA,nodeField,0x340,0,0,ByteArray(4))
+        }
+        if (request.opcode == 0x371L) {
+            if (request.parameter !in 1001L..1008L) return reject()
+            // SpelGetPCComPort: RC+ reads all eight slots even with none enabled.
+            // The native API copies a fixed 48-byte record. No serial transport
+            // is opened: enabled byte 11 and the 32-byte port name stay zero.
+            val body = ByteBuffer.allocate(48).order(ByteOrder.LITTLE_ENDIAN)
+            body.putInt(0,9600)
+            body.put(4,8.toByte()) // 8N1; parity/stop/flow fields remain zero
+            body.putInt(12,1000) // inactive setting, milliseconds
+            return EpsonFrame(request.fieldA,nodeField,0x372,0,48,body.array())
+        }
         if (request.opcode == 0x88L || request.opcode == 0xe8L) {
             if (request.parameter != 0L) return reject()
             // No physical I/O/fieldbus/encoder expansion boards are installed.
