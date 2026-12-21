@@ -69,3 +69,10 @@ regression or a cable/driver root cause. SDK binaries were not replaced, and the
 37.0.3 NATIVE server was restored after comparison. No Android motion or RC+ run
 was possible. A request is pending to allow the Windows administrator prompt for
 restarting only the Samsung ADB interface, whose ordinary PnP restart was denied.
+
+Authorized interface-restart follow-up: pnputil /restart-device was launched via
+Windows RunAs for the verified SAMSUNG Android ADB Interface only. The elevated
+process exited 0; PnP reported that interface OK. ADB still listed no devices,
+including after restarting the restored 37.0.3 NATIVE server. The permitted
+interface restart was therefore completed but did not recover Android access.
+No other USB device, driver installation or Windows setting was changed.
