@@ -146,3 +146,35 @@ listener is healthy or RC+ has negotiated a connection. After a real drop,
 acknowledge RC+'s disconnect notice and reconnect its USB profile. A physical
 link failure still interrupts the current session; this is recovery, not a
 promise of uninterrupted execution through disconnected hardware.
+
+## RC+ native automatic connection
+
+In **Setup / PC to Controller Communications**, select USB, enable **Auto Connect**
+and Apply. This uses RC+'s existing connection preference; it does not modify a
+SPEL program. With RC+ 7.5.3, after the bridge returns and the disconnect notice
+is acknowledged, opening **Run / Execute (F5)** reconnects USB and builds the
+project without pressing Connect. Build itself may be disabled while disconnected.
+The Run window still requires an explicit Start; interrupted work is not replayed.
+
+This is operation-triggered reconnection, not unattended reconnection behind a
+modal notice. Do not claim that the checkbox suppresses the disconnect notice or
+keeps an existing task running across a dropped cable.
+See [Epson's RC+ 7.5 guide, PC to Controller Communications](https://files.support.epson.com/far/docs/epson_rc_pl_70_users_guide-rc700_rc90%28v75r2%29.pdf#page=169).
+
+## Repeatable sustained-session check
+
+Once RC+ is connected to the visible Android server, run this in a terminal that
+can read Windows TCP connection state (elevation may be needed):
+
+```powershell
+python tools/windows-usb/check_android_usb_session.py --adb <adb.exe> --serial <tablet-serial> --seconds 1200 --output .work/my-usb-soak.jsonl
+```
+
+This read-only check samples ADB, Android wakefulness/inactivity and the single
+established backend at port 11002. A changed backend port, Android touch, missing
+connection, denied query or timed-out command fails the check rather than hiding
+it through recovery. Each command is bounded to six seconds. The recovery watcher
+may run alongside it, but a changed backend still fails the stability criterion.
+No socket probe is sent to the single-client simulator server. Evidence stays in
+ignored .work and an existing output is never overwritten. A pass covers sampled
+observations, not sub-interval outages or all physical/driver failure scenarios.
