@@ -2,7 +2,7 @@
 
 Copia desde aquí y adjunta el paquete de fuentes si el chat no puede acceder a GitHub.
 
-Continúa la implementación de Epson RA Simulator. Quiero controlar el simulador Android directamente desde Epson RC+, como un controlador independiente: RC+ envía instrucciones y Android ejecuta su simulación. No quiero un espejo de un controlador virtual Epson. Se autoriza como primera etapa TCP sobre USB mediante ADB forward y la ruta Ethernet de RC+; esto NO equivale a USB Epson nativo.
+Continúa la implementación de Epson RA Simulator. Quiero controlar el simulador Android directamente desde Epson RC+, como un controlador independiente: RC+ envía instrucciones y Android ejecuta su simulación. No quiero un espejo de un controlador virtual Epson. Actualización del 20 de diciembre: necesito seleccionar USB en RC+ y detectar la tablet como controlador. No retomes la ruta Ethernet/localhost como solución aprobada. Lee primero docs/USB_TRANSPORT.md: la prueba Ethernet se descartó y la enumeración USB nativa sigue sin implementar. Los resultados históricos de TCP sobre ADB no prueban compatibilidad USB nativa.
 
 Repositorio: https://github.com/Youteach-org/EpsonRAsimulator, rama feature/epson-controller-emulation. Directorio en mi Windows: C:/Users/BATMAN/Documents/Codex/ra-local-release. Lee docs/CONTINUE_EPSON_RA.md y docs/superpowers/specs/2026-12-16-controller-emulation.md, que contiene el encargo maestro completo. Consulta el HEAD y el estado reales: este prompt no sustituye la comprobación del repositorio.
 

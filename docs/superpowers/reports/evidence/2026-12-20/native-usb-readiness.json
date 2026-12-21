@@ -1,0 +1,41 @@
+{
+  "observedAtUtc": "2026-12-21T00:21:23.6876443Z",
+  "method": "Read-only Windows PnP and installed INF inventory; no controller connection attempted",
+  "epsonInfSha256": "1EFBC1A33DEC75E57CBC3172CC65A1FB0AA3ABD08BA2EB553B1FD3D908A44D10",
+  "expectedHardwareIdentities": [
+    "USB\\VID_04B8&PID_0526"
+  ],
+  "presentDevices": [
+    {
+      "hardwareIdentity": "USB\\VID_04E8&PID_6860",
+      "deviceClass": "USB",
+      "status": "OK",
+      "service": "dg_ssudbus",
+      "matchesInstalledEpsonIdentity": false
+    },
+    {
+      "hardwareIdentity": "USB\\VID_04E8&PID_6860",
+      "deviceClass": "Modem",
+      "status": "OK",
+      "service": "Modem",
+      "matchesInstalledEpsonIdentity": false
+    },
+    {
+      "hardwareIdentity": "USB\\VID_04E8&PID_6860",
+      "deviceClass": "AndroidUsbDeviceClass",
+      "status": "OK",
+      "service": "WinUSB",
+      "matchesInstalledEpsonIdentity": false
+    },
+    {
+      "hardwareIdentity": "USB\\VID_04E8&PID_6860",
+      "deviceClass": "WPD",
+      "status": "OK",
+      "service": "WUDFWpdMtp",
+      "matchesInstalledEpsonIdentity": false
+    }
+  ],
+  "matchingEpsonIdentityPresent": false,
+  "nativeUsbControllerVerified": false,
+  "limitation": "Matching an ID alone does not establish descriptors, endpoints, transport, negotiation or execution compatibility."
+}

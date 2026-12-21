@@ -3,7 +3,7 @@
 Updated 2026-12-20. Execute inline; user authorizes reversible implementation, tests, installation and GitHub backup.
 
 ## Objective and constraints
-Android is an independent simulated controller using the existing SharedRuntime. RC+ must eventually query configuration/pose, send commands and execute visible robot tasks. TCP over ADB USB is the first transport; it is not native Epson USB. Preserve the existing simulator, limits and collisions. Never modify PruebaEmotions, Epson Emotion, backup/epson-emotion-rcplus-final or epson-emotion-backup. No physical robot, firmware/root/driver changes, license/protection bypass, fabricated success or capture replay as implementation.
+Android is an independent simulated controller using the existing SharedRuntime. RC+ must eventually query configuration/pose, send commands and execute visible robot tasks. Latest user requirement: native USB selection in RC+, not Ethernet/localhost or TCP over ADB as the delivered connection. The latter is historical protocol-test evidence only. Native USB transport feasibility is now the immediate gate; see docs/USB_TRANSPORT.md and the read-only PnP evidence. Preserve the existing simulator, limits and collisions. Never modify PruebaEmotions, Epson Emotion, backup/epson-emotion-rcplus-final or epson-emotion-backup. No physical robot, firmware/root/driver changes, license/protection bypass, fabricated success or capture replay as implementation.
 
 ## Plan status
 - [ ] A — Protocol characterization. Capture reconstruction/catalog and exact roundtrip complete. Session, configuration and remaining operation semantics still incomplete.
