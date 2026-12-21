@@ -120,8 +120,15 @@ class Session:
         while True:
             while len(self.input)>65536:
                 self.space.clear(); await self.space.wait()
-            data=await self.backend_reader.read(65528)
-            if not data: return
+            # TCP/ADB reads have no message boundaries. The Epson USB reader
+            # consumes a complete controller frame per ROBT envelope; wrapping
+            # arbitrary read() chunks can split its header or combine replies.
+            header=await self.backend_reader.readexactly(16)
+            length=struct.unpack_from('<I',header,12)[0]
+            body_size=max(4,length)
+            if body_size>MAX_TRANSFER-16:
+                raise ValueError('Controller frame exceeds ROBT receive limit')
+            data=header+await self.backend_reader.readexactly(body_size)
             self.input.extend(b'ROBT'+struct.pack('<I',len(data))+data)
             await self.pump()
 

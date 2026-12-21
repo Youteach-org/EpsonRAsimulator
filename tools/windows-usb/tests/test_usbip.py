@@ -23,7 +23,9 @@ class UsbIpTests(unittest.IsolatedAsyncioTestCase):
         self.profile = Path(self.temp.name)/'profile.bin'
         self.profile.write_bytes(PROFILE_BYTES)
         self.received = asyncio.Queue()
+        self.backend_peers = asyncio.Queue()
         async def backend(reader, writer):
+            await self.backend_peers.put(writer)
             try:
                 while data := await reader.read(65528):
                     await self.received.put(data)
@@ -84,7 +86,8 @@ class UsbIpTests(unittest.IsolatedAsyncioTestCase):
         r,w = await self.imported()
         # A held IN must not prevent an OUT on the same connection.
         w.write(submit(2,1,1,8))
-        payload=bytes(range(256))*200
+        body=bytes(range(256))*200
+        payload=struct.pack('<HHIII',1,0x1234,0x65,0,len(body))+body
         wire=b'ROBT'+struct.pack('<I',len(payload))+payload
         for seq,part in enumerate((wire[:3],wire[3:8],wire[8:]),10):
             w.write(submit(seq,0,2,len(part))+part); await w.drain()
@@ -110,10 +113,46 @@ class UsbIpTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(asyncio.TimeoutError):
             await asyncio.wait_for(r.readexactly(48),0.05)
 
+    async def test_fragmented_and_coalesced_backend_frames_keep_usb_boundaries(self):
+        r,w = await self.imported()
+        backend = await self.backend_peers.get()
+        first = bytes.fromhex('000034120f0000000200000000000000dc050000')
+        second = bytes.fromhex('01003412650000000000000000000000a8000000')
+        w.write(submit(1,1,1,8)); await w.drain()
+        backend.write(first[:7]); await backend.drain()
+        # A partial Epson header must not become its own ROBT packet.
+        with self.assertRaises(asyncio.TimeoutError):
+            await asyncio.wait_for(r.readexactly(48),0.05)
+        backend.write(first[7:]+second); await backend.drain()
+        for seq,expected in ((1,first),(3,second)):
+            if seq==3:
+                w.write(submit(seq,1,1,8)); await w.drain()
+            h=await self.reply(r); self.assertEqual(h[6],8)
+            self.assertEqual(await r.readexactly(8),b'ROBT\x14\0\0\0')
+            w.write(submit(seq+1,1,1,20)); await w.drain()
+            h=await self.reply(r); self.assertEqual(h[6],20)
+            self.assertEqual(await r.readexactly(20),expected)
+
     async def test_exclusive_import_and_bad_frame_disconnect(self):
         r,w = await self.imported()
         _,_,h=await self.connect(); self.assertNotEqual(h[2],0)
         w.write(submit(1,0,2,8)+b'FAIL\0\0\0\0'); await w.drain()
+        self.assertEqual(await asyncio.wait_for(r.read(),2),b'')
+
+    async def test_oversized_backend_frame_disconnects_without_forwarding(self):
+        r,w=await self.imported()
+        backend=await self.backend_peers.get()
+        w.write(submit(1,1,1,8)); await w.drain()
+        backend.write(struct.pack('<HHIII',0,1,0x65,0,99985))
+        await backend.drain()
+        self.assertEqual(await asyncio.wait_for(r.read(),2),b'')
+
+    async def test_truncated_backend_frame_disconnects_without_forwarding(self):
+        r,w=await self.imported()
+        backend=await self.backend_peers.get()
+        w.write(submit(1,1,1,8)); await w.drain()
+        backend.write(bytes.fromhex('000034120f0000000200000000000000dc05'))
+        await backend.drain(); backend.close()
         self.assertEqual(await asyncio.wait_for(r.read(),2),b'')
 
     async def test_reconfiguration_discards_partial_session(self):

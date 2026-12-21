@@ -152,6 +152,28 @@ and needs characterization for GUI command/monitor use. Connection success is
 not evidence of live motion, program execution or an Android-backed session.
 The lab host exits after 15 minutes by design.
 
+### TCP fragmentation reproduced and repaired
+
+The Android APK was updated preserving its existing signing identity and data.
+An Android-backed USB attempt reached A8 registration/ACK and heartbeats but RC+
+timed out (1807). ADB subsequently disappeared; Android motion is still unverified.
+Changing the header node identifier was ruled out using the Windows control host.
+
+A controlled relay then split Windows-hosted responses into seven-byte chunks
+with a 10 ms delay. The existing exporter reproduced USB timeout 1807. It wrapped
+each arbitrary TCP read in ROBT, so USB could deliver incomplete Epson frames.
+The exporter now reads the 16-byte Epson header and its complete padded body,
+validates the total against the 100000-byte driver limit, and emits one ROBT
+envelope per frame. With the SAME fragmenting relay, the RC+ GUI completed USB
+connection and displayed Program / Robot 1 / C4-A601S / Simulacro.
+
+Eight Python USB/IP tests pass, including a regression observed failing before
+the fix, coalesced/fragmented replies, truncated EOF and oversized length rejection.
+This proves the transport correction against RC+ on Windows; it does not yet
+prove the Android-backed connection or GUI motion/program execution. No user
+project or physical robot was used. The diagnostic relay and vendor dumps remain
+private under `.work` and are not published.
+
 Continue RC+ USB hardware/configuration startup validation. Exercise a simulator-only
 program and Android state before claiming complete integration. If enumeration
 fails, record the actual control/URB error and implement its semantics; no fake
