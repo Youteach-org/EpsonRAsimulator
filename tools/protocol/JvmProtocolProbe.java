@@ -25,9 +25,13 @@ public final class JvmProtocolProbe {
             () -> System.nanoTime() / 1_000_000L, () -> mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProtocolVersions.CONTROLLER_FEATURE_LEVEL);
         // Test evaluator only; Android uses its existing RcLocalSpelCommandGateway.
         EpsonCommandProtocol commands = new EpsonCommandProtocol(protocol, text -> text.equals("Print 123") ? "123" : null);
+        final mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProjectFileStore fileStore =
+            new mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProjectFileStore();
         try (EpsonTcpServer server = new EpsonTcpServer(protocol::greeting, commands::exchange)) {
             server.setSessionFactory((emit, abort) -> new EpsonPeerSession() {
                 private final EpsonConsoleRegistration console = new EpsonConsoleRegistration(0x1234);
+                private final mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFileTransferProtocol files =
+                    new mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFileTransferProtocol(0x1234,fileStore);
                 private final EpsonRobotConfigurationProtocol configuration = new EpsonRobotConfigurationProtocol(
                     0x1234, () -> new EpsonRobotConfigurationSnapshot(EpsonRobotCatalog.INSTANCE.getC4_A601S(),
                         "RA simulated robot", "RA-SIM-0001"));
@@ -50,16 +54,26 @@ public final class JvmProtocolProbe {
                         EpsonFrame taskStatus = tasks.respond(request);
                         if (taskStatus != null) frames = java.util.Collections.singletonList(taskStatus);
                     }
+                    if (frames == null) {
+                        EpsonFrame fileReply = files.respond(request);
+                        if (fileReply != null) frames = java.util.Collections.singletonList(fileReply);
+                    }
                     if (frames == null) frames = commands.exchange(request);
                     if (!frames.isEmpty()) emit.invoke(frames);
                 }
-                @Override public void close() { console.close(); }
+                @Override public void close() { console.close(); files.close(); }
             });
             server.start(11001); // server is hardcoded to loopback internally
             System.out.println("READY 127.0.0.1:11001");
             System.out.flush();
             Thread.sleep(12000); // total lifetime, not extended by peer activity
             for (String line : server.status().getLog()) System.out.println(line);
+        }
+        if (args.length == 1 && args[0].equals("--upload-file")) {
+            byte[] expected = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(".work/NativeProgramProbe.prg"));
+            boolean exact = java.util.Arrays.equals(expected,fileStore.snapshot().get("nativeprogramprobe.prg"));
+            System.out.println("UPLOADED_SOURCE_EXACT=" + exact);
+            if (!exact) throw new AssertionError("Uploaded source differs from the native sender's file");
         }
     }
 }

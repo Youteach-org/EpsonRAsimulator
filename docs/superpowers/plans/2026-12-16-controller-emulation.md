@@ -9,7 +9,7 @@ Android is an independent simulated controller using the existing SharedRuntime.
 - [ ] A — Protocol characterization. Capture reconstruction/catalog and exact roundtrip complete. Session, configuration and remaining operation semantics still incomplete.
 - [x] B — Import original Kotlin codec and validate full capture with seven-byte fragmentation. Completed, including malformed-frame tests.
 - [ ] C — Complete RC+ negotiation. Native COM version/rejection probes verified, including COM->USB->Android. Full GUI recognition/configuration remains pending. SpelConnectETH3 returning zero alone is NOT proof of negotiation.
-- [ ] D — Independent controller engine. Bounded TCP listener and version/rejection handler complete. Position schema decoder and literal Print exchange are implemented. Simulator name/serial/count queries are also verified against native COM. Literal Go JA now drives SharedRuntime; dynamic pose replies, remaining motion commands, points/tools, I/O and program execution remain pending.
+- [ ] D — Independent controller engine. Bounded TCP listener, startup subsets, literal Print/Go JA and atomic source upload are implemented. Native client now opens/executes a bounded source subset through SharedRuntime, including halt/resume/abort and real I/O effects. Dynamic pose, remaining motion commands, points/tools, full I/O protocol and general SPEL+ execution remain pending.
 - [ ] E — Android integration. Connection panel/logs/lifecycle implemented. Current Print integration reuses the existing side-effect-free local literal evaluator. Go JA mutation dispatch is serialized on the runtime owner thread, with bounded inbound/outbound work.
 - [ ] F — Device/interoperability. Previous APK and UI test passed; version query over USB passed. Latest Print and Go JA build passed Android tests and native COM checks over USB. Full RC+ task execution and native USB feasibility remain pending.
 - [ ] G — Verification, documentation and GitHub. Verified Print checkpoint 74e1d03. Commit/push each tested increment and verify remote. Current local work must be validated before marking it complete.
@@ -338,3 +338,41 @@ validated these production Kotlin replies and previous queries with zero
 rejections; independent review found no important issues. Evidence:
 reports/evidence/2026-12-20/jvm-hardware-control.json. Windows validation proceeds
 without depending on the tablet. Full GUI bootstrap/program execution is pending.
+
+## Native source transfer and real task execution (2026-12-20)
+
+The controller now receives normal SpelImportFile transfers into bounded volatile
+storage, atomically publishes only complete files, and rejects invalid paths,
+lengths, sequence numbers and capacity overflow. Observed sequence:97/1 prepare,
+14 metadata300 (size@4,path@40),15 blocks (sequence high16,length low16; max65520),
+17 commit,97/5 release. The implementation constructs replies and stores actual
+received bytes; it does not replay packets or use host filesystem paths.
+
+Added independent source execution for Function/Fend, no-argument Call, literal
+Wait, On/Off and Go JA. All sources validate before any action can execute.
+OpenProject15E, IsProjectOpened16B, StartTask1C2, Halt1C3, Resume1C4 and Abort1C5
+now operate on the canonical SharedRuntime task. Owner checks prevent controlling
+another session's task. Disconnect never clears a latched collision. Compiled-only
+projects and unsupported syntax are rejected; this is not general SPEL+ support.
+
+Regression evidence includes failed missing adapter/type tests and native open
+4660 after successful upload before the lifecycle adapter existed. Joint-range
+validation initially relied on a clamping utility; the failing out-of-range test
+led to explicit bounds checking before conversion. Review found exponential Call
+expansion through empty-function DAGs; a global16384-visit budget and regression
+now bound it. Independent follow-up review found no remaining important issue.
+
+Full epson-source-program-bounded-full.log build:840 tests, zero failures/errors/
+skips; Android APKs compiled. Native client transferred >70KB exactly, opened the
+source program, observed WAITING, halted, resumed to FINISHED, then started/aborted
+a second run. The independent host verified actual output73 on/off and task
+transitions. Both processes exited0, zero protocol rejections. Evidence:
+reports/evidence/2026-12-20/jvm-source-program.json (verified=true), plus the earlier
+negative jvm-source-program-red.json. Full RC+ GUI remains explicitly unverified.
+Reproduction and limitations:tools/protocol/PROGRAM_INTEROP.md.
+APK SHA256:C072851F4FEEA7889F6BE03BD0199FEA83A305244716E008AAB22B0DFC8FC82D.
+
+Next:empty-session GUI connection to locate remaining bootstrap operations,
+controller project identity, canonical motor/power state, dynamic pose, then
+broader source-language coverage. This increment is validated on Windows and
+does not depend on tablet availability; device installation remains pending.

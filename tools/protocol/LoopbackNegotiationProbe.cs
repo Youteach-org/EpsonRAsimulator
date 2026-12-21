@@ -1,13 +1,21 @@
 // Compile x86 with /link:<installed Interop.WBProxy70Lib.dll>.
 // Run under an external total timeout. Only loopback:11003 is allowed.
-// Does not load a project, execute a program or send motion commands.
+// Read-only by default. --run-source-program runs only the owned fixture on the isolated JVM host.
 using System;
 using System.Runtime.InteropServices;
 using WBProxy70Lib;
 
 class LoopbackNegotiationProbe {
+    static int FirstTaskState(IWBPController23 controller) {
+        object value;
+        if (controller.SpelGetAllTaskStates2(out value) != 0) return -1;
+        byte[] bytes = value as byte[];
+        return bytes != null && bytes.Length == 59*87 ? bytes[73] : -1;
+    }
     [STAThread] static int Main(string[] args) {
         bool expectWaitingTask = Array.IndexOf(args, "--expect-waiting-task") >= 0;
+        bool runSourceProgram = Array.IndexOf(args, "--run-source-program") >= 0;
+        bool uploadFile = runSourceProgram || Array.IndexOf(args, "--upload-file") >= 0;
         object instance = null;
         IWBPController23 controller = null;
         try {
@@ -121,7 +129,38 @@ class LoopbackNegotiationProbe {
                 (int)compare.Invoke(null, new object[] { version, "7.0.0.0" }) >= 0 &&
                 String.Compare("7.5.3", minimumGui) >= 0;
             Console.WriteLine("GUI_VERSION_CHECKS=" + guiVersionChecks);
-            return hardwareControlValid && drivesValid && idleTasksValid && noSoftwareExtensions && ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
+            bool uploadValid = true;
+            if (uploadFile) {
+                bool changed;
+                int uploadResult = controller.SpelImportFile(
+                    System.IO.Path.GetFullPath(@".work\NativeProgramProbe.prg"),
+                    @"\Mounted Volume\Project\NativeProgramProbe.prg", out changed);
+                uploadValid = uploadResult == 0;
+                Console.WriteLine("SOURCE_UPLOAD result=" + uploadResult);
+            }
+            bool programValid = true;
+            if (runSourceProgram && uploadValid) {
+                int opened = controller.SpelOpenProject();
+                bool isOpen;
+                programValid = opened == 0 && controller.SpelIsProjectOpened(out isOpen) == 0 && isOpen;
+                Console.WriteLine("SOURCE_PROJECT openResult=" + opened + " valid=" + programValid);
+                if (programValid) {
+                    programValid = controller.SpelStartTask("main") == 0 && FirstTaskState(controller) == 10;
+                    programValid &= controller.SpelHaltTask(1) == 0 && FirstTaskState(controller) == 5;
+                    programValid &= controller.SpelResumeTask(1) == 0;
+                    var deadline = DateTime.UtcNow.AddSeconds(3);
+                    int taskState;
+                    do {
+                        taskState = FirstTaskState(controller);
+                        if (taskState == 3 || taskState < 0) break;
+                        System.Threading.Thread.Sleep(40);
+                    } while (DateTime.UtcNow < deadline);
+                    programValid &= taskState == 3;
+                    programValid &= controller.SpelStartTask("main") == 0 && controller.SpelAbortTask(1) == 0 && FirstTaskState(controller) == 2;
+                    Console.WriteLine("SOURCE_EXECUTION waitHaltResumeFinishAbort=" + programValid);
+                }
+            }
+            return programValid && uploadValid && hardwareControlValid && drivesValid && idleTasksValid && noSoftwareExtensions && ownPasswordSettingsEmpty && guiVersionChecks && result == 0 && version == "7.0.0.0" && minimumResult == 0 && minimumGui == "7.5.3" && macResult == 0 &&
                 actualMac.TrimEnd('\0').Replace(":", "").Replace("-", "") == "020000000001" &&
                 kindResult == 0 && kind == 6 && nameResult == 0 && typeName == "Virtual" &&
                 robotResult == 0 && model == "C4-A601S" && robotSerial == "RA-SIM-0001" &&

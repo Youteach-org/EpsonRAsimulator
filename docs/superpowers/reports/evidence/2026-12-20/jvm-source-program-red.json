@@ -1,0 +1,503 @@
+{
+  "transport": "loopback native Epson -> simulator",
+  "upstream_port": 11001,
+  "full_rcplus_gui_verified": false,
+  "waiting_task_fixture": false,
+  "exit_code": 1,
+  "stdout": "ConnectETH3 result=0 (not proof of negotiation)\nSIMULATOR_PASSWORD_SETTING slot=2 result=0 empty=True\nSIMULATOR_PASSWORD_SETTING slot=0 result=0 empty=True\nSOFTWARE_OPTIONS result=0 empty=True\nTASKS runningResult=0 allResult=0 waitingFixture=False tableValid=True\nDRIVES oneSixAxisSimulatedUnit=True\nHARDWARE_CONTROL noPhysicalBoardsAndPc=True\nMAC result=0 value=02-00-00-00-00-01\u0000\nTYPE result=0 value=6\nTYPE_NAME result=0 value=Virtual\nROBOT result=0 model=C4-A601S name=RA simulated robot serial=RA-SIM-0001 family=5 type=5 extraAxes=False\nPREFERENCES result=0 count=22\nSTATE result=0 validSubset=True\nMINIMUM_GUI result=0 value=7.5.3\nGetControllerVer result=0 version=7.0.0.0\nPREVIOUS_VERSION_FORMAT_REJECTED=True\nGUI_VERSION_CHECKS=True\nSOURCE_UPLOAD result=0\nSOURCE_PROJECT openResult=4660 valid=False\n",
+  "stderr": "",
+  "frames": [
+    {
+      "side": "simulator",
+      "channel": 0,
+      "opcode": "0xf",
+      "parameter": 2,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 0,
+      "opcode": "0x10",
+      "parameter": 1,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xa8",
+      "parameter": 65537,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 0,
+      "opcode": "0x10",
+      "parameter": 2,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x65",
+      "parameter": 0,
+      "length": 0,
+      "acknowledges": "0xa8"
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xb3",
+      "parameter": 70503,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x65",
+      "parameter": 0,
+      "length": 0,
+      "acknowledges": "0xb3"
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xab",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0xac",
+      "parameter": 33554432,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x73",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x74",
+      "parameter": 0,
+      "length": 19
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xbf",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0xc0",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 2,
+      "opcode": "0xa8",
+      "parameter": 1,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 2,
+      "opcode": "0x65",
+      "parameter": 0,
+      "length": 0,
+      "acknowledges": "0xa8"
+    },
+    {
+      "side": "client",
+      "channel": 2,
+      "opcode": "0xb1",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 2,
+      "opcode": "0xb2",
+      "parameter": 0,
+      "length": 8
+    },
+    {
+      "side": "client",
+      "channel": 2,
+      "opcode": "0xad",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 2,
+      "opcode": "0xae",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x83",
+      "parameter": 2,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x84",
+      "parameter": 0,
+      "length": 1
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x83",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x84",
+      "parameter": 0,
+      "length": 1
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x8f",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x90",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x23c",
+      "parameter": 2,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x23d",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x23c",
+      "parameter": 1,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x23d",
+      "parameter": 59,
+      "length": 5133
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x103",
+      "parameter": 1,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x104",
+      "parameter": 1,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x103",
+      "parameter": 2,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x104",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x103",
+      "parameter": 3,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x104",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x103",
+      "parameter": 4,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x104",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x88",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x89",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xe8",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0xe9",
+      "parameter": 16,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xab",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0xac",
+      "parameter": 33554432,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xcb",
+      "parameter": 1,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0xcc",
+      "parameter": 1,
+      "length": 376
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xcf",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0xd0",
+      "parameter": 22,
+      "length": 88
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x1f4",
+      "parameter": 511,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x1f5",
+      "parameter": 511,
+      "length": 32
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x70",
+      "parameter": 2,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x71",
+      "parameter": 0,
+      "length": 6
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x70",
+      "parameter": 1,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x71",
+      "parameter": 0,
+      "length": 8
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x97",
+      "parameter": 1,
+      "length": 47
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x98",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x14",
+      "parameter": 0,
+      "length": 300
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x65",
+      "parameter": 0,
+      "length": 0,
+      "acknowledges": "0x14"
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x15",
+      "parameter": 131056,
+      "length": 65520
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x16",
+      "parameter": 131056,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x15",
+      "parameter": 135726,
+      "length": 4654
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x16",
+      "parameter": 135726,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x17",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x65",
+      "parameter": 0,
+      "length": 0,
+      "acknowledges": "0x17"
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x97",
+      "parameter": 5,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x98",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0x15e",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "simulator",
+      "channel": 1,
+      "opcode": "0x66",
+      "parameter": 4660,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 1,
+      "opcode": "0xa8",
+      "parameter": 0,
+      "length": 0
+    },
+    {
+      "side": "client",
+      "channel": 0,
+      "opcode": "0xf",
+      "parameter": 4,
+      "length": 0
+    }
+  ],
+  "errors": [],
+  "wait_queries": 1,
+  "rejections": 1,
+  "required_registration_acks": true
+}

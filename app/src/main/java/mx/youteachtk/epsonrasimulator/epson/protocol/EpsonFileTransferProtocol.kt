@@ -1,0 +1,101 @@
+package mx.youteachtk.epsonrasimulator.epson.protocol
+
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Locale
+
+/** Bounded controller-owned storage. Never resolves controller paths on the host filesystem.
+ * Volatile for this app session; committed files survive a peer disconnect.
+ */
+class EpsonProjectFileStore {
+    private val files = linkedMapOf<String,ByteArray>()
+    private var writer: Any? = null
+    @Synchronized fun snapshot(): Map<String,ByteArray> = files.mapValues { it.value.copyOf() }
+    @Synchronized internal fun acquire(owner: Any): Boolean {
+        if (writer != null && writer !== owner) return false
+        writer = owner
+        return true
+    }
+    @Synchronized internal fun release(owner: Any) { if (writer === owner) writer = null }
+    @Synchronized internal fun commit(owner: Any, name: String, bytes: ByteArray): Boolean {
+        if (writer !== owner || bytes.size > MAX_FILE_BYTES ||
+            (name !in files && files.size >= 64) ||
+            files.values.sumOf { it.size } - (files[name]?.size ?: 0) + bytes.size > 4*MAX_FILE_BYTES) return false
+        files[name] = bytes.copyOf()
+        return true
+    }
+    companion object { const val MAX_FILE_BYTES = 1024*1024 }
+}
+
+/** Verified native import subset: prepare, metadata, sequenced chunks, commit, release.
+ * No filesystem operations, code execution or project-open success occur on upload.
+ */
+class EpsonFileTransferProtocol(private val node: Int, private val store: EpsonProjectFileStore) : AutoCloseable {
+    private var selected: String? = null
+    private var expectedSize: Int? = null
+    private var staging: ByteArrayOutputStream? = null
+    private var sequence = 1L
+    private var closed = false
+    init { require(node in 0..65535) }
+
+    fun respond(request: EpsonFrame): EpsonFrame? {
+        if (request.opcode !in setOf(0x97L,0x14L,0x15L,0x17L)) return null
+        fun reply(op: Long, parameter: Long = 0, body: ByteArray = ByteArray(4)) =
+            EpsonFrame(request.fieldA,node,op,parameter,0,body)
+        fun reject(): EpsonFrame { discard(); return reply(0x66,4660) }
+        fun ack() = reply(0x65,body=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(request.opcode.toInt()).array())
+        if (closed || request.declaredLength < 0 || request.wireBody.size != maxOf(4,request.declaredLength)) return reject()
+        when (request.opcode) {
+            0x97L -> {
+                if (request.parameter == 5L && request.declaredLength == 0 && staging == null) {
+                    discard(); return reply(0x98)
+                }
+                if (request.parameter != 1L || selected != null) return reject()
+                val name = controllerPath(request.payload) ?: return reject()
+                if (!store.acquire(this)) return reject()
+                selected=name
+                return reply(0x98)
+            }
+            0x14L -> {
+                if (selected == null || staging != null || request.parameter != 0L || request.declaredLength != 300) return reject()
+                val bytes=request.payload
+                val size=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getInt(4)
+                val name=controllerPath(bytes.copyOfRange(40,300),allowPadding=true) ?: return reject()
+                if (name != selected || size !in 0..EpsonProjectFileStore.MAX_FILE_BYTES) return reject()
+                expectedSize=size; staging=ByteArrayOutputStream(minOf(size,65520)); sequence=1
+                return ack()
+            }
+            0x15L -> {
+                val buffer=staging ?: return reject()
+                val size=request.declaredLength
+                if (size !in 1..65520 || request.parameter != (sequence shl 16)+size ||
+                    buffer.size()+size > requireNotNull(expectedSize)) return reject()
+                buffer.write(request.payload); sequence++
+                return reply(0x16,request.parameter)
+            }
+            0x17L -> {
+                val buffer=staging ?: return reject()
+                if (request.parameter != 0L || request.declaredLength != 0 || buffer.size() != expectedSize ||
+                    !store.commit(this,requireNotNull(selected),buffer.toByteArray())) return reject()
+                staging=null; expectedSize=null
+                return ack()
+            }
+        }
+        return reject()
+    }
+    private fun discard() { selected=null; expectedSize=null; staging=null; sequence=1; store.release(this) }
+    override fun close() { closed=true; discard() }
+
+    private fun controllerPath(bytes: ByteArray, allowPadding: Boolean = false): String? {
+        val end=bytes.indexOf(0)
+        if (end < 0 || (!allowPadding && end != bytes.lastIndex) || end > 259 ||
+            bytes.take(end).any { (it.toInt() and 255) !in 32..126 }) return null
+        val path=bytes.copyOf(end).toString(Charsets.US_ASCII)
+        val prefix="\\Mounted Volume\\Project\\"
+        if (!path.startsWith(prefix,ignoreCase=true)) return null
+        val name=path.drop(prefix.length)
+        if (!Regex("[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}").matches(name) || ".." in name || name.endsWith('.') || name.endsWith(' ')) return null
+        return name.lowercase(Locale.ROOT)
+    }
+}

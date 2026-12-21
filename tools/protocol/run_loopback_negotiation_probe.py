@@ -1,8 +1,10 @@
-"""Bounded, loopback-only native Epson negotiation probe; no project or motion.
+"""Bounded, loopback-only native Epson probe; read-only startup checks by default.
 
 Start JvmProtocolProbe on port 11001, or forward ADB port 11002 to Android 10001.
 Compile LoopbackNegotiationProbe.cs x86 first. Only metadata is written, never
 raw payloads. A successful result verifies this startup subset, not full RC+ GUI.
+--upload-file transfers only .work/NativeProgramProbe.prg. --run-source-program
+also runs its bounded source test; use only the isolated test host.
 """
 import argparse
 import json
@@ -21,7 +23,11 @@ def main():
     parser.add_argument('--upstream-port', required=True, type=int, choices=(11001, 11002))
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--expect-waiting-task', action='store_true')
+    parser.add_argument('--upload-file', action='store_true')
+    parser.add_argument('--run-source-program', action='store_true')
     args = parser.parse_args()
+    if args.run_source_program and args.upstream_port != 11001:
+        raise ValueError('Source-program fixture is restricted to the isolated JVM host')
     frames, errors = [], []
     stop = threading.Event()
     listener = socket.socket()
@@ -70,9 +76,13 @@ def main():
     worker = threading.Thread(target=relay, daemon=True)
     worker.start()
     report = {'transport': 'loopback native Epson -> simulator',
+              'source_upload_requested': args.upload_file or args.run_source_program,
+              'source_execution_requested': args.run_source_program,
               'upstream_port': args.upstream_port, 'full_rcplus_gui_verified': False, 'waiting_task_fixture': args.expect_waiting_task}
     try:
-        result = subprocess.run([str(args.probe.resolve())] + (['--expect-waiting-task'] if args.expect_waiting_task else []), capture_output=True,
+        result = subprocess.run([str(args.probe.resolve())] + (['--expect-waiting-task'] if args.expect_waiting_task else []) +
+                                (['--upload-file'] if args.upload_file else []) +
+                                (['--run-source-program'] if args.run_source_program else []), capture_output=True,
                                 text=True, timeout=12)
         report.update(exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr)
     except subprocess.TimeoutExpired:

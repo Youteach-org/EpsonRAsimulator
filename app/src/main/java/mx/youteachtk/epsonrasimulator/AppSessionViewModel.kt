@@ -56,12 +56,16 @@ class AppSessionViewModel(
     private val epsonTasks = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTaskStatusProtocol(
         epsonProtocol.greeting().fieldB) { bundle.runtime.state.taskState }
     private val epsonMotion = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonJointMotionController(bundle.runtime)
+    private val epsonFiles = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProjectFileStore()
+    private val epsonSourcePrograms = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSourceProgramController(bundle.runtime,epsonFiles)
     val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
         greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply {
         setSessionFactory { emit, abort ->
             mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRemoteMotionSession(
                 epsonProtocol, epsonCommands, epsonMotion,
-                { action -> viewModelScope.launch { action() } }, emit, abort, epsonConfiguration, epsonControllerState, epsonTasks)
+                { action -> viewModelScope.launch { action() } }, emit, abort, epsonConfiguration, epsonControllerState, epsonTasks,
+                mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFileTransferProtocol(epsonProtocol.greeting().fieldB,epsonFiles),
+                mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProgramProtocol(epsonProtocol.greeting().fieldB,epsonSourcePrograms))
         }
         setStartAllowed(false)
     }
