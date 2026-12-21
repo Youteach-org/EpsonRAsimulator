@@ -35,11 +35,28 @@ memory resolved it. Windows memory/security settings were not changed.
 
 The initial points/Local APK installed successfully on SM-T970. ADB then became
 offline again. The reviewed final APK is `.work/usbip-package/android-points-final.apk`.
-Its final installation and RC+ USB triangle acceptance are still pending at this
-checkpoint. Automated Windows runtime tests are not counted as Android proof.
+The final APK installed successfully after the user restarted the tablet. Its
+SHA256 is A0089BEBCF67F89CEFF7FDA87951EE6CDD7259566619FF1EA91A94AB844721C8.
+ADB disconnected again before the server could start. RC+ USB triangle acceptance
+is still pending at this checkpoint. Automated Windows runtime tests are not counted as Android proof.
 
 The isolated RAUsbLab source is UsbLocalTriangle: define mounted TCP and a tilted
 Local 1, LoadPoints robot1.pts, approach P1, trace P1-P2-P3-P1, withdraw to P0.
 There are no source Pn assignments. Only RAUsbLab and the owned reference were
 changed, not the user's program. Acceptance evidence will be appended after the
 actual GUI compile/transfer/run completes.
+
+
+Native file envelope check: LoadPoints accepted the original SavePoints file
+and recovered all four points. Removing the envelope or zeroing its machine field
+caused native rejection. Therefore the repository supplies readable body-only
+`.pts.txt` data plus a no-motion SavePoints generator, not a modified file presented
+as ready for native RC+. RAUsbLab uses the valid original generated file privately.
+
+USB recovery: installation succeeded twice after physical reconnect/restart,
+then the connection dropped during small shell commands as well as APK transfer.
+ADB NATIVE, LIBUSB and LIBADBUSB were tried; no proven root cause. Windows kept
+showing the Samsung ADB interface. PnP restart was denied by Windows permissions.
+No driver/security/power configuration was changed. User was asked to try another
+physical USB port. These symptoms are not attributed to application code without
+evidence.

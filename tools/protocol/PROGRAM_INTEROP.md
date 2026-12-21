@@ -196,7 +196,12 @@ updates coordinates/local while retaining an imported label.
   SavePoints, general SPEL/.obj execution and physical calibration are not added.
 
 The new example is [UsbLocalTriangle.prg](examples/UsbLocalTriangle.prg), with
-[its point table](examples/UsbLocalTriangle.pts). Install the table as robot1.pts
-in an isolated C4-A601S project; the source contains no point assignments.
+[its readable point data](examples/UsbLocalTriangle.pts.txt). The text fixture
+is not directly loadable by native RC+: its file envelope contains machine
+metadata and an integrity field. Generate a native robot1.pts using
+[CreateLocalTrianglePoints.prg](examples/CreateLocalTrianglePoints.prg) in an
+isolated native virtual C4 project, then use it with UsbLocalTriangle.prg. The
+helper only defines/saves points; Android does not implement SavePoints. The
+actual triangle source contains no point assignments.
 See [validation status](../../docs/superpowers/reports/2026-12-20-android-point-tables.md).
 Syntax: [official SPEL+ reference](https://download.epson.biz/robots/ww/data/pdf/en/SPEL%2BRef75.pdf), LoadPoints and Local.
