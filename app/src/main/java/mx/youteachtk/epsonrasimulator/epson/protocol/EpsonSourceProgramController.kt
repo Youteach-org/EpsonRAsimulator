@@ -13,8 +13,9 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
 
 /** Independent, deliberately bounded source subset. All calls run on the runtime owner thread.
  * Local numeric variables, arithmetic, bounded For/Next, no-argument Call,
- * Speed, Wait/Wait Sw, On/Off, Go JA and Go XY are supported. XY uses the
- * simulator's Z-up base and current tool, with joint-interpolated Go motion.
+ * Speed/SpeedS, Wait/Wait Sw, On/Off, Go JA/XY, linear Move, source Pn points
+ * and TLSet/Tool are supported. XY uses the simulator's Z-up base; explicit
+ * tool definitions are program-local TCP frames, not replacement CAD tools.
  * Every source is validated before any task starts. Compiled Epson .obj
  * files are never interpreted; source must be present. Unknown syntax fails closed.
  */
@@ -23,6 +24,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     private sealed interface Step {
         data class Action(val action: SimAction): Step
         data class Cartesian(val coordinates: List<Double>,val durationMillis: Long): Step
+        data class Motion(val statement:EpsonMotionStatement,val durationMillis:Long):Step
     }
     private var functions: Map<String,List<Step>>? = null
     private var ownedProgram: TaskProgram? = null
@@ -66,10 +68,46 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             var seed=state.jointState
             var cartesianCount=0
             val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
-            val tool=SimulationPoseTransforms.fromPose(tcp)
-            actions.map { step ->
+            var tool=SimulationPoseTransforms.fromPose(tcp)
+            var selectedTool:Int?=null
+            val tools=mutableMapOf(0 to Matrix4.identity())
+            val points=mutableMapOf<Int,CartesianPose>()
+            var linearSpeed=100.0
+            val result=mutableListOf<SimAction>()
+            for(step in actions) {
                 val action=when(step) {
                     is Step.Action -> step.action
+                    is Step.Motion -> {
+                        when(val s=step.statement) {
+                            is EpsonMotionStatement.DefinePoint -> {points[s.index]=s.pose;continue}
+                            is EpsonMotionStatement.DefineTool -> {
+                                tools[s.index]=SimulationPoseTransforms.fromPose(s.pose)
+                                if(selectedTool==s.index) tool=tools.getValue(s.index)
+                                continue
+                            }
+                            is EpsonMotionStatement.SelectTool -> {tool=requireNotNull(tools[s.index]);selectedTool=s.index;continue}
+                            is EpsonMotionStatement.LinearSpeed -> {linearSpeed=s.mmPerSecond;continue}
+                            is EpsonMotionStatement.Move -> {
+                                require(++cartesianCount<=32)
+                                val pose=s.pose ?: requireNotNull(points[s.point])
+                                val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*SimulationPoseTransforms.fromPose(pose)
+                                if(s.linear) {
+                                    val start=C4Kinematics.forward(seed.values).baseToTcp*tool
+                                    val samples=CartesianLinearPath.plan(seed,tool,target)
+                                    val duration=maxOf(1.0,(target.translation-start.translation).length*1000/linearSpeed)
+                                    var previous=0.0
+                                    for(sample in samples) {
+                                        require(result.size<4096)
+                                        result+=SimAction.MoveJoints(sample.joints,ceil(duration*(sample.fraction-previous)).toLong().coerceAtLeast(1),cartesianContinuation=true)
+                                        previous=sample.fraction
+                                    }
+                                    seed=samples.last().joints
+                                    continue
+                                }
+                                SimAction.MoveJoints(requireNotNull(CartesianJogPath.solve(target,seed,tool,true)),step.durationMillis)
+                            }
+                        }
+                    }
                     is Step.Cartesian -> {
                         require(++cartesianCount<=32)
                         val v=step.coordinates
@@ -80,8 +118,11 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                     }
                 }
                 if(action is SimAction.MoveJoints) seed=action.target
-                action
+                require(result.size<4096)
+                result+=action
             }
+            require(result.isNotEmpty())
+            result
         } catch(_: IllegalArgumentException) { return false }
         val scaled=resolved.map { if(it is SimAction.MoveJoints) it.copy(durationMillis=ceil(it.durationMillis*100.0/speedFactor).toLong()) else it }
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function)
@@ -126,6 +167,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         data class Call(val name: String): Instruction
         data class Speed(val percent: Int): Instruction
         data class Cartesian(val coordinates: List<Double>): Instruction
+        data class Motion(val statement:EpsonMotionStatement):Instruction
     }
     private fun compile(snapshot: Map<String,ByteArray>): Map<String,List<Step>> {
         val definitions=linkedMapOf<String,MutableList<Instruction>>()
@@ -148,6 +190,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 if (line.equals("Fend",true)) { require(current != null); current=null; continue }
                 val target=requireNotNull(current)
                 require(++instructions <= 4096)
+                EpsonMotionStatement.parse(line)?.let {target.add(Instruction.Motion(it))}?.also {continue}
                 val call=CALL.matchEntire(line)
                 if (call != null) { target.add(Instruction.Call(call.groupValues[1].lowercase(Locale.ROOT))); continue }
                 val speed=SPEED.matchEntire(line)
@@ -210,6 +253,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                     is Instruction.Call -> expand(instruction.name,stack+name,result)
                     is Instruction.Speed -> speed=instruction.percent
                     is Instruction.Cartesian -> {require(result.size<4096);result.add(Step.Cartesian(instruction.coordinates,ceil(2000*100.0/speed).toLong()))}
+                    is Instruction.Motion -> {require(result.size<4096);result.add(Step.Motion(instruction.statement,ceil(2000*100.0/speed).toLong()))}
                 }
             }
         }

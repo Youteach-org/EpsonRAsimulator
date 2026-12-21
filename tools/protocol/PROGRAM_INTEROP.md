@@ -39,7 +39,7 @@ bytes and real runtime I/O/task transitions. Any missing proof fails the script.
   that task without clearing a latched collision. Abort does not reset outputs.
 
 This does not implement compiled `.obj` execution, project manifests/identity,
-branches, general runtime expressions, point tables/tool selection, linear Move,
+branches, general runtime expressions, imported point tables/local frames,
 motor/power commands, or the complete controller configuration. Source files must
 be supplied; a compiled-only project cannot run. Do not treat this test as proof
 that arbitrary existing SPEL+ programs or the full RC+ interface work.
@@ -101,8 +101,8 @@ the source Speed and GUI factor multiply, each 1..100, on the baseline 2-second
 joint move (subject to runtime trajectory limits). Waits are not scaled. GUI
 factor changes are accepted only with no active task, matching the tested Run
 window. Direct command-window Go retains its existing duration. The later grid
-increment below extends source expressions and Cartesian Go. Motor/power, linear
-Move and compiled-only programs remain unsupported.
+and linear increments below extend source expressions and Cartesian motion.
+Motor/power and compiled-only programs remain unsupported.
 
 Details: [acceptance report](../../docs/superpowers/reports/2026-12-20-android-task-controls.md).
 
@@ -137,3 +137,34 @@ Supported deterministic source subset:
 Locals and loops are expanded before execution; this is not a general SPEL VM.
 The GUI still transfers .obj files, but Android executes supported .prg source.
 See [grid acceptance](../../docs/superpowers/reports/2026-12-20-android-grid.md).
+
+## Linear Move and source-defined points/tools (latest)
+
+[UsbLinearInspection.prg](examples/UsbLinearInspection.prg) compiled in RC+ and
+executed on Android through USB: approach 15 mm, trace a 30 x 20 mm rectangle,
+then withdraw to its original position. A setup subroutine defines the TCP and
+five points. No Windows runtime executes the acceptance program.
+
+- `Pn = XY(x,y,z,u,v,w)` defines source points P0..P999. `Go Pn` and `Move Pn`
+  resolve these definitions in program/call order. `Move XY(...)` also works.
+- `TLSet n, XY(...)` defines TCP frames 1..15; `Tool n` selects one. Redefining
+  the selected frame immediately affects following motion. `Tool 0` selects
+  the flange. Until an explicit Tool instruction, the mounted simulator TCP
+  remains the default for compatibility with earlier examples.
+- TCP selection changes coordinate interpretation; the CAD gripper and its
+  collision geometry remain physically mounted. It does not exchange tools.
+- `SpeedS 0.1..2000` sets requested linear mm/s, default 100. GUI speed factor
+  scales duration; joint speed limits can lengthen it. Source Speed applies to
+  Go, not Move. Acceleration profiles, blending/CP and SpeedR are not implemented.
+- Move linearly interpolates TCP position and uses shortest relative rotation.
+  Adaptive joint subdivisions bound bowing to 0.02 mm plus IK endpoint error;
+  tests sample the complete interpolation with a 0.04 mm line-error threshold.
+  Each Move is limited to 500 mm, 512 segments and 1024 solves, with at most
+  32 Cartesian instructions and 4096 final task actions per start. All planning
+  occurs before task/I/O mutation; runtime collision checks still apply.
+- Point and TCP definitions reset on each start. They are independent source
+  semantics, not persistent controller memory. `.pts` tables, labels, dynamic
+  `P(expr)`, Local and arm/posture flags remain unsupported. Point definitions
+  must currently be included in `.prg` source; six XY coordinates are required.
+
+See [linear acceptance](../../docs/superpowers/reports/2026-12-20-android-linear.md).

@@ -21,9 +21,12 @@ internal object EpsonStructuredSource {
     private val next=regex("Next(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?")
     private val assignment=regex("([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)")
     private val call=regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)")
-    private val move=regex("Go\\s+(JA|XY)\\s*\\((.*)\\)")
+    private val move=regex("(Go|Move)\\s+(JA|XY)\\s*\\((.*)\\)")
+    private val pointSet=regex("P(\\d+)\\s*=\\s*XY\\s*\\((.*)\\)")
+    private val pointMove=regex("(Go|Move)\\s+P(\\d+)")
+    private val toolSet=regex("TLSet\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val input=regex("Wait\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)")
-    private val scalar=regex("(Speed|Wait|On|Off)\\s+(.+)")
+    private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
     fun expand(snapshot: Map<String,ByteArray>): Map<String,ByteArray> {
         var visits=0; var linesRead=0
         val calls=linkedMapOf<String,MutableSet<String>>()
@@ -73,7 +76,17 @@ internal object EpsonStructuredSource {
                         val go=move.matchEntire(line)
                         val wait=input.matchEntire(line)
                         val value=scalar.matchEntire(line)
+                        val point=pointSet.matchEntire(line)
+                        val pointTarget=pointMove.matchEntire(line)
+                        val tool=toolSet.matchEntire(line)
                         result.add(when {
+                            point!=null || tool!=null -> {
+                                val m=point ?: tool!!
+                                val args=m.groupValues[2].split(',');require(args.size==6)
+                                val prefix=if(point!=null) "P${m.groupValues[1]} = XY(" else "TLSet ${m.groupValues[1]}, XY("
+                                Statement.Command(prefix,args.map(::expr),")")
+                            }
+                            pointTarget!=null -> Statement.Command("${pointTarget.groupValues[1]} P${pointTarget.groupValues[2]}",emptyList())
                             assign!=null -> {
                                 val name=assign.groupValues[1].lowercase(Locale.ROOT);require(name in types)
                                 Statement.Assign(name,expr(assign.groupValues[2]))
@@ -84,8 +97,9 @@ internal object EpsonStructuredSource {
                                 Statement.Call(name)
                             }
                             go!=null -> {
-                                val args=go.groupValues[2].split(',');require(args.size==6)
-                                Statement.Command("Go ${go.groupValues[1].uppercase(Locale.ROOT)}(",args.map(::expr),")")
+                                require(go.groupValues[1].equals("Go",true) || go.groupValues[2].equals("XY",true))
+                                val args=go.groupValues[3].split(',');require(args.size==6)
+                                Statement.Command("${go.groupValues[1]} ${go.groupValues[2].uppercase(Locale.ROOT)}(",args.map(::expr),")")
                             }
                             wait!=null -> Statement.Command("Wait Sw(",listOf(expr(wait.groupValues[1])),") = ${wait.groupValues[2]}")
                             value!=null -> Statement.Command(value.groupValues[1]+" ",listOf(expr(value.groupValues[2])))

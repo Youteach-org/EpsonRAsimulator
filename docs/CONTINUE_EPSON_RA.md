@@ -1,6 +1,25 @@
 # Continuación Epson RA — 2026-12-20
 
-## Estado más reciente: variables, bucles y cuadrícula cartesiana en Android
+## Estado más reciente: Move lineal, puntos y TCP definidos en código
+
+Move XY/Pn, Pn = XY(...), TLSet/Tool y SpeedS están implementados y probados
+desde la GUI de RC+ por USB en Android. El ciclo nuevo aproxima 15 mm, recorre
+un rectángulo de 30 x 20 mm y se retira al punto original. RC+ compiló sin
+errores y la tarea terminó en la tablet. Leer el
+[informe lineal](superpowers/reports/2026-12-20-android-linear.md) y el
+[ejemplo](../tools/protocol/examples/UsbLinearInspection.prg).
+
+APK instalado: `.work/usbip-package/android-linear-final.apk`.
+Pruebas: 868 aprobadas, cero fallos/errores, una captura opcional omitida.
+RC+ queda conectado por USB en RAUsbLab, tarea terminada, Android visible.
+Video local: `.work/usbip-package/ra-linear-proof.mp4`.
+
+Puntos y TCP se definen en el código fuente y se reinician al arrancar cada tarea.
+Siguen pendientes tablas .pts, etiquetas/P(expr), Local, persistencia y calibración,
+ramas/I/O, motor/potencia, aceleración/blending y reconexión robusta. No confundir
+este subconjunto con compatibilidad completa SPEL. No modificar el programa del usuario.
+
+## Estado anterior: variables, bucles y cuadrícula cartesiana en Android
 
 Integer/Real locales, expresiones aritméticas, For/Next anidados con Step y
 Go XY de seis coordenadas ya están implementados. RC+ compiló y transfirió
