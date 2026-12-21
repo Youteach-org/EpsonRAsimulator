@@ -16,3 +16,9 @@ JVM suite; real RC+ USB connection idle for longer than the tablet's 10-minute
 timeout, then compile/start the existing isolated triangle and verify completion.
 Collect ADB availability, Android awake/listener state and RC+ evidence. USB
 hardware/ADB transport failures remain separate unless reproduced and fixed.
+
+Completed 2026-12-21: RED/GREEN regression, five Android UI tests, 876 JVM
+passes and one optional skip; installed APK; 12m13s untouched Android screen
+with the same live RC+ backend; 55 MB transfer; RC+ compile and complete
+triangle execution on Android. See the
+[acceptance report](../reports/2026-12-21-usb-session-stability.md).

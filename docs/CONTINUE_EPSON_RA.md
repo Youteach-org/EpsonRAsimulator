@@ -1,6 +1,23 @@
-# Continuación Epson RA — 2026-12-20
+# Continuación Epson RA — 2026-12-21
 
-## Estado más reciente: tablas .pts y Local probados desde RC+ USB en Android
+## Estado más reciente: cierre por inactividad corregido y probado
+
+El servidor activo mantiene encendida la pantalla de Visual Lab y restaura el
+estado anterior al detenerlo o salir. La versión corregida está instalada.
+Pasaron 5 pruebas Android y 876 JVM (una captura opcional omitida).
+Android permaneció 12m13s sin interacción, despierto y con la misma conexión
+RC+ USB; una transferencia de 55 MB también terminó sin desconexión.
+RC+ compiló a las 00:10:45 e inició el triángulo a las 00:13:17; Android movió
+los seis ejes y terminó a las 00:13:30 del 21 de diciembre, hora de México.
+Leer el [informe de estabilidad](superpowers/reports/2026-12-21-usb-session-stability.md).
+
+Mantener Visual Lab visible durante la sesión. Bloquear deliberadamente o salir
+todavía cierra el servidor; no hay reanudación automática de movimientos.
+Las antiguas fallas de transporte ADB son una causa distinta aún no demostrada;
+no atribuirles esta corrección ni prometer estabilidad ante cualquier fallo físico.
+APK: `.work/usbip-package/android-usb-stability.apk`. Programa del usuario intacto.
+
+## Estado anterior: tablas .pts y Local probados desde RC+ USB en Android
 
 Implementados importación nativa v2.0.0, LoadPoints/Merge, etiquetas, Local n,XY
 y /n. Suite completa: 876 aprobadas, cero fallos/errores, una omitida. Revisión

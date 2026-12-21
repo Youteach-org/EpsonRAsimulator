@@ -38,13 +38,34 @@ usb-stability-ui-suite.log and usb-stability-build.log.
 
 ## Real RC+ USB idle acceptance
 
-In progress: the same physical cable/port, RC+ USB profile and Android runtime
-are connected. Sampling uses only ADB reads and Windows TCP state; it injects
-no touch/input or wake event. The test must exceed the original 600000 ms screen
-timeout, retain the same backend connection and lastUserActivity timestamp,
-and subsequently compile/execute RAUsbLab from RC+. Results will be recorded
-before claiming the real-session acceptance complete.
+Passed on 2026-12-21, Mexico City time, using the same physical cable/port,
+RC+ USB profile and Android runtime. From 00:00:56 to 00:12:10, all 23 samples
+reported ADB device, Android Awake and the same established backend connection.
+The lastUserActivity timestamp remained unchanged; final inactivity was
+732995 ms (12 minutes 13 seconds), exceeding the unchanged 600000 ms timeout.
+Sampling injected no touch/input or wake event. No reconnect was required.
+
+At 00:07:18, a 55,722,146-byte APK was copied as a temporary probe in 1.372 s;
+device and host SHA256 matched. The temporary copy was removed without
+installing it or restarting the app. The same RC+ connection remained active.
+
+RC+ compiled the isolated RAUsbLab project without errors at 00:10:45.
+After the idle sampling finished, its GUI started main at 00:13:17 and
+reported all tasks stopped at 00:13:30. Android UI samples during execution
+changed from [18.7,-24.5,44.3,27.7,21.5,-25.1] to
+[19.0,-26.2,43.3,23.4,22.9,-18.8] degrees, then returned to
+[20,-20,35,20,25,-15]. These are rounded display readings, not TCP accuracy
+measurements. The existing triangle uses a native .pts table, tilted Local,
+Tool and linear Move. No user project was edited and no physical robot was used.
+
+Private evidence: .work/usb-stability-soak.json,
+.work/usb-stability-transfer.json, .work/usb-stability-joints.json and
+.work/usbip-package/ra-usb-stability-run.mp4. Raw device/host logs and video
+are not published to GitHub.
 
 The earlier raw ADB read/write failures remain a separate, unproven root cause.
 This fix addresses the reproduced idle screen-off disconnect; do not claim a
 permanent cure for all physical USB or host-driver failures.
+
+Platform reference: [Android: keep the screen on](https://developer.android.com/develop/background-work/background-tasks/awake/screen-on).
+The request is local to the visible app window, not a system-wide timeout change.
