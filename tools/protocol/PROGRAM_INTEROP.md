@@ -27,7 +27,9 @@ bytes and real runtime I/O/task transitions. Any missing proof fails the script.
   No controller path is resolved on Windows or Android's filesystem. Files are
   volatile for the app session. Disconnect discards incomplete transfers.
 - An independent source subset: `Function`/`Fend`, `Call` without arguments,
-  literal `Wait`, literal `On`/`Off`, and literal six-axis `Go JA(...)`.
+  literal `Wait`, `Wait Sw(n) = On/Off`, `Speed 1..100`, literal `On`/`Off`,
+  and literal six-axis `Go JA(...)`. Speed changes carry through no-argument calls,
+  including helpers containing only Speed. Configuration-only entry points reject.
 - The controller validates all `.prg` sources before opening; unsupported syntax,
   recursive calls, invalid joint values and excessive expansion reject the open.
 - Motion uses the existing runtime's trajectories, ownership and collision checks.
@@ -74,3 +76,31 @@ Android displayed the exact target [5,-5,10,5,5,10] after main started from RC+.
 An Android-only three-second idle cutoff was reproduced and fixed by configuring
 a bounded five-minute wait before RC+ connects. All four Epson connection
 instrumentation tests pass on-device. This does not expand the source subset.
+
+## RC+ GUI controls on Android (latest: 2026-12-20)
+
+The source scope above now includes Speed and input waits. RC+ Pause, Continue,
+Stop and the pre-run speed factor were exercised through its USB profile on
+SM-T970, using the signed Windows USB/IP adapter and ADB cable to Android.
+No Windows runtime executed the acceptance program.
+
+Use [UsbMultiDestination.prg](examples/UsbMultiDestination.prg) in an isolated C4
+project. It calls a subroutine, checks input 7 is off, changes all six joints
+through two distinct destinations, waits and returns to zero at a different
+speed. Outputs 73/74 mark running/completed. In Android, input waits use the
+shared simulated input state; Epson I/O monitor writes are not implemented.
+
+Pause froze all six displayed joint values; Continue resumed and finished at
+zero. The first Stop test exposed a missing AbortAll(1) mode. After correction,
+Stop left the first destination unchanged beyond the remaining cycle duration,
+did not execute the second/return destinations, and RC+ enabled Start again.
+
+Speed is an approximate simulator motion-duration scale, not Epson servo timing:
+the source Speed and GUI factor multiply, each 1..100, on the baseline 2-second
+joint move (subject to runtime trajectory limits). Waits are not scaled. GUI
+factor changes are accepted only with no active task, matching the tested Run
+window. Direct command-window Go retains its existing duration. Motor/power,
+general expressions, variables, loops, Cartesian Go/Move and compiled-only
+programs remain unsupported. This does not establish arbitrary SPEL+ compatibility.
+
+Details: [acceptance report](../../docs/superpowers/reports/2026-12-20-android-task-controls.md).

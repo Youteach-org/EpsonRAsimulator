@@ -68,7 +68,7 @@ class AppSessionViewModel(
                 epsonProtocol, epsonCommands, epsonMotion,
                 { action -> viewModelScope.launch { action() } }, emit, abort, epsonConfiguration, epsonControllerState, epsonTasks,
                 mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFileTransferProtocol(epsonProtocol.greeting().fieldB,epsonFiles),
-                mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProgramProtocol(epsonProtocol.greeting().fieldB,epsonSourcePrograms))
+                mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProgramProtocol(epsonProtocol.greeting().fieldB,epsonSourcePrograms,emit))
         }
         setStartAllowed(false)
     }

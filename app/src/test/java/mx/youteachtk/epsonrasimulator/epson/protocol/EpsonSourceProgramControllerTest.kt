@@ -7,6 +7,87 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonSourceProgramControllerTest {
+    @Test fun taskNotificationsFollowRealRuntimeTransitionsWithoutTickFlooding() {
+        val store=EpsonProjectFileStore(); put(store,"Function main\nWait 1\nOn 74\nFend")
+        val runtime=AppRuntimeFactory.createDefault().runtime
+        val controller=EpsonSourceProgramController(runtime,store)
+        val events=mutableListOf<EpsonFrame>()
+        val protocol=EpsonProgramProtocol(123,controller) { events.addAll(it) }
+        fun send(op: Long) = protocol.respond(EpsonFrame(1,0,op,0,0,ByteArray(4)))
+        assertTrue(controller.open()); send(0x193)
+        assertEquals(listOf(0x2efL,0x2eeL),events.map { it.opcode })
+        assertEquals(65537L,events[0].parameter)
+        assertEquals(212,events[0].declaredLength)
+        assertEquals("main",events[0].payload.takeWhile { it != 0.toByte() }.toByteArray().toString(Charsets.US_ASCII))
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(1))
+        assertEquals(2,events.size)
+        send(0x194); send(0x196)
+        assertEquals(listOf(2,3,2),events.filter { it.opcode==0x2eeL }.map { it.wireBody[0].toInt() })
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(1200))
+        assertEquals(65539L,events[events.lastIndex-1].parameter)
+        assertEquals(1,events.last().wireBody[0].toInt())
+        protocol.close(); val count=events.size
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(1000)); assertEquals(count,events.size)
+    }
+
+    @Test fun guiPauseContinueStopAndSpeedControlTheOwnedTask() {
+        val store=EpsonProjectFileStore(); put(store,"Function main\nWait 2\nGo JA(10,0,0,0,0,0)\nOn 74\nFend")
+        val runtime=AppRuntimeFactory.createDefault().runtime
+        val controller=EpsonSourceProgramController(runtime,store)
+        val protocol=EpsonProgramProtocol(123,controller)
+        fun request(op: Long, parameter: Long=0) = EpsonFrame(1,0,op,parameter,0,ByteArray(4))
+        assertTrue(controller.open())
+        assertEquals(100L,protocol.respond(request(0x19d))?.parameter)
+        assertEquals(0x65L,protocol.respond(request(0x19c,50))?.opcode)
+        assertEquals(50L,protocol.respond(request(0x19d))?.parameter)
+        assertEquals(0x65L,protocol.respond(request(0x193))?.opcode)
+        val task=runtime.state.taskState.tasks.values.single()
+        assertEquals(2000L,(task.program.actions[0] as SimAction.Delay).durationMillis)
+        assertEquals(4000L,(task.program.actions[1] as SimAction.MoveJoints).durationMillis)
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(2100))
+        assertEquals(0x65L,protocol.respond(request(0x194))?.opcode)
+        assertEquals(TaskStatus.PAUSED,runtime.state.taskState.tasks.values.single().status)
+        assertEquals(0x65L,protocol.respond(request(0x196))?.opcode)
+        assertEquals(0x65L,protocol.respond(request(0x195,1))?.opcode)
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(20000))
+        assertEquals(TaskStatus.ABORTED,runtime.state.taskState.tasks.values.single().status)
+        assertNotEquals(true,runtime.state.ioState.outputs[DigitalIoAddress(74)])
+        assertEquals(4660L,protocol.respond(request(0x19c,0))?.parameter)
+        assertEquals(4660L,protocol.respond(request(0x19c,101))?.parameter)
+    }
+
+    @Test fun sourceSpeedAndInputWaitComposeAcrossSubroutineCalls() {
+        val store=EpsonProjectFileStore(); put(store,"""
+            Function main
+              Call configure
+              Call transfer
+              Speed 50
+              Go JA(-10,0,0,0,0,0)
+            Fend
+            Function configure
+              Speed 25
+            Fend
+            Function transfer
+              Wait Sw(7) = On
+              Go JA(10,0,0,0,0,0)
+              Wait 0.5
+            Fend
+        """.trimIndent())
+        val runtime=AppRuntimeFactory.createDefault().runtime
+        val controller=EpsonSourceProgramController(runtime,store)
+        assertTrue(controller.open()); assertTrue(controller.start(Any(),"main"))
+        val actions=runtime.state.taskState.tasks.values.single().program.actions
+        assertEquals(SimAction.WaitForInput(DigitalIoAddress(7),true),actions[0])
+        assertEquals(8000L,(actions[1] as SimAction.MoveJoints).durationMillis)
+        assertEquals(500L,(actions[2] as SimAction.Delay).durationMillis)
+        assertEquals(4000L,(actions[3] as SimAction.MoveJoints).durationMillis)
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(10000))
+        assertEquals(0,runtime.state.taskState.tasks.values.single().actionIndex)
+        runtime.dispatch(RuntimeCommand.SetDigitalInput(DigitalIoAddress(7),true))
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(1))
+        assertTrue(runtime.state.taskState.tasks.values.single().actionIndex > 0)
+    }
+
     @Test fun guiRemoteMainStartsActualSourceAndRejectsUnmappedProgramNumbers() {
         val store=EpsonProjectFileStore(); put(store,"Function main\nOn 73\nWait 0.1\nOff 73\nFend")
         val runtime=AppRuntimeFactory.createDefault().runtime

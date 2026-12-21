@@ -2,6 +2,35 @@
 
 Baseline: RC+ 7.5.3. Research only; no claim of native controller compatibility.
 
+## Latest: GUI task controls on Android, 2026-12-20
+
+The isolated reference and native client establish these control operations:
+
+| Request | Meaning | Reply |
+| --- | --- | --- |
+| 194/0 | PauseAll | 65 |
+| 196/0 | Continue | 65 |
+| 195/0 or /1 | AbortAll; GUI Stop uses mode 1 | 65 |
+| 19C/1..100 | Set speed factor | 65 |
+| 19D/0 | Get speed factor | 19E, factor in parameter |
+
+Each request has declared length zero; ACK minimum DWORD echoes request opcode.
+The reference also emits an intermediate 2C0 for task controls. The implemented
+direct ACK plus real runtime events was accepted by the tested RC+ GUI.
+
+Runtime events use field A zero. 2EF parameter packs task slot in the upper word
+and event ID in the lower: 1 started, 2 aborted, 3 finished. Start has 212-byte
+body: bounded NUL-terminated task name at zero, normal task type/reserved fields
+zero, UTC FILETIME at 204. Other source metadata is unavailable and stays zero.
+A synthetic zero-filled start record with only our name and timestamp was
+accepted by native COM as TaskEvent(1,slot,"main, timestamp, 0"). No reference
+memory contents are reproduced. 2EE parameter 1, minimum DWORD 1/2/3 reports
+idle/running/paused. The controller emits transitions from its owned runtime
+task, not on every simulation tick. Session close unsubscribes first.
+
+Actual GUI/device results and limitations are in
+[the acceptance report](superpowers/reports/2026-12-20-android-task-controls.md).
+
 ## Capture verified locally
 
 User capture `EPSON_RA_20261215_210749.pcapng` was found on Desktop. Raw capture and reconstructed streams are not committed because they can contain project data. Reproduction: `python tools/protocol/capture_analysis.py CAPTURE .work/capture --tshark PATH_TO_TSHARK`.

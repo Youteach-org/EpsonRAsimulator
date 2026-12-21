@@ -1,5 +1,26 @@
 # Continuación Epson RA — 2026-12-20
 
+## Estado más reciente: controles y ciclo Android por USB
+
+La conexión GUI, compilación/transferencia y ejecución fuente en Android ya están
+verificadas; los bloqueos históricos de abajo no describen el estado actual.
+RC+ Pause/Continue/Stop y factor de velocidad funcionan con el runtime Android.
+Se ejecutó un ciclo de tres destinos que mueve los seis ejes, llama una subrutina,
+usa Speed y Wait Sw. Pausa congeló la pose, Continuar terminó en cero y Detener
+canceló los pasos restantes después de corregir el modo AbortAll(1).
+
+Leer [el informe actual](superpowers/reports/2026-12-20-android-task-controls.md)
+y [el ejemplo reutilizable](../tools/protocol/examples/UsbMultiDestination.prg).
+APK final instalado; RC+ queda en RAUsbLab, USB conectado, tarea detenida.
+Regresión: 859 pruebas aprobadas, cero fallos y una prueba privada opcional omitida.
+
+Siguiente trabajo: variables/expresiones y bucles SPEL, I/O desde RC+, puntos y
+movimiento cartesiano, motor/potencia y mejor reconexión. No repetir la prueba
+de un único Go como sustituto. La app sigue ejecutando un subconjunto fuente;
+no ejecuta .obj ni cualquier proyecto SPEL. No modificar el programa del usuario.
+
+## Historial anterior (conservado como contexto)
+
 Requisito vigente: seleccionar **USB en RC+** y detectar la tablet como
 controlador. No retomar Ethernet/localhost como solución de entrega. Leer primero
 [USB_TRANSPORT.md](USB_TRANSPORT.md), luego el
