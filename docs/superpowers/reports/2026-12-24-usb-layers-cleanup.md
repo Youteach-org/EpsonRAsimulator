@@ -1,4 +1,4 @@
-# USB interruption layers and exporter cleanup â€” 2026-12-24
+# USB interruption layers and exporter cleanup — 2026-12-24
 
 ## Observed Android/host interruption
 
@@ -15,7 +15,7 @@ this investigation. Raw device identifiers remain in ignored `.work` evidence.
   DISCONNECTED at device 13:14:12.443, CONNECTED at 13:14:12.733, and CONFIGURED
   at 13:14:12.924. This establishes USB reenumeration below the app listener.
 - A later host/device clock sample placed the device clock approximately
-  4.903â€“5.975 seconds behind the host (one-second device timestamp precision).
+  4.903–5.975 seconds behind the host (one-second device timestamp precision).
   This supports correlation of the event windows, not subsecond causal ordering.
 - A current `server-status` query confirmed forced NATIVE, ADB 37.0.3, burst mode
   false. Current battery state was USB powered with 27% charge. Current state does
@@ -90,3 +90,52 @@ An already running exporter retains its old code until a deliberate restart.
 These changes improve session retirement and reset cleanup; they do not establish
 that physical USB stability has been restored. Hardware acceptance remains a fresh
 RC+ compile/execution and longer uninterrupted session after a controlled restart.
+
+## Follow-up after Selector deployment: 14:23 and 14:25
+
+The replacement exporter (PID 17440, started by the root session) was already
+using the new Selector implementation. Subsequent read-only investigation did
+not restart ADB, alter imports, change settings, or initiate screenshot/bulk
+transfers. Each device query had a six-second deadline.
+
+At host 14:23:06.526, the existing native ADB server recorded a transport read
+failure and `transport_usb.cpp` write I/O error. The exporter recorded
+`IncompleteReadError` at the same millisecond and accepted a fresh import at
+14:23:11.215. The watcher observed `device-missing` at 14:23:08.040 and
+`transport-ready` at 14:23:11.249. The ADB server PID remained unchanged.
+Android's retained USB gadget history recorded DISCONNECTED at device
+14:23:02.500, CONNECTED at 14:23:02.790 and CONFIGURED at 14:23:02.974. The
+previous clock-offset caveat still applies; these clocks do not establish exact
+cross-machine ordering. A fresh offset query could not complete because a second
+interruption occurred during the root session's next screenshot attempt.
+
+That second event appears in the ADB host log at 14:25:47.257 (read failure and
+native USB write I/O error). The exporter closed at 14:25:47.258 and accepted
+another import at 14:25:49.884. An independent tiny `adb shell date +%s` query at
+host 14:25:48.464 exited 1 with no device present, corroborating a transport-level
+loss rather than only an RC+ application error. No new Android gadget history
+was requested after this second event, so its exact device-side timestamps are
+not claimed. The System event-log query covering 14:23 again returned no records.
+
+Both failed screenshot attempts were initiated by the root hardware test, not
+this investigator. The retained `compound-before-elseif.png` from 14:23:06 was
+549,730 bytes, had a PNG signature but no IEND chunk; exit code 0 alone therefore
+did not establish a complete screenshot. However, earlier screenshots at
+14:19:21 and 14:20:33 were 1,018,412 and 1,032,708 bytes respectively and did contain
+IEND. Large screenshot transfers are associated with the two recent failures,
+but the evidence does not show that every large transfer triggers a reset or
+identify whether the initiating fault is cable/contact, host/device USB stack,
+power, or backend behavior.
+
+The new exporter logs contain clean session closure and reimport records for
+these events, without the previous Proactor callback cleanup traceback. This
+supports the bounded cleanup correction; it also demonstrates that the Selector
+change did not eliminate the underlying ADB/USB interruption. No further definite
+exporter defect or justified backend/power-policy change was identified from
+these events. Avoiding bulk screenshots while testing an uninterrupted program
+removes a concurrent stressor, but must not be presented as a root-cause repair.
+
+Private evidence: `.work/compound-usb.err.log`,
+`.work/usb-after-wireless-watch.log`, the existing host ADB log,
+`.work/usb-layer-investigation-1423-20261224.json`, and
+`.work/usb-clock-events-1423-20261224.json`. No user program was changed.

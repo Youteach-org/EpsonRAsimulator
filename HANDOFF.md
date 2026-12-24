@@ -1,5 +1,23 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
+## Active continuation: compound conditions and USB recovery
+
+User now requests broader SPEL and USB repair, with actual RC+ Android tests.
+Plan: `docs/superpowers/plans/2026-12-24-spel-conditions-usb.md`.
+Report: `docs/superpowers/reports/2026-12-24-spel-conditions-usb.md`.
+Implemented and installed: input And/Or/Not with explicit grouping, ElseIf,
+round-trip station task. RC+ USB completed both transfers on Android; native
+flags74/76/77=1 verified success. Occupied-destination ElseIf passed with75/78=1.
+Full JVM919 passed/1 skipped; Python60 passed. Code9af12f2 and421b592 pushed.
+USB import retirement and Proactor cleanup defects are corrected. Remaining
+blocker: native ADB reset at14:23 and14:25 during large screenshot transfers;
+exporter recovered cleanly. Initiating cable/host/device cause is not proven.
+Current lab stopped, RC+ USB connected; Android retains the part at joints
+(-20,-16.1,30,0,-103.9,0), gripper22mm. No replay after reconnect; displayed
+posture/attachment matched30s apart. Only RAUsbLab changed, user program untouched.
+Next: isolate intermittent ADB reset with controlled hardware/backend evidence;
+then extend numeric runtime variables and batch I/O. Preserve NATIVE ADB.
+
 ## Latest active increment
 
 User requests SPEL logic and I/O to pick and place from RC+ on Android. Do not

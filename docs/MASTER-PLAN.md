@@ -1,5 +1,20 @@
 # Master Creation Plan
 
+## Latest increment — compound SPEL and USB recovery, 2026-12-24
+
+Grouped live-input And/Or/Not and multiline ElseIf are implemented. The new
+round-trip station program compiled and completed on actual Android from RC+
+USB, including pause/continue. Native output flags verified both transfer stages
+and return to source. Full JVM919 passed/1 skipped; Python60 passed.
+Two demonstrated bridge recovery defects are fixed: overlapping imports during
+backend retirement and Windows Proactor reset cleanup. This does not prove a
+repair of physical USB reenumeration; hardware stability remains bounded evidence.
+Occupied-destination ElseIf and stop/reconnect with attachment also passed.
+Two native ADB resets during bulk screenshots remain open; exporter recovered
+cleanly. Next: isolate transport reset, numeric runtime variables, batch I/O.
+See [plan](superpowers/plans/2026-12-24-spel-conditions-usb.md) and
+[acceptance report](superpowers/reports/2026-12-24-spel-conditions-usb.md).
+
 ## Current implementation increment — 2026-12-24
 
 The completed current increment is sensor-driven picking from Windows RC+

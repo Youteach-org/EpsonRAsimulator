@@ -1,5 +1,20 @@
 # Continuación Epson RA — 2026-12-21
 
+## Último avance — condiciones compuestas y puente USB, 2026-12-24
+
+And/Or/Not con agrupación y ElseIf ya están implementados. El programa de ida y
+vuelta compiló desde RC+ USB y terminó en Android, con las salidas76/77 y74
+confirmadas por el cliente Epson. Pausa y continuación comprobadas. Los fallos de
+cierre de sockets y superposición de sesiones del puente están corregidos; no se
+atribuye por ello una reparación física del cable o del enlace USB.
+Pasó ElseIf con destino ocupado y parada/reconexión conservando pieza y ángulos
+durante30s. ADB perdió USB durante dos capturas grandes; el puente recuperó sus
+sesiones. Sigue pendiente aislar esa caída. RC+ queda conectado sin tarea activa;
+Android conserva la pieza en la postura detenida.
+Ver [plan actual](superpowers/plans/2026-12-24-spel-conditions-usb.md) y
+[pruebas actuales](superpowers/reports/2026-12-24-spel-conditions-usb.md).
+
+
 ## Hito actual — lógica SPEL y recogida con sensores, 2026-12-24
 
 Implementación y aceptación Android completadas: If/Else con Sw en ejecución,
