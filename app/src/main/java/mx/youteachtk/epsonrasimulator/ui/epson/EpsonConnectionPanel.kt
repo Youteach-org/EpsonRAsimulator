@@ -52,7 +52,7 @@ fun EpsonConnectionPanel(
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Programas desde RC+: variables, For/Next, Call, Go/Move XY y puntos Pn, TLSet/Tool, Speed/SpeedS, Wait y E/S. Pausa, continuar y detener sobre el simulador. Compatibilidad SPEL parcial.")
+                Text("Programas desde RC+: variables, For/Next, Call, Go/Move XY y puntos Pn, TLSet/Tool, Speed/SpeedS, Wait, E/S e If/ElseIf con And, Or y Not. Pausa, continuar y detener sobre el simulador. Compatibilidad SPEL parcial.")
                 Text("Transporte manual. USB es el predeterminado; no hay cambio automático.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = transport == "USB", enabled = !status.running && !busy,

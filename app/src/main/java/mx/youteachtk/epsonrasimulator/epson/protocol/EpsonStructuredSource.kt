@@ -14,7 +14,7 @@ internal object EpsonStructuredSource {
             val step: EpsonNumericExpression,val body: List<Statement>): Statement
         data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String=""): Statement
         data class Call(val name: String): Statement
-        data class Conditional(val address: EpsonNumericExpression, val expected: Boolean,
+        data class Conditional(val condition: EpsonInputCondition,
             val yes: List<Statement>, val no: List<Statement>): Statement
     }
     private fun regex(pattern: String)=Regex(pattern,RegexOption.IGNORE_CASE)
@@ -30,7 +30,8 @@ internal object EpsonStructuredSource {
     private val localSet=regex("Local\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val toolSet=regex("TLSet\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val input=regex("Wait\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)")
-    private val conditional=regex("If\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)\\s+Then")
+    private val conditional=regex("If\\s+(.+)\\s+Then")
+    private val elseIf=regex("ElseIf\\s+(.+)\\s+Then")
     private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
     fun expand(snapshot: Map<String,ByteArray>): Map<String,ByteArray> {
         var visits=0; var linesRead=0
@@ -64,15 +65,22 @@ internal object EpsonStructuredSource {
                     require(active.size<16 && depth<16)
                     val result=mutableListOf<Statement>()
                     while(at<lines.size && !lines[at].equals("Fend",true) && next.matchEntire(lines[at])==null &&
-                        !lines[at].equals("Else",true) && !lines[at].equals("EndIf",true)) {
+                        !lines[at].equals("Else",true) && !lines[at].equals("EndIf",true) && elseIf.matchEntire(lines[at])==null) {
                         val line=lines[at++]
                         val branch=conditional.matchEntire(line)
                         if(branch!=null) {
-                            val address=expr(branch.groupValues[1])
-                            val yes=parseBlock(active,depth+1)
-                            val no=if(lines.getOrNull(at)?.equals("Else",true)==true) {at++;parseBlock(active,depth+1)} else emptyList()
+                            val arms=mutableListOf<Pair<EpsonInputCondition,List<Statement>>>()
+                            var condition=EpsonInputCondition.parse(branch.groupValues[1],types.keys)
+                            while(true) {
+                                require(depth+arms.size+1<16)
+                                arms.add(condition to parseBlock(active,depth+arms.size+1))
+                                val following=lines.getOrNull(at)?.let {elseIf.matchEntire(it)} ?: break
+                                at++;condition=EpsonInputCondition.parse(following.groupValues[1],types.keys)
+                            }
+                            var no=if(lines.getOrNull(at)?.equals("Else",true)==true) {at++;parseBlock(active,depth+arms.size)} else emptyList()
                             require(lines.getOrNull(at)?.equals("EndIf",true)==true);at++
-                            result.add(Statement.Conditional(address,branch.groupValues[2].equals("On",true),yes,no));continue
+                            for((predicate,yes) in arms.asReversed()) no=listOf(Statement.Conditional(predicate,yes,no))
+                            result.addAll(no);continue
                         }
                         val forMatch=loop.matchEntire(line)
                         if(forMatch!=null) {
@@ -144,11 +152,9 @@ internal object EpsonStructuredSource {
                             is Statement.Assign -> assign(s.name,s.expression.value(variables))
                             is Statement.Call -> output.append("Call ").append(s.name).append('\n')
                             is Statement.Conditional -> {
-                                val address=s.address.value(variables)
-                                require(address==floor(address) && address in 0.0..4095.0)
+                                val condition=s.condition.resolve(variables)
                                 val before=variables.toMap()
-                                output.append("If Sw(").append(address.toInt()).append(") = ")
-                                    .append(if(s.expected) "On" else "Off").append(" Then\n")
+                                output.append("If ").append(EpsonInputCondition.render(condition)).append(" Then\n")
                                 execute(s.yes)
                                 val afterYes=variables.toMap()
                                 variables.clear();variables.putAll(before)

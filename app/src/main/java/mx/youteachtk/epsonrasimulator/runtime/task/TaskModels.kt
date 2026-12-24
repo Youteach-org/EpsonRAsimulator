@@ -42,6 +42,14 @@ sealed interface SimAction {
         override val sourceRange: SourceRange? = null
     ) : SimAction
 
+    data class BranchCondition(
+        val condition: DigitalInputCondition,
+        val skipCount: Int,
+        override val sourceRange: SourceRange? = null
+    ) : SimAction {
+        init { condition.validate() }
+    }
+
     data class Jump(
         val skipCount: Int,
         override val sourceRange: SourceRange? = null
@@ -132,6 +140,7 @@ data class TaskProgram(
         actions.forEachIndexed { index, action ->
             val skip = when (action) {
                 is SimAction.BranchInput -> action.skipCount
+                is SimAction.BranchCondition -> action.skipCount
                 is SimAction.Jump -> action.skipCount
                 else -> null
             }
@@ -287,7 +296,7 @@ private fun TaskAction.toSimAction(
 
 private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
-        is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.Jump -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
+        is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(
                 index = address.value,

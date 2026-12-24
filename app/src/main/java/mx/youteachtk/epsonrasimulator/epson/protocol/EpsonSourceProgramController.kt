@@ -27,7 +27,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         data class Action(val action: SimAction): Step
         data class Cartesian(val coordinates: List<Double>,val durationMillis: Long): Step
         data class Motion(val statement:EpsonMotionStatement,val durationMillis:Long):Step
-        data class Conditional(val address: DigitalIoAddress, val expected: Boolean,
+        data class Conditional(val condition: DigitalInputCondition,
             val yes: List<Step>, val no: List<Step>): Step
     }
     private data class ResolutionContext(
@@ -113,7 +113,9 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                         val yes=resolve(step.yes,fork)
                         val no=resolve(step.no,fork)
                         resolvedCount+=2;require(resolvedCount<=4096)
-                        result+=SimAction.BranchInput(step.address,step.expected,yes.size+1)
+                        result+=if(step.condition is DigitalInputCondition.Input)
+                            SimAction.BranchInput(step.condition.address,step.condition.expected,yes.size+1)
+                        else SimAction.BranchCondition(step.condition,yes.size+1)
                         result+=yes
                         result+=SimAction.Jump(no.size)
                         result+=no
@@ -222,7 +224,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         data class Speed(val percent: Int): Instruction
         data class Cartesian(val coordinates: List<Double>): Instruction
         data class Motion(val statement:EpsonMotionStatement):Instruction
-        data class Conditional(val address: DigitalIoAddress, val expected: Boolean): Instruction
+        data class Conditional(val condition: DigitalInputCondition): Instruction
         data object Otherwise: Instruction
         data object EndConditional: Instruction
     }
@@ -249,8 +251,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 require(++instructions <= 4096)
                 val branch=CONDITIONAL.matchEntire(line)
                 if(branch!=null) {
-                    val address=requireNotNull(branch.groupValues[1].toIntOrNull());require(address in 0..4095)
-                    target.add(Instruction.Conditional(DigitalIoAddress(address),branch.groupValues[2].equals("On",true)));continue
+                    val condition=EpsonInputCondition.parse(branch.groupValues[1],emptySet()).resolve(emptyMap())
+                    target.add(Instruction.Conditional(condition));continue
                 }
                 if(line.equals("Else",true)) {target.add(Instruction.Otherwise);continue}
                 if(line.equals("EndIf",true)) {target.add(Instruction.EndConditional);continue}
@@ -332,7 +334,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                     val yes=body.subList(index+1,if(otherwise<0) end else otherwise)+tail
                     val no=(if(otherwise<0) emptyList() else body.subList(otherwise+1,end))+tail
                     require(++stepCount<=4096)
-                    result.add(Step.Conditional(instruction.address,instruction.expected,expand(yes,speed,decisionDepth+1),expand(no,speed,decisionDepth+1)))
+                    result.add(Step.Conditional(instruction.condition,expand(yes,speed,decisionDepth+1),expand(no,speed,decisionDepth+1)))
                     // Each arm owns its continuation: speed/configuration and later
                     // Cartesian planning follow the actual path, not the other arm.
                     return result
@@ -363,7 +365,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val CALL=Regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)",RegexOption.IGNORE_CASE)
         val WAIT=Regex("Wait\\s+(\\S+)",RegexOption.IGNORE_CASE)
         val INPUT=Regex("Wait\\s+Sw\\s*\\(\\s*(\\d+)\\s*\\)\\s*=\\s*(On|Off)",RegexOption.IGNORE_CASE)
-        val CONDITIONAL=Regex("If\\s+Sw\\s*\\(\\s*(\\d+)\\s*\\)\\s*=\\s*(On|Off)\\s+Then",RegexOption.IGNORE_CASE)
+        val CONDITIONAL=Regex("If\\s+(.+)\\s+Then",RegexOption.IGNORE_CASE)
         val SPEED=Regex("Speed\\s+(\\d+)",RegexOption.IGNORE_CASE)
         val OUTPUT=Regex("(On|Off)\\s+(\\d+)",RegexOption.IGNORE_CASE)
         val GO=Regex("Go\\s+JA\\s*\\(([^()]*)\\)",RegexOption.IGNORE_CASE)

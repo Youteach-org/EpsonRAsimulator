@@ -58,11 +58,17 @@ class UsbSensorStateProbe {
             int busy = ReadBit(controller, 73, false);
             int complete = ReadBit(controller, 74, false);
             int error = ReadBit(controller, 75, false);
+            int outbound = ReadBit(controller, 76, false);
+            int returned = ReadBit(controller, 77, false);
+            int occupied = ReadBit(controller, 78, false);
+            int empty = ReadBit(controller, 79, false);
+            int both = ReadBit(controller, 80, false);
             // These are sequential readings, not an atomic runtime snapshot.
             Console.WriteLine("{\"read_ok\":true,\"model\":\"C4-A601S\",\"serial\":\"RA-SIM-0001\"," +
                 "\"inputs\":{\"64\":" + source + ",\"65\":" + destination + "}," +
                 "\"outputs\":{\"0\":" + gripper + ",\"73\":" + busy + ",\"74\":" + complete +
-                ",\"75\":" + error + "}}");
+                ",\"75\":" + error + ",\"76\":" + outbound + ",\"77\":" + returned +
+                ",\"78\":" + occupied + ",\"79\":" + empty + ",\"80\":" + both + "}}");
             return 0;
         } catch (Exception error) {
             Console.Error.WriteLine(error.GetType().Name + ": " + error.Message);

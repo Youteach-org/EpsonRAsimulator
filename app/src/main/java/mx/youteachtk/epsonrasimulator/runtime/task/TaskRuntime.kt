@@ -26,7 +26,7 @@ class TaskRuntime(
         program: TaskProgram,
         breakpoints: Set<Int> = emptySet()
     ): TaskSnapshot {
-        require(program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.Jump }) {
+        require(program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump }) {
             "Training motion requires the canonical simulation coordinator"
         }
         require(id !in tasks) {
@@ -547,7 +547,7 @@ class TaskRuntime(
                     deadline != null && timeMillis >= deadline
                 }
 
-                is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.Jump -> true
+                is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump -> true
             }
         }
 
@@ -571,6 +571,11 @@ class TaskRuntime(
                 is SimAction.BranchInput -> task.copy(
                     status = TaskStatus.RUNNING,
                     actionIndex = task.actionIndex + 1 + if (IoRuntime.input(ioState, action.address) == action.expected) 0 else action.skipCount,
+                    waitingReason = null, delayDeadlineMillis = null
+                ) to ioState
+                is SimAction.BranchCondition -> task.copy(
+                    status = TaskStatus.RUNNING,
+                    actionIndex = task.actionIndex + 1 + if (action.condition.matches(ioState)) 0 else action.skipCount,
                     waitingReason = null, delayDeadlineMillis = null
                 ) to ioState
                 is SimAction.Jump -> task.copy(
@@ -703,7 +708,7 @@ class TaskRuntime(
                     val action =
                         current.program.actions[current.actionIndex]
                 ) {
-                    is SimAction.BranchInput, is SimAction.Jump -> {
+                    is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump -> {
                         val result = executeCanonicalActionOnce(current, currentIo, timeMillis)
                         current = result.first
                     }

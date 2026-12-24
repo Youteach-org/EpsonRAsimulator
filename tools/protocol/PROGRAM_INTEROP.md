@@ -1,5 +1,23 @@
 # Native source-program interoperability test
 
+## Compound input conditions — implementation increment 2026-12-24
+
+`examples/UsbSensorRoundTrip.prg` moves the part to the destination and back,
+with live sensor preflight and post-placement checks. Outputs76/77 confirm the
+outbound/return stages;74 is final success,75 error,78 destination occupied,
+79 no part,80 both stations occupied. Its Android acceptance is tracked in
+[the current report](../../docs/superpowers/reports/2026-12-24-spel-conditions-usb.md).
+
+The new subset supports If/ElseIf/Else/EndIf over `Sw(expression) = On/Off`,
+parenthesized conditions, `And`, `Or`, and `Not (condition)`. Mixed And/Or at the
+same level must be explicitly grouped. `Not` accepts a complete Boolean condition,
+not an arbitrary integer expression. Wait remains single-input or timed.
+Conditions are limited to1024 source characters,64 nodes and16 tree levels;
+all operands read the same canonical I/O snapshot when the decision executes.
+Both trajectories remain validated before start. Numeric variables still expand
+before execution and cannot acquire different values from sensor-dependent arms.
+This does not add general runtime arithmetic, unbounded loops or compiled .obj.
+
 ## Sensor-driven picking increment — 2026-12-24
 
 `examples/UsbSensorPickPlace.prg` is the new acceptance task. Prepare the training
@@ -84,9 +102,10 @@ bytes and real runtime I/O/task transitions. Any missing proof fails the script.
 - Halt/resume/abort apply only to the requesting session's task. Disconnect stops
   that task without clearing a latched collision. Abort does not reset outputs.
 
-This does not implement compiled `.obj` execution, project manifests/identity,
-branches, general runtime expressions, imported point tables/local frames,
-motor/power commands, or the complete controller configuration. Source files must
+This does not implement compiled `.obj` execution, general runtime numeric
+expressions, motor/power commands, or complete controller configuration. Later
+increments added sensor branches, imported point tables and Local frames as
+described above and below. Source files must
 be supplied; a compiled-only project cannot run. Do not treat this test as proof
 that arbitrary existing SPEL+ programs or the full RC+ interface work.
 
