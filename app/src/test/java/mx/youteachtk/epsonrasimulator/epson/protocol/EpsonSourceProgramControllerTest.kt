@@ -7,6 +7,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonSourceProgramControllerTest {
+    @Test fun disconnectDuringMotionRetainsPoseFilesAndNeverReplaysOnReconnect() {
+        val store = EpsonProjectFileStore()
+        put(store, "Function main\nSpeed 25\nGo JA(10,0,0,0,0,0)\nOn 74\nFend")
+        val files = store.snapshot()
+        val runtime = AppRuntimeFactory.createDefault().runtime
+        val controller = EpsonSourceProgramController(runtime, store)
+        val first = EpsonProgramProtocol(123, controller)
+        fun request(op: Long) = EpsonFrame(1, 0, op, 0, 0, ByteArray(4))
+        assertEquals(0x65L, first.respond(request(0x15e))?.opcode)
+        assertEquals(0x65L, first.respond(request(0x193))?.opcode)
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(1000))
+        val pose = runtime.state.jointState.values.toList()
+        assertTrue(pose[0] > 0.0 && pose[0] < 10.0)
+        first.close()
+        assertEquals(TaskStatus.ABORTED, runtime.state.taskState.tasks.values.single().status)
+        val next = EpsonProgramProtocol(123, controller)
+        assertEquals(1L, next.respond(request(0x16b))?.parameter)
+        runtime.dispatch(RuntimeCommand.AdvanceSimulation(20000))
+        assertEquals(pose, runtime.state.jointState.values)
+        assertNotEquals(true, runtime.state.ioState.outputs[DigitalIoAddress(74)])
+        assertEquals(files.keys, store.snapshot().keys)
+        files.forEach { (name, bytes) -> assertArrayEquals(bytes, store.snapshot()[name]) }
+        next.close()
+    }
+
     @Test fun reconnectedPeerCanCloseAndReopenAnIdleProjectWithoutLosingFiles() {
         val store=EpsonProjectFileStore(); put(store,"Function main\nWait 1\nFend")
         val runtime=AppRuntimeFactory.createDefault().runtime
