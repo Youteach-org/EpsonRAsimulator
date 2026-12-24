@@ -90,3 +90,32 @@ own pose/tool/point/speed context, within existing resource limits. Collision ch
 still occur during actual motion. Gripper dimensions remain provisionally calibrated.
 Single-bit native I/O support does not establish the full RC+ I/O Monitor's batch
 polling, inventory, labels or GUI acceptance.
+
+## Actual Android acceptance after reboot
+
+The first APK was installed at 12:56:25 after an acknowledged shell transfer
+verified all 55,888,274 bytes by SHA-256. RC+ rebuilt RAUsbLab at 12:58:07,
+started main at 12:58:31 and finished at 12:58:56. Android's local demo remained
+READY/action 1; it was never started. Actual source/destination inputs became
+64=0,65=1. The isolated native USB reader independently returned output0=0,
+73=0,74=1,75=0: released at destination with the success branch selected.
+
+A post-cycle screenshot transfer failed using LIBADBUSB. A process-scoped switch
+to the existing NATIVE ADB backend restored full screenshot transfer. This does
+not prove the underlying intermittent cable/backend problem is cured. A later
+normal non-streaming installation of the visual correction succeeded, transferring
+55,888,274 bytes in 1.009s and reporting package-manager Success.
+Final APK SHA256: FA2741903835CCF2BDA9DD5A35022B8D47C31561C63505EEF8DAD5F3340AEC0D.
+
+The physical test exposed opaque sensor volumes hiding the workpiece. Detection
+volumes now have no render component; sensing geometry/bindings are unchanged.
+The full JVM rerun passed 910 tests with 1 skipped (911 discovered), no failures
+or errors, and assembleDebug succeeded. Android visibly shows the actual yellow
+part and empty supports. RC+ rebuilt without errors again at 13:07:18.
+At speed factor25, main started at13:07:43; Pause during transport retained the
+part in the gripper, with both presence sensors off. Resume/stop and empty-source
+acceptance are recorded below when actually completed.
+
+The native reader requires a fresh owned virtual USB session between clients.
+One GUI reconnect without that refresh timed out (1807). A fresh loopback import
+and Android server startup restored the GUI connection; no user program changed.

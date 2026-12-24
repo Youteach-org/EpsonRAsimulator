@@ -57,3 +57,11 @@ Coverage includes exact data and hash, partial pipe writes, bad ACK sequence,
 missing ACK/READY, blocked write cancellation, total deadline, changed local
 file, hash mismatch, unsuccessful shell exit and validation before process launch.
 No hardware acceptance is claimed for this generic implementation by these tests.
+
+
+Hardware observation on 2026-12-24: the generic helper transferred a 32,790-byte
+non-installable fixture through the actual Android ADB shell, verified its digest
+and exited successfully in 0.672s. The fixture was not installed. This establishes
+a bounded real transfer, not full-APK installation or connection stability. An
+earlier separate prototype transferred the complete 55.9MB APK with matching
+SHA-256 in approximately503s; that result is not attributed to the generic helper.

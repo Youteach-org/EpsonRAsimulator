@@ -78,8 +78,8 @@ object TrainingCellFactory {
             // The static volume surrounds the nominal part centre at each plate.
             val size = config.partSizeMm + Vector3(4.0, 4.0, 4.0) * toolScale
             return WorkcellEntity(id, pose,
-                sensor = PresenceSensorComponent(AxisAlignedBox(halfExtents = size * 0.5)),
-                render = RenderPrimitiveComponent(WorkcellRenderKind.SENSOR_ZONE, size))
+                // Detection volumes are invisible so they cannot hide the part.
+                sensor = PresenceSensorComponent(AxisAlignedBox(halfExtents = size * 0.5)))
         }
         return TrainingCellDefinition(config, tool,
             listOf(part, fixture("training-source", pickPose), fixture("training-destination", placePose),
