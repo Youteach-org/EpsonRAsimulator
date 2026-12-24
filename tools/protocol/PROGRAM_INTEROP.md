@@ -2,6 +2,10 @@
 
 ## Three-station inspection example
 
+`examples/UsbWarehouseFiveCycles.prg` wraps the inspection in a five-iteration
+For/Next loop: 50 moves and 15 inspection intervals, approximately five minutes
+on the simulator. It starts once explicitly and does not replay after a loss.
+
 `examples/UsbWarehouseInspection.prg` visits left, upper and right inspection
 poses, changes wrist orientation at each station and returns to its waiting pose.
 It contains ten joint moves using all six axes and three subroutine calls.

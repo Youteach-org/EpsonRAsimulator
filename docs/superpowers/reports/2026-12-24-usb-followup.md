@@ -1,5 +1,41 @@
 # USB follow-up — 2026-12-24
 
+## Correction after user clarification
+
+The user confirmed moving or disconnecting the cable during the 10:17 event.
+Android's USB-C port record showed connected=false, no-power and no-data before
+reconnection. That event cannot establish a spontaneous software fault or prove
+that rebooting Android failed under an untouched connection. Earlier observations
+below describe symptoms; their cause must not be inferred from the 10:17 event.
+
+A proposed isolated-ADB experiment is inconclusive: after stopping the owned
+recovery watcher and detaching the virtual device, the virtual import reappeared.
+The echo samples therefore cannot be claimed as a clean bridge-disabled control.
+The watcher PID 21412 was stopped for this experiment; no system service changed.
+
+The owned RAUsbLab source was extended to five cycles using For/Next and Call.
+It compiled at 10:21:30 and started at 10:22:01. A fresh visible-scene session
+monitor began at 10:22:15; final acceptance must use its actual result, not the
+earlier monitor that intentionally fails when the connection dialog is closed
+and Android's user-activity timestamp changes.
+
+RC+ completed all five cycles at 10:27:09 (5m08s from start). Fresh Android
+samples throughout the run show changing joint values; the 10:27:18 sample is
+the expected final [0,-20,35,0,25,0]. No new ADB transport failure appears in the
+host log during this run. The monitored backend stayed unchanged through the
+last sample at 285.031 seconds. That sample failed ONLY because Android user
+activity changed, not because ADB, wakefulness or the backend failed. Consequently
+this is a successful longer task execution, NOT a passed untouched 30-minute
+acceptance. No general fix for every historical interruption is claimed.
+
+The two warehouse regression tests passed (zero failures/errors), including
+50 moves, 15 inspection intervals, final pose and absence of collision stop.
+The initial Gradle attempt failed due to the restricted Android user directory;
+setting ANDROID_USER_HOME to an ignored workspace directory allowed the run.
+No production Android code or installed APK changed. The laboratory recovery
+watcher was restarted after the experiment, with logs in
+`.work/usb-recovery-watch-restored.*`.
+
 The requested uninterrupted RC+ / Android acceptance remains unpassed.
 Read-only checks on December 24 found no Android device in `adb devices -l`
 and no present Samsung tablet or ADB interface in an authorized Windows PnP
