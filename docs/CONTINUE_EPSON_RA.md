@@ -1,5 +1,20 @@
 # Continuación Epson RA — 2026-12-21
 
+## Hito actual — lógica SPEL y recogida con sensores, 2026-12-24
+
+Implementación y aceptación Android completadas: If/Else con Sw en ejecución,
+sensores64/65, salida0 de pinza y lectura/escritura nativa por bit. RC+ USB
+compiló y ejecutó recogida, traslado y colocación reales en la celda simulada.
+Pausa30s, continuación, alternativa sin pieza y parada/reconexión comprobadas.
+No se ejecutó la demo local ni se modificó el programa del usuario.
+Plan: [sensor pick/place](superpowers/plans/2026-12-24-spel-sensor-pick-place.md).
+Evidencia: [resultados Android](superpowers/reports/2026-12-24-sensor-pick-place.md).
+910 pruebas JVM aprobadas, una omitida;57 Python aprobadas. APK final instalado.
+Compatibilidad SPEL sigue parcial: variables numéricas calculadas antes de
+la ejecución, no intérprete completo .obj ni Monitor E/S por lotes completo.
+Los apartados históricos siguientes conservan sus resultados originales.
+
+
 ## Preferencias actualizadas — 2026-12-24
 
 El usuario retiró la aceptación de 30 minutos como requisito. Los toques para

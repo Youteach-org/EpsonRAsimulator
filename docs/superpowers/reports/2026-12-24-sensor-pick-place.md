@@ -26,10 +26,11 @@ These are simulated signals. No physical robot or physical I/O is connected.
   [native bit evidence](2026-12-24-native-bit-io.md).
 - Full JVM suite:911 discovered,910 passed,1 skipped,0 failures/errors. Debug APK
   assembled successfully using the existing signing environment. Windows USB and
-  manual-wireless regression suite:47 passed. No physical acceptance is inferred
+  manual-wireless regression subset:47 passed; with the new APK-transfer tests,
+  the final Python total is57 passed. No physical acceptance is inferred
   from JVM tests or the mock endpoint.
 
-## Android acceptance checklist — not yet executed
+## Android acceptance checklist — completed; evidence below
 
 1. Install the signed debug APK without uninstalling or clearing app data.
 2. Keep USB as selected transport. Prepare bases/part in Android, leave the local
@@ -40,6 +41,8 @@ These are simulated signals. No physical robot or physical I/O is connected.
 5. Start again without resetting: output75 On/output74 Off, no further motion.
 6. Separately reset the owned test cell and verify pause/continue/stop, preserving
    pose and no replay after interrupted ownership. Do not use the local demo.
+
+## Historical setup failures before successful acceptance
 
 At 11:48 local time ADB changed from offline to unauthorized after reconnect.
 User subsequently accepted permission; ADB returned online at11:55. RC+ rebuild
@@ -114,8 +117,42 @@ or errors, and assembleDebug succeeded. Android visibly shows the actual yellow
 part and empty supports. RC+ rebuilt without errors again at 13:07:18.
 At speed factor25, main started at13:07:43; Pause during transport retained the
 part in the gripper, with both presence sensors off. Resume/stop and empty-source
-acceptance are recorded below when actually completed.
+acceptance results follow below.
 
 The native reader requires a fresh owned virtual USB session between clients.
 One GUI reconnect without that refresh timed out (1807). A fresh loopback import
 and Android server startup restored the GUI connection; no user program changed.
+
+### Final APK pause/resume and empty-source acceptance
+
+Paused Android scene captures at13:08:36 and13:09:06 have pixel-identical robot
+viewport crops (0,180)-(1750,1620). The part is visibly inside the gripper and
+Android reports carrying part,64=0,65=0. RC+ Continue resumed the cycle and all
+tasks finished at13:10:00 with the part released,64=0,65=1.
+Without resetting the cell, main ran again and finished at13:10:23. Before/after
+viewport crops are identical. After GUI disconnect and a fresh owned virtual USB
+import, the native read-only client returned64=0,65=1; output0=0,73=0,74=0,75=1.
+This confirms the no-piece alternative and no pickup movement on actual Android.
+
+### Stop and reconnect acceptance
+
+After explicitly resetting only the test cell, RC+ rebuilt without errors13:12:03,
+started main13:12:19 and Stop ended the moving task13:12:30. The GUI was then
+disconnected, the owned127.0.0.1 USB/IP device reimported, and RC+ reconnected
+without restarting either application. Robot viewport before/after reconnection
+was pixel-identical; RC+ reported no tasks running. This was a deliberate client
+session interruption after Stop, not a physical cable-loss test.
+
+This bounded sensor-driven pick/place increment is accepted. Complete SPEL,
+runtime numeric variable mutation, compiled-object execution and batch I/O Monitor
+remain outside its implemented scope. USB is still selected; no wireless fallback
+was introduced. Other Android devices and prolonged cable stability are unverified.
+
+
+Post-acceptance limitation: a screenshot at13:14:16 was truncated; the watcher
+recorded device-missing13:14:17 and transport-ready13:14:20. RC+ reported a
+communication disconnect. Native ADB therefore does not eliminate all USB drops.
+The next capture succeeded and its viewport was identical to the stopped scene
+119.49s earlier, confirming no delayed replay across this additional interruption.
+The warning was dismissed and the owned USB/IP session refreshed for reconnection.
+No cable-movement cause is inferred. Sustained USB stability remains unresolved.

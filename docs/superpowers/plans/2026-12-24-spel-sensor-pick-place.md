@@ -34,10 +34,10 @@ Native I/O monitor opcodes must be observed/verified before implementing them.
 - [x] Add a reproducible sensor-driven SPEL sample and integration tests proving
   attachment, transported part and release at destination, not just joint motion.
 - [x] Run relevant regressions, full JVM suite and APK build; independent review.
-- [ ] Install Android APK, prepare cell without running local demo, compile/run
+- [x] Install Android APK, prepare cell without running local demo, compile/run
   sample from RC+ USB and observe part/sensor changes. Verify empty-source branch
   and pause/stop. Record actual physical results, not inferred passes.
-- [ ] Update master/current plan and HANDOFF, commit and push verified milestones.
+- [x] Update master/current plan and HANDOFF, commit and push verified milestones.
 
 ## Ownership
 
@@ -54,12 +54,16 @@ the actual workcell part attached during transport and released at destination.
 An interrupted cycle must not continue on reconnection. Unsupported language or
 unverified I/O operations must reject rather than acknowledge fabricated success.
 
-## Validation in progress
+## Acceptance completed — 2026-12-24
 
-First targeted JVM run passed, including actual part attachment/transport/release,
-source/destination inputs and the missing-part alternative. Additional branch
-context/control/bounds and native I/O wiring tests are still being integrated.
-Native bit request and response semantics are recorded in
-`../reports/2026-12-24-native-bit-io.md`; batch I/O Monitor operations remain outside
-this increment. User accepted ADB permission and the device returned online at
-11:55 local time. No Android execution of this new task has been claimed yet.
+Full JVM:911 discovered/910 passed/1 skipped, zero errors/failures; Python57
+passed; APK assembled and installed. Actual RC+ USB GUI compilation and execution
+on Android picked, carried and released the workpiece. Pause preserved the carried
+piece/pose for30s; Continue finished placement. Empty-source rerun produced no
+motion and native I/O confirmed output75=1,74=0. Stop during a later movement
+ended the task; reconnect preserved the stopped scene and did not restart it.
+See `../reports/2026-12-24-sensor-pick-place.md` for timings and scope limits.
+
+This completes this sensor-driven pick/place increment, not full SPEL language
+compatibility or all wireless/controller roadmap items. Native bit requests are
+verified; batch I/O Monitor operations remain outside this increment.

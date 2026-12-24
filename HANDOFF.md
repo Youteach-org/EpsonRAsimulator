@@ -10,26 +10,35 @@ Evidence: `docs/superpowers/reports/2026-12-24-sensor-pick-place.md`.
 Runtime input branches, source/destination sensors64/65, gripper output0 and
 verified native bit I/O are implemented. The sample is
 `tools/protocol/examples/UsbSensorPickPlace.prg`; use CRLF in RC+.
-It must run from RC+, not the local Android demonstration. Targeted50 tests pass;
-full regression911 discovered/910 passed/1 skipped, Python47 pass, APK assembled.
-Implementation milestone02672ad is pushed and remote verified. Actual Android
-acceptance remains pending and is tracked in the report.
-ADB permission was accepted and device returned online at11:55 local time.
-Android was returned through guarded HOME to six zero joints; local demo remains
-READY. USB remains selected with forward11002→10001. No wireless relay selected.
+Actual Android pickup/place from RC+ USB is now verified: main ran12:58:31–56,
+source64 became0, destination65 became1, output0=0 and success74=1/error75=0.
+Local demo remained READY/action1; it was never run. Native USB bit reader verified
+these values independently. Only RAUsbLab was rebuilt; user programs untouched.
 
-At11:59 ADB went offline during streamed APK installation; installation did not
-report success. Reconnect and server restart did not restore it. Scoped restart
-of the Samsung ADB PnP interface was denied by Windows privileges (no driver change).
-User cable-reconnect question is pending. New APK SHA256:
-`55D2C198ADAABFE86D863BDA0BF6853C139BEFEC081CF0B2C3ECD52B486A7934`.
-Do not claim the new APK is installed or picking was tested on Android yet.
-After the user's reconnect at12:04, non-streaming and streamed installs again
-stalled. The differential attempt could not initialize on the blocked link.
-Scoped parent USB restart, when its exit code was captured, returned50/unsupported.
-ADB is offline; the new pending question requests a tablet reboot and reopening
-Visual Lab. No installer client remains intentionally waiting. See the report's
-installation-recovery section before retrying; do not repeat successful JVM tests.
+Final visual correction removes opaque sensor render volumes without changing
+sensor geometry. Full JVM rerun:911 discovered/910 passed/1 skipped/0 failures;
+Python57 passed. Final APK assembled and installed successfully via normal
+non-streaming ADB (55.9MB in1.009s), no uninstall/data wipe.
+SHA256: FA2741903835CCF2BDA9DD5A35022B8D47C31561C63505EEF8DAD5F3340AEC0D.
+Milestone0205850 pushed. Final APK GUI rebuild succeeded13:07:18, main started
+13:07:43 with speedfactor25. Paused while carrying: both sensors off, part visibly
+in gripper, scene pixel-identical for30s. Resume completed13:10:00. Empty-source repeat13:10:23 produced no motion and
+native reads74=0,75=1. Stop13:12:30 followed by fresh virtual USB reconnect
+retained the stopped scene with no task restart. This increment is accepted.
+Later screenshot13:14:16 truncated and watcher briefly lost ADB13:14:17–20;
+RC+ reported disconnect. Next screenshot succeeded with stopped scene unchanged
+after119.49s. NATIVE does not cure every drop; USB stability remains unresolved.
+Next scope: choose further SPEL/I/O coverage from the master plan; numeric
+runtime variables and full batch I/O Monitor remain unsupported.
+
+ADB currently uses NATIVE backend (process environment ADB_USB_LEGACY=1,
+ADB_LIBUSB=0), device online. Preserve that choice if restarting the server.
+Prior LIBADBUSB bulk transfers stalled; acknowledged shell upload installed the
+first APK. NATIVE subsequently completed screenshots and final normal install.
+This is observed recovery, not proof of permanent cable/backend stability.
+USB Android server10001, ADB forward11002; no Bluetooth fallback. GUI reconnect
+after a separate native probe requires a fresh owned loopback USB/IP import;
+one unrefreshed attempt timed out1807. Never attach a physical controller.
 
 Numeric variables are compile-time and both conditional arms must leave equal
 environments. This is not a full SPEL VM or compiled `.obj` implementation.
