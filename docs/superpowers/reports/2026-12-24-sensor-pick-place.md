@@ -1,0 +1,67 @@
+# Sensor-dependent pick and place from RC+
+
+## Scope
+
+Android executes the uploaded supported SPEL source using canonical simulation
+tasks, gripper state, workcell attachments and sensor inputs. Windows RC+ remains
+the programming front end. Only the isolated `CodexRALab/RAUsbLab` program is
+changed for acceptance; the user's program is not modified.
+
+`UsbSensorPickPlace.prg` reads source presence at input64, uses output0 to close
+the school gripper, waits for the source to clear after lifting, transfers the
+part and opens at the destination. Input65 selects success(output74) or
+failure(output75); output73 marks the active cycle. A second run without resetting
+the part should take the missing-source branch and leave the robot stationary.
+These are simulated signals. No physical robot or physical I/O is connected.
+
+## Software evidence
+
+- Targeted tests verify actual part attachment, transport and final released pose;
+  source/destination sensors follow geometry and cannot be manually overwritten.
+- Missing-part branch leaves joints stationary and gripper open.
+- Conditions sample input when reached, after a runtime wait, rather than at
+  project open or task start. Both branch paths are validated before any effects.
+- Native bit request/reply semantics were separately verified with the installed
+  COM client against an isolated owned endpoint; see
+  [native bit evidence](2026-12-24-native-bit-io.md).
+- Full JVM suite:911 discovered,910 passed,1 skipped,0 failures/errors. Debug APK
+  assembled successfully using the existing signing environment. Windows USB and
+  manual-wireless regression suite:47 passed. No physical acceptance is inferred
+  from JVM tests or the mock endpoint.
+
+## Android acceptance checklist — not yet executed
+
+1. Install the signed debug APK without uninstalling or clearing app data.
+2. Keep USB as selected transport. Prepare bases/part in Android, leave the local
+   demonstration READY and use a known reachable initial posture with collisions on.
+3. Rebuild the CRLF sample in isolated RC+, start main, observe input64 On, part
+   attached while carrying, input64 Off after lift, release and input65 On.
+4. Confirm output74 On/output75 Off and no remaining attachment at completion.
+5. Start again without resetting: output75 On/output74 Off, no further motion.
+6. Separately reset the owned test cell and verify pause/continue/stop, preserving
+   pose and no replay after interrupted ownership. Do not use the local demo.
+
+At 11:48 local time ADB changed from offline to unauthorized after reconnect.
+User subsequently accepted permission; ADB returned online at11:55. RC+ rebuild
+attempted Main.prg compilation then cancelled
+the connection/download step with1808 because the virtual USB backend was absent.
+That is not a successful Android build/download/run. No additional driver install
+was attempted for this unavailable-backend message.
+
+The coherent targeted run passed50 tests. An initial repeat-run assertion failed
+while concurrent edits were being compiled; it passed in isolation and in the
+stable combined run without a production change. The diagnostic assertion is
+retained. Full-suite first run found an old geometry count expecting6 instead of8
+boxes; the two new sensor render volumes explain the difference. That test now
+also asserts both sensors have no collision shape. The guarded Android HOME
+operation returned all six joints to zero before installing the new APK.
+
+## Limits
+
+The source engine is bounded, not a full SPEL VM or compiled-object interpreter.
+Numeric variables are expanded before execution; both conditional arms must leave
+equal numeric environments. Branch continuations are separately planned with their
+own pose/tool/point/speed context, within existing resource limits. Collision checks
+still occur during actual motion. Gripper dimensions remain provisionally calibrated.
+Single-bit native I/O support does not establish the full RC+ I/O Monitor's batch
+polling, inventory, labels or GUI acceptance.

@@ -14,7 +14,12 @@ class WorldBoxGeometryTest {
         val tools = ToolRuntime.select(ToolRuntime.register(ToolRuntimeState(), definition.tool), definition.tool.id)
             .copy(mountPose = CartesianPose(100.0, 200.0, 300.0, rz = 90.0))
         val boxes = WorkcellGeometry.boxes(workcell, tools).associateBy { it.id }
-        assertEquals(6, boxes.size)
+        assertEquals(8, boxes.size)
+        for (id in listOf(TrainingCellFactory.SOURCE_SENSOR_ID, TrainingCellFactory.DESTINATION_SENSOR_ID)) {
+            assertNotNull(workcell.entities.getValue(id).sensor)
+            assertNull(workcell.entities.getValue(id).collision)
+            assertEquals(Vector3(24.0, 24.0, 24.0), boxes.getValue(id.value).sizeMm)
+        }
         assertEquals(Vector3(60.0, 60.0, 10.0), boxes.getValue("training-source").sizeMm)
         assertEquals(Vector3(60.0, 60.0, 10.0), boxes.getValue("training-destination").sizeMm)
         assertEquals(Vector3(20.0, 20.0, 20.0), boxes.getValue("training-part").sizeMm)

@@ -4,7 +4,8 @@ import java.util.Locale
 import kotlin.math.floor
 
 /** Deterministic local variables and For/Next, expanded before any runtime mutation.
- * Input waits remain runtime actions; reading inputs into expressions is unsupported.
+ * Input waits and If Sw decisions remain runtime actions. Numeric expressions cannot
+ * read live inputs; both conditional arms must leave the same numeric environment.
  */
 internal object EpsonStructuredSource {
     private sealed interface Statement {
@@ -13,6 +14,8 @@ internal object EpsonStructuredSource {
             val step: EpsonNumericExpression,val body: List<Statement>): Statement
         data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String=""): Statement
         data class Call(val name: String): Statement
+        data class Conditional(val address: EpsonNumericExpression, val expected: Boolean,
+            val yes: List<Statement>, val no: List<Statement>): Statement
     }
     private fun regex(pattern: String)=Regex(pattern,RegexOption.IGNORE_CASE)
     private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)")
@@ -27,6 +30,7 @@ internal object EpsonStructuredSource {
     private val localSet=regex("Local\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val toolSet=regex("TLSet\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val input=regex("Wait\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)")
+    private val conditional=regex("If\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)\\s+Then")
     private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
     fun expand(snapshot: Map<String,ByteArray>): Map<String,ByteArray> {
         var visits=0; var linesRead=0
@@ -56,18 +60,27 @@ internal object EpsonStructuredSource {
                     at++
                 }
                 fun expr(text: String)=EpsonNumericExpression.parse(text.trim(),types.keys)
-                fun parseBlock(active: Set<String>): List<Statement> {
-                    require(active.size<16)
+                fun parseBlock(active: Set<String>, depth: Int = 0): List<Statement> {
+                    require(active.size<16 && depth<16)
                     val result=mutableListOf<Statement>()
-                    while(at<lines.size && !lines[at].equals("Fend",true) && next.matchEntire(lines[at])==null) {
+                    while(at<lines.size && !lines[at].equals("Fend",true) && next.matchEntire(lines[at])==null &&
+                        !lines[at].equals("Else",true) && !lines[at].equals("EndIf",true)) {
                         val line=lines[at++]
+                        val branch=conditional.matchEntire(line)
+                        if(branch!=null) {
+                            val address=expr(branch.groupValues[1])
+                            val yes=parseBlock(active,depth+1)
+                            val no=if(lines.getOrNull(at)?.equals("Else",true)==true) {at++;parseBlock(active,depth+1)} else emptyList()
+                            require(lines.getOrNull(at)?.equals("EndIf",true)==true);at++
+                            result.add(Statement.Conditional(address,branch.groupValues[2].equals("On",true),yes,no));continue
+                        }
                         val forMatch=loop.matchEntire(line)
                         if(forMatch!=null) {
                             val name=forMatch.groupValues[1].lowercase(Locale.ROOT)
                             require(types[name]==true && name !in active)
                             val first=expr(forMatch.groupValues[2]); val last=expr(forMatch.groupValues[3])
                             val step=expr(forMatch.groupValues[4].ifEmpty {"1"})
-                            val body=parseBlock(active+name)
+                            val body=parseBlock(active+name,depth+1)
                             val end=requireNotNull(lines.getOrNull(at)?.let {next.matchEntire(it)})
                             require(end.groupValues[1].isEmpty() || end.groupValues[1].equals(name,true));at++
                             result.add(Statement.Loop(name,first,last,step,body));continue
@@ -130,6 +143,23 @@ internal object EpsonStructuredSource {
                         when(s) {
                             is Statement.Assign -> assign(s.name,s.expression.value(variables))
                             is Statement.Call -> output.append("Call ").append(s.name).append('\n')
+                            is Statement.Conditional -> {
+                                val address=s.address.value(variables)
+                                require(address==floor(address) && address in 0.0..4095.0)
+                                val before=variables.toMap()
+                                output.append("If Sw(").append(address.toInt()).append(") = ")
+                                    .append(if(s.expected) "On" else "Off").append(" Then\n")
+                                execute(s.yes)
+                                val afterYes=variables.toMap()
+                                variables.clear();variables.putAll(before)
+                                output.append("Else\n")
+                                execute(s.no)
+                                // Variables are expanded before execution, so a sensor-dependent
+                                // value cannot escape a branch. Both arms must produce the same
+                                // compile-time environment; never guess the live sensor here.
+                                require(variables==afterYes) { "Sensor-dependent numeric variables are unsupported" }
+                                output.append("EndIf\n")
+                            }
                             is Statement.Loop -> {
                                 assign(s.name,s.start.value(variables))
                                 val end=s.end.value(variables);val step=s.step.value(variables)

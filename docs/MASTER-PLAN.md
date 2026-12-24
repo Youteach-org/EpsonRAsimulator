@@ -1,5 +1,18 @@
 # Master Creation Plan
 
+## Current implementation increment — 2026-12-24
+
+The active controller-emulation work is sensor-driven picking from Windows RC+
+using the Android runtime. See
+[the bounded SPEL/I-O plan](superpowers/plans/2026-12-24-spel-sensor-pick-place.md).
+It adds runtime input conditions and actual source/destination presence sensors
+to the existing gripper cell, plus only verified native single-bit I/O operations.
+Acceptance requires RC+ execution on Android with real part attachment, transport
+and release, and the missing-part alternative. Unit tests alone do not close it.
+USB remains default; wireless selection stays manual. Only the isolated RAUsbLab
+project is used; the user's program and physical robots are outside this work.
+
+
 ## Product goal
 
 Create an Android application that teaches the operation and programming concepts of Epson industrial robots through a visual, touch-first simulator.

@@ -21,6 +21,14 @@ fun TrainingCellPanel(state: SharedRuntimeState, controller: TrainingCellControl
         Text("Demostración automática", style = MaterialTheme.typography.titleMedium)
         Text("Ejemplo preparado de recoger y colocar. Usa su propio programa. Mi secuencia ejecuta los puntos y acciones que tú eliges.", style = MaterialTheme.typography.bodySmall)
         Text(controller.status, Modifier.testTag("training-status"))
+        if (state.trainingCell != null) {
+            val source = state.ioState.inputs[mx.youteachtk.epsonrasimulator.runtime.training.TrainingCellFactory.SOURCE_INPUT] == true
+            val destination = state.ioState.inputs[mx.youteachtk.epsonrasimulator.runtime.training.TrainingCellFactory.DESTINATION_INPUT] == true
+            Text("Entrada 64 · pieza en origen: ${if (source) "Sí" else "No"} · Entrada 65 · pieza en destino: ${if (destination) "Sí" else "No"}",
+                Modifier.testTag("training-sensors"), style = MaterialTheme.typography.bodySmall)
+            Text("Para ejecutar desde RC+, prepara la celda y arranca tu programa en RC+. La salida 0 cierra la pinza.",
+                style = MaterialTheme.typography.bodySmall)
+        }
         OutlinedButton(onClick = {
             if (state.trainingCell == null) run { controller.setup() } else confirmReset = true
         }, enabled = free, modifier = Modifier.testTag("training-setup")) { Text(if (state.trainingCell == null) "Preparar bases y pieza" else "Restablecer bases y pieza") }

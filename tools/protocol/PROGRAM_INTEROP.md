@@ -1,5 +1,23 @@
 # Native source-program interoperability test
 
+## Sensor-driven picking increment — 2026-12-24
+
+`examples/UsbSensorPickPlace.prg` is the new acceptance task. Prepare the training
+cell in Android without starting its local demonstration. Input64 detects the
+source part; output0 closes the configured training gripper; input65 detects the
+destination. Outputs73/74/75 indicate running/success/missing-part-or-destination.
+The program selects `If Sw(n) = On/Off Then`, optional `Else`, `EndIf` branches at
+execution time. Both arms and their continuations are planned before starting;
+unsupported or invalid branches reject even when they would not be selected.
+This remains bounded source execution, not a general SPEL VM.
+
+Native single-bit I/O request/reply semantics were verified separately with an
+isolated COM client. See [evidence and limits](../../docs/superpowers/reports/2026-12-24-native-bit-io.md).
+This does not establish complete I/O Monitor batch/inventory support. Android
+hardware acceptance for the new picking increment is tracked in
+[the active plan](../../docs/superpowers/plans/2026-12-24-spel-sensor-pick-place.md);
+older sections below describe earlier stages and their then-current limits.
+
 ## Three-station inspection example
 
 `examples/UsbWarehouseFiveCycles.prg` wraps the inspection in a five-iteration

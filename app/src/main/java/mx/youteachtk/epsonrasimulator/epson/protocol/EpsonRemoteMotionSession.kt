@@ -22,7 +22,8 @@ class EpsonRemoteMotionSession(
     private val controllerState: EpsonControllerStateProtocol? = null,
     private val tasks: EpsonTaskStatusProtocol? = null,
     private val files: EpsonFileTransferProtocol? = null,
-    private val programs: EpsonProgramProtocol? = null
+    private val programs: EpsonProgramProtocol? = null,
+    private val io: EpsonIoProtocol? = null
 ) : EpsonPeerSession {
     private val closed = AtomicBoolean(false)
     private val pending = AtomicInteger(0)
@@ -61,6 +62,7 @@ class EpsonRemoteMotionSession(
         tasks?.respond(request)?.let { emit(listOf(it)); return }
         files?.respond(request)?.let { emit(listOf(it)); return }
         programs?.respond(request)?.let { emit(listOf(it)); return }
+        io?.respond(request)?.let { emit(listOf(it)); return }
         val text = commandText(request)
         val match = text?.let { GO_JA.matchEntire(it) }
         if (match == null) {

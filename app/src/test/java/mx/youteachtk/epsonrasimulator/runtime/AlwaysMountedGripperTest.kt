@@ -24,6 +24,6 @@ class AlwaysMountedGripperTest {
         verify()
         runtime.dispatch(RuntimeCommand.ConfigureTrainingCell(SchoolGripper.config()))
         assertEquals(1,runtime.state.toolState.definitions.size)
-        assertEquals(3,runtime.state.workcellState.entities.size)
+        assertEquals(5,runtime.state.workcellState.entities.size) // Part, two plates and two presence zones.
     }
 }

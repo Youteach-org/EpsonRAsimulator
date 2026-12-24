@@ -1,4 +1,26 @@
-# Epson RA Simulator — manual wireless work, 2026-12-24
+# Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
+
+## Latest active increment
+
+User requests SPEL logic and I/O to pick and place from RC+ on Android. Do not
+modify their program. Only `C:/EpsonRC70/Projects/CodexRALab/RAUsbLab` is the test
+project. Current plan: `docs/superpowers/plans/2026-12-24-spel-sensor-pick-place.md`.
+Evidence: `docs/superpowers/reports/2026-12-24-sensor-pick-place.md`.
+
+Runtime input branches, source/destination sensors64/65, gripper output0 and
+verified native bit I/O are implemented. The sample is
+`tools/protocol/examples/UsbSensorPickPlace.prg`; use CRLF in RC+.
+It must run from RC+, not the local Android demonstration. Targeted tests pass;
+full regression/build and actual Android acceptance are tracked in the report.
+ADB permission was accepted and device returned online at11:55 local time.
+Android was returned through guarded HOME to six zero joints; local demo remains
+READY. USB remains selected with forward11002→10001. No wireless relay selected.
+
+Numeric variables are compile-time and both conditional arms must leave equal
+environments. This is not a full SPEL VM or compiled `.obj` implementation.
+Native single-bit I/O does not mean the complete I/O Monitor is supported.
+
+## Previous completed wireless increment
 
 Repository: Youteach-org/EpsonRAsimulator. Branch: feature/epson-controller-emulation.
 Read `docs/CONTINUE_EPSON_RA.md` and

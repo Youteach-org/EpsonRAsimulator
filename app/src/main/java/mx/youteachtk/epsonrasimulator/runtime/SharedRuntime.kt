@@ -129,14 +129,23 @@ class SharedRuntime(
             RuntimeCommand.RemoveTrainingCell -> {
                 require(current.motionOwner == null) { "Detén el movimiento antes de quitar la demostración" }
                 val ids=setOf(TrainingCellFactory.PART_ID,
+                    TrainingCellFactory.SOURCE_SENSOR_ID, TrainingCellFactory.DESTINATION_SENSOR_ID,
                     mx.youteachtk.epsonrasimulator.runtime.workcell.WorkcellEntityId("training-source"),
                     mx.youteachtk.epsonrasimulator.runtime.workcell.WorkcellEntityId("training-destination"))
                 val id=TrainingSequence.TASK_ID
+                val removedInputs=current.workcellState.bindings.filterIsInstance<mx.youteachtk.epsonrasimulator.runtime.workcell.SignalBinding.SensorToInput>()
+                    .filter { it.sensorId in ids }.map { it.input }
                 current.copy(trainingCell=null,trainingGraspSucceeded=false,
+                    ioState=current.ioState.copy(
+                        inputs=current.ioState.inputs + removedInputs.associateWith { false },
+                        inputLabels=current.ioState.inputLabels - removedInputs.toSet()),
                     workcellState=current.workcellState.copy(
                         order=current.workcellState.order.filterNot {it in ids},
                         entities=current.workcellState.entities-ids,
-                        attachments=current.workcellState.attachments-ids),
+                        attachments=current.workcellState.attachments-ids,
+                        bindings=current.workcellState.bindings.filterNot {
+                            it is mx.youteachtk.epsonrasimulator.runtime.workcell.SignalBinding.SensorToInput && it.sensorId in ids
+                        }),
                     taskState=current.taskState.copy(order=current.taskState.order.filterNot {it==id},tasks=current.taskState.tasks-id))
             }
             is RuntimeCommand.ConfigureTrainingCell -> {
@@ -151,16 +160,21 @@ class SharedRuntime(
                 }) { "Training gripper output is already bound to an actuator" }
                 val enclosure=current.workcellState.entities[mx.youteachtk.epsonrasimulator.runtime.workcell.SchoolEnclosure.id]
                 val entities=definition.entities+listOfNotNull(enclosure)
+                val workcell=WorkcellState(order = entities.map { it.id }, entities = entities.associateBy { it.id }, bindings=definition.bindings)
+                val sensorIo=mx.youteachtk.epsonrasimulator.runtime.workcell.WorkcellRuntime.evaluateSensors(
+                    workcell, IoRuntime.setOutput(current.ioState, definition.config.closeOutput, false)).ioState
                 val tools = ToolRuntime.select(ToolRuntime.register(ToolRuntimeState(), definition.tool), definition.tool.id)
                 current.copy(
                     trainingCell = definition.config,
                     trainingGraspSucceeded = false,
                     collisionStop = null,
                     clockState = SimulationClockState(),
-                    ioState = IoRuntime.setOutput(current.ioState, definition.config.closeOutput, false),
+                    ioState = sensorIo.copy(inputLabels=sensorIo.inputLabels + mapOf(
+                        TrainingCellFactory.SOURCE_INPUT to "Training source presence",
+                        TrainingCellFactory.DESTINATION_INPUT to "Training destination presence")),
                     toolState = tools.copy(mountPose = SimulationPoseTransforms.toPose(
                         SimulationFrames.cadToSimulationTransform * C4Kinematics.forward(current.jointState.values).baseToTcp)),
-                    workcellState = WorkcellState(order = entities.map { it.id }, entities = entities.associateBy { it.id }),
+                    workcellState = workcell,
                     taskState = TaskRuntime.load(TaskRuntimeState(), definition.program),
                     motion = null, motionOwner = null, motionSingleStep = false
                 ).also { configured ->
@@ -245,7 +259,10 @@ class SharedRuntime(
                     )
                 )
 
-            is RuntimeCommand.SetDigitalInput ->
+            is RuntimeCommand.SetDigitalInput -> {
+                require(current.workcellState.bindings.none {
+                    it is mx.youteachtk.epsonrasimulator.runtime.workcell.SignalBinding.SensorToInput && it.input == command.address
+                }) { "Input is controlled by a workcell sensor" }
                 current.withSimulation(
                     SimulationCoordinator.setInput(
                         current.simulationDomain(),
@@ -253,6 +270,7 @@ class SharedRuntime(
                         command.value
                     )
                 )
+            }
 
             is RuntimeCommand.SetDigitalOutput ->
                 current.withSimulation(
@@ -524,15 +542,20 @@ class SharedRuntime(
             SchoolGripper.mountedState(jointValues) else ToolRuntimeState()
         require(!enclosureEnabled || robot.id == EpsonRobotCatalog.C4_A601S.id) { "Enclosure requires C4" }
         val entities=definition?.entities.orEmpty()+if(enclosureEnabled) listOf(mx.youteachtk.epsonrasimulator.runtime.workcell.SchoolEnclosure.entity()) else emptyList()
+        val restoredWorkcell=WorkcellState(order = entities.map { it.id }, entities = entities.associateBy { it.id },
+            bindings=definition?.bindings.orEmpty())
+        val restoredIo=mx.youteachtk.epsonrasimulator.runtime.workcell.WorkcellRuntime.evaluateSensors(restoredWorkcell,IoState()).ioState
         val next = state.copy(
             activeRobotId = robot.id,
             jointState = JointState(jointValues.toList()),
             teachPoints = restoredPoints,
             connectionMode = ConnectionMode.LOCAL_SIMULATION,
             clockState = SimulationClockState(),
-            ioState = IoState(),
+            ioState = if(definition == null) restoredIo else restoredIo.copy(inputLabels=mapOf(
+                TrainingCellFactory.SOURCE_INPUT to "Training source presence",
+                TrainingCellFactory.DESTINATION_INPUT to "Training destination presence")),
             taskState = definition?.let { TaskRuntime.load(TaskRuntimeState(), it.program) } ?: TaskRuntimeState(),
-            workcellState = WorkcellState(order = entities.map { it.id }, entities = entities.associateBy { it.id }),
+            workcellState = restoredWorkcell,
             toolState = restoredTools,
             trainingCell = definition?.config,
             userSequence = userSequence.snapshot(),

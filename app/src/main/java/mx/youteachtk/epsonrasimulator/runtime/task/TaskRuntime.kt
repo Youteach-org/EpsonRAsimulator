@@ -26,7 +26,7 @@ class TaskRuntime(
         program: TaskProgram,
         breakpoints: Set<Int> = emptySet()
     ): TaskSnapshot {
-        require(program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper }) {
+        require(program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.Jump }) {
             "Training motion requires the canonical simulation coordinator"
         }
         require(id !in tasks) {
@@ -547,7 +547,7 @@ class TaskRuntime(
                     deadline != null && timeMillis >= deadline
                 }
 
-                is SimAction.SetOutput -> true
+                is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.Jump -> true
             }
         }
 
@@ -568,6 +568,16 @@ class TaskRuntime(
             return when (
                 val action = task.program.actions[task.actionIndex]
             ) {
+                is SimAction.BranchInput -> task.copy(
+                    status = TaskStatus.RUNNING,
+                    actionIndex = task.actionIndex + 1 + if (IoRuntime.input(ioState, action.address) == action.expected) 0 else action.skipCount,
+                    waitingReason = null, delayDeadlineMillis = null
+                ) to ioState
+                is SimAction.Jump -> task.copy(
+                    status = TaskStatus.RUNNING,
+                    actionIndex = task.actionIndex + 1 + action.skipCount,
+                    waitingReason = null, delayDeadlineMillis = null
+                ) to ioState
                 is SimAction.WaitForGripper -> task.copy(
                     status = TaskStatus.WAITING,
                     waitingReason = TaskWaitingReason.Gripper(action.toolId, action.closed),
@@ -693,6 +703,10 @@ class TaskRuntime(
                     val action =
                         current.program.actions[current.actionIndex]
                 ) {
+                    is SimAction.BranchInput, is SimAction.Jump -> {
+                        val result = executeCanonicalActionOnce(current, currentIo, timeMillis)
+                        current = result.first
+                    }
                     is SimAction.WaitForGripper -> {
                         current = current.copy(
                             status = TaskStatus.WAITING,

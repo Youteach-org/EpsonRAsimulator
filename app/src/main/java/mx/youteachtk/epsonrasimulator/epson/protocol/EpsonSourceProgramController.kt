@@ -13,10 +13,12 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
 
 /** Independent, deliberately bounded source subset. All calls run on the runtime owner thread.
  * Local numeric variables, arithmetic, bounded For/Next, no-argument Call,
- * Speed/SpeedS, Wait/Wait Sw, On/Off, Go JA/XY, linear Move, source Pn points
+ * Speed/SpeedS, Wait/Wait Sw, bounded runtime If Sw/Else/EndIf, On/Off, Go JA/XY, linear Move, source Pn points
  * uploaded .pts, LoadPoints/Merge, Local frames and TLSet/Tool are supported. XY uses the simulator's Z-up base; explicit
  * tool definitions are program-local TCP frames, not replacement CAD tools.
- * Every source is validated before any task starts. Compiled Epson .obj
+ * Every source and both conditional trajectories are validated before any task starts.
+ * Continuations are duplicated per path, bounded to 4096 actions and fewer than 16
+ * nested/continuation decision levels; no sensor is sampled while planning. Compiled Epson .obj
  * files are never interpreted; source must be present. Unknown syntax fails closed.
  */
 class EpsonSourceProgramController(private val runtime: SharedRuntime, private val files: EpsonProjectFileStore) {
@@ -25,7 +27,18 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         data class Action(val action: SimAction): Step
         data class Cartesian(val coordinates: List<Double>,val durationMillis: Long): Step
         data class Motion(val statement:EpsonMotionStatement,val durationMillis:Long):Step
+        data class Conditional(val address: DigitalIoAddress, val expected: Boolean,
+            val yes: List<Step>, val no: List<Step>): Step
     }
+    private data class ResolutionContext(
+        val seed: mx.youteachtk.epsonrasimulator.domain.JointState,
+        val tool: Matrix4,
+        val selectedTool: Int? = null,
+        val tools: Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),
+        val points: Map<Int,EpsonPointData>,
+        val locals: Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),
+        val linearSpeed: Double = 100.0
+    )
     private var functions: Map<String,List<Step>>? = null
     private var pointTables: Map<String,Map<Int,EpsonPointData>> = emptyMap()
     private var ownedProgram: TaskProgram? = null
@@ -81,18 +94,31 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         // Resolve the entire trajectory before loading any task or changing I/O.
         // Replan from the current pose on every start, never a stale open-project seed.
         val resolved=try {
-            var seed=state.jointState
             var cartesianCount=0
+            var resolvedCount=0
             val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
-            var tool=SimulationPoseTransforms.fromPose(tcp)
-            var selectedTool:Int?=null
-            val tools=mutableMapOf(0 to Matrix4.identity())
-            val points=pointTables["robot1.pts"].orEmpty().toMutableMap()
-            val locals=mutableMapOf(0 to Matrix4.identity())
-            var linearSpeed=100.0
+            fun resolve(path: List<Step>, context: ResolutionContext): List<SimAction> {
+            var seed=context.seed
+            var tool=context.tool
+            var selectedTool=context.selectedTool
+            val tools=context.tools.toMutableMap()
+            val points=context.points.toMutableMap()
+            val locals=context.locals.toMutableMap()
+            var linearSpeed=context.linearSpeed
             val result=mutableListOf<SimAction>()
-            for(step in actions) {
+            for(step in path) {
                 val action=when(step) {
+                    is Step.Conditional -> {
+                        val fork=ResolutionContext(seed,tool,selectedTool,tools.toMap(),points.toMap(),locals.toMap(),linearSpeed)
+                        val yes=resolve(step.yes,fork)
+                        val no=resolve(step.no,fork)
+                        resolvedCount+=2;require(resolvedCount<=4096)
+                        result+=SimAction.BranchInput(step.address,step.expected,yes.size+1)
+                        result+=yes
+                        result+=SimAction.Jump(no.size)
+                        result+=no
+                        return result
+                    }
                     is Step.Action -> step.action
                     is Step.Motion -> {
                         when(val s=step.statement) {
@@ -124,7 +150,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                                     val duration=maxOf(1.0,(target.translation-start.translation).length*1000/linearSpeed)
                                     var previous=0.0
                                     for(sample in samples) {
-                                        require(result.size<4096)
+                                        require(++resolvedCount<=4096)
                                         result+=SimAction.MoveJoints(sample.joints,ceil(duration*(sample.fraction-previous)).toLong().coerceAtLeast(1),cartesianContinuation=true)
                                         previous=sample.fraction
                                     }
@@ -145,11 +171,12 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                     }
                 }
                 if(action is SimAction.MoveJoints) seed=action.target
-                require(result.size<4096)
+                require(++resolvedCount<=4096)
                 result+=action
             }
-            require(result.isNotEmpty())
-            result
+            return result
+            }
+            resolve(actions,ResolutionContext(state.jointState,SimulationPoseTransforms.fromPose(tcp),points=pointTables["robot1.pts"].orEmpty())).also {require(it.isNotEmpty())}
         } catch(_: IllegalArgumentException) { return false }
         val scaled=resolved.map { if(it is SimAction.MoveJoints) it.copy(durationMillis=ceil(it.durationMillis*100.0/speedFactor).toLong()) else it }
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function)
@@ -195,6 +222,9 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         data class Speed(val percent: Int): Instruction
         data class Cartesian(val coordinates: List<Double>): Instruction
         data class Motion(val statement:EpsonMotionStatement):Instruction
+        data class Conditional(val address: DigitalIoAddress, val expected: Boolean): Instruction
+        data object Otherwise: Instruction
+        data object EndConditional: Instruction
     }
     private fun compile(snapshot: Map<String,ByteArray>): Map<String,List<Step>> {
         val definitions=linkedMapOf<String,MutableList<Instruction>>()
@@ -217,6 +247,13 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 if (line.equals("Fend",true)) { require(current != null); current=null; continue }
                 val target=requireNotNull(current)
                 require(++instructions <= 4096)
+                val branch=CONDITIONAL.matchEntire(line)
+                if(branch!=null) {
+                    val address=requireNotNull(branch.groupValues[1].toIntOrNull());require(address in 0..4095)
+                    target.add(Instruction.Conditional(DigitalIoAddress(address),branch.groupValues[2].equals("On",true)));continue
+                }
+                if(line.equals("Else",true)) {target.add(Instruction.Otherwise);continue}
+                if(line.equals("EndIf",true)) {target.add(Instruction.EndConditional);continue}
                 EpsonMotionStatement.parse(line)?.let {target.add(Instruction.Motion(it))}?.also {continue}
                 val call=CALL.matchEntire(line)
                 if (call != null) { target.add(Instruction.Call(call.groupValues[1].lowercase(Locale.ROOT))); continue }
@@ -265,26 +302,60 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         }
         require(definitions.isNotEmpty())
         var expansionVisits=0
-        var speed=100
-        fun expand(name: String, stack: Set<String>, result: MutableList<Step>) {
-            require(++expansionVisits <= 16384)
-            require(name !in stack && stack.size < 32)
-            for (instruction in requireNotNull(definitions[name])) {
-                require(++expansionVisits <= 16384)
+        fun inline(name: String, stack: Set<String>, result: MutableList<Instruction>) {
+            require(++expansionVisits<=16384 && name !in stack && stack.size<32)
+            for(instruction in requireNotNull(definitions[name])) {
+                require(++expansionVisits<=16384)
+                if(instruction is Instruction.Call) inline(instruction.name,stack+name,result)
+                else {require(result.size<4096);result.add(instruction)}
+            }
+        }
+        var stepCount=0
+        fun expand(body: List<Instruction>, initialSpeed: Int, decisionDepth: Int = 0): List<Step> {
+            require(decisionDepth<16) { "Too many runtime decisions on one path" }
+            val result=mutableListOf<Step>()
+            var speed=initialSpeed
+            for((index,instruction) in body.withIndex()) {
+                require(++expansionVisits<=16384)
+                if(instruction is Instruction.Conditional) {
+                    var nesting=0;var otherwise=-1;var end=-1
+                    for(i in index+1 until body.size) {
+                        when(body[i]) {
+                            is Instruction.Conditional -> nesting++
+                            Instruction.EndConditional -> if(nesting==0) {end=i;break} else nesting--
+                            Instruction.Otherwise -> if(nesting==0) {require(otherwise<0);otherwise=i}
+                            else -> Unit
+                        }
+                    }
+                    require(end>=0)
+                    val tail=body.drop(end+1)
+                    val yes=body.subList(index+1,if(otherwise<0) end else otherwise)+tail
+                    val no=(if(otherwise<0) emptyList() else body.subList(otherwise+1,end))+tail
+                    require(++stepCount<=4096)
+                    result.add(Step.Conditional(instruction.address,instruction.expected,expand(yes,speed,decisionDepth+1),expand(no,speed,decisionDepth+1)))
+                    // Each arm owns its continuation: speed/configuration and later
+                    // Cartesian planning follow the actual path, not the other arm.
+                    return result
+                }
                 when(instruction) {
+                    is Instruction.Speed -> speed=instruction.percent
                     is Instruction.Action -> {
-                        require(result.size < 4096)
+                        require(++stepCount<=4096)
                         val action=instruction.action
                         result.add(Step.Action(if(action is SimAction.MoveJoints) action.copy(durationMillis=ceil(action.durationMillis*100.0/speed).toLong()) else action))
                     }
-                    is Instruction.Call -> expand(instruction.name,stack+name,result)
-                    is Instruction.Speed -> speed=instruction.percent
-                    is Instruction.Cartesian -> {require(result.size<4096);result.add(Step.Cartesian(instruction.coordinates,ceil(2000*100.0/speed).toLong()))}
-                    is Instruction.Motion -> {require(result.size<4096);result.add(Step.Motion(instruction.statement,ceil(2000*100.0/speed).toLong()))}
+                    is Instruction.Cartesian -> {require(++stepCount<=4096);result.add(Step.Cartesian(instruction.coordinates,ceil(2000*100.0/speed).toLong()))}
+                    is Instruction.Motion -> {require(++stepCount<=4096);result.add(Step.Motion(instruction.statement,ceil(2000*100.0/speed).toLong()))}
+                    else -> throw IllegalArgumentException("Unbalanced conditional")
                 }
             }
+            return result
         }
-        return definitions.keys.associateWith { name -> speed=100; mutableListOf<Step>().also { expand(name,emptySet(),it) } }
+        return definitions.keys.associateWith { name ->
+            stepCount=0
+            val inlined=mutableListOf<Instruction>();inline(name,emptySet(),inlined)
+            expand(inlined,100)
+        }
     }
     private companion object {
         val ACTIVE=setOf(TaskStatus.RUNNING,TaskStatus.WAITING,TaskStatus.PAUSED,TaskStatus.HALTED)
@@ -292,6 +363,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val CALL=Regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)",RegexOption.IGNORE_CASE)
         val WAIT=Regex("Wait\\s+(\\S+)",RegexOption.IGNORE_CASE)
         val INPUT=Regex("Wait\\s+Sw\\s*\\(\\s*(\\d+)\\s*\\)\\s*=\\s*(On|Off)",RegexOption.IGNORE_CASE)
+        val CONDITIONAL=Regex("If\\s+Sw\\s*\\(\\s*(\\d+)\\s*\\)\\s*=\\s*(On|Off)\\s+Then",RegexOption.IGNORE_CASE)
         val SPEED=Regex("Speed\\s+(\\d+)",RegexOption.IGNORE_CASE)
         val OUTPUT=Regex("(On|Off)\\s+(\\d+)",RegexOption.IGNORE_CASE)
         val GO=Regex("Go\\s+JA\\s*\\(([^()]*)\\)",RegexOption.IGNORE_CASE)

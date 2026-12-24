@@ -6,17 +6,23 @@ import mx.youteachtk.epsonrasimulator.runtime.motion.JointMotion
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskProgram
 import mx.youteachtk.epsonrasimulator.runtime.tool.*
 import mx.youteachtk.epsonrasimulator.runtime.workcell.*
+import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 
 data class TrainingCellDefinition(
     val config: TrainingCellConfig,
     val tool: FunctionalToolDefinition,
     val entities: List<WorkcellEntity>,
-    val program: TaskProgram
+    val program: TaskProgram,
+    val bindings: List<SignalBinding> = emptyList()
 )
 
 object TrainingCellFactory {
     val TOOL_ID = ToolRuntimeId("training-gripper")
     val PART_ID = WorkcellEntityId("training-part")
+    val SOURCE_SENSOR_ID = WorkcellEntityId("training-source-presence")
+    val DESTINATION_SENSOR_ID = WorkcellEntityId("training-destination-presence")
+    val SOURCE_INPUT = DigitalIoAddress(64)
+    val DESTINATION_INPUT = DigitalIoAddress(65)
 
     fun tcpPose(joints: JointState, tcp: CartesianPose): CartesianPose = SimulationPoseTransforms.toPose(
         SimulationFrames.cadToSimulationTransform * C4Kinematics.forward(joints.values).baseToTcp *
@@ -67,8 +73,19 @@ object TrainingCellFactory {
                 fixture = FixtureComponent,
                 render = RenderPrimitiveComponent(WorkcellRenderKind.BOX, Vector3(60.0, 60.0, 10.0)))
         }
+        fun sensor(id: WorkcellEntityId, pose: CartesianPose): WorkcellEntity {
+            // Presence only: no collision shape and no attachment to the gripper.
+            // The static volume surrounds the nominal part centre at each plate.
+            val size = config.partSizeMm + Vector3(4.0, 4.0, 4.0) * toolScale
+            return WorkcellEntity(id, pose,
+                sensor = PresenceSensorComponent(AxisAlignedBox(halfExtents = size * 0.5)),
+                render = RenderPrimitiveComponent(WorkcellRenderKind.SENSOR_ZONE, size))
+        }
         return TrainingCellDefinition(config, tool,
-            listOf(part, fixture("training-source", pickPose), fixture("training-destination", placePose)),
-            TrainingSequence.program(config, TOOL_ID))
+            listOf(part, fixture("training-source", pickPose), fixture("training-destination", placePose),
+                sensor(SOURCE_SENSOR_ID, pickPose), sensor(DESTINATION_SENSOR_ID, placePose)),
+            TrainingSequence.program(config, TOOL_ID),
+            listOf(SignalBinding.SensorToInput(SOURCE_SENSOR_ID, SOURCE_INPUT),
+                SignalBinding.SensorToInput(DESTINATION_SENSOR_ID, DESTINATION_INPUT)))
     }
 }

@@ -34,6 +34,19 @@ data class DebugSourceLocation(
 sealed interface SimAction {
     val sourceRange: SourceRange?
 
+    /** Read the input at execution time; false skips forward over the true arm. */
+    data class BranchInput(
+        val address: DigitalIoAddress,
+        val expected: Boolean,
+        val skipCount: Int,
+        override val sourceRange: SourceRange? = null
+    ) : SimAction
+
+    data class Jump(
+        val skipCount: Int,
+        override val sourceRange: SourceRange? = null
+    ) : SimAction
+
     data class WaitForGripper(
         val toolId: ToolRuntimeId,
         val closed: Boolean,
@@ -115,6 +128,16 @@ data class TaskProgram(
         }
         require(legacyLocations.size == actions.size) {
             "Legacy debug locations must align with actions"
+        }
+        actions.forEachIndexed { index, action ->
+            val skip = when (action) {
+                is SimAction.BranchInput -> action.skipCount
+                is SimAction.Jump -> action.skipCount
+                else -> null
+            }
+            if (skip != null) require(skip >= 0 && skip <= actions.size - index - 1) {
+                "Branch must target a later action or the end of the program"
+            }
         }
     }
 
@@ -264,7 +287,7 @@ private fun TaskAction.toSimAction(
 
 private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
-        is SimAction.MoveJoints, is SimAction.WaitForGripper -> throw IllegalArgumentException("Training actions have no legacy SPEL+ equivalent")
+        is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.Jump -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(
                 index = address.value,

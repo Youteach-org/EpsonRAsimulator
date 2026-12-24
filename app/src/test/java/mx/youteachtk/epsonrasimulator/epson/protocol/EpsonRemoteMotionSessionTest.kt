@@ -5,6 +5,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonRemoteMotionSessionTest {
+    @Test fun ioMutationsWaitForOwnerThreadAndAreDiscardedOnClose() {
+        val runtime = AppRuntimeFactory.createDefault().runtime
+        val controller = EpsonJointMotionController(runtime)
+        val queued = mutableListOf<() -> Unit>()
+        val emitted = mutableListOf<EpsonFrame>()
+        val base = EpsonSimulationProtocol(12)
+        val session = EpsonRemoteMotionSession(base, EpsonCommandProtocol(base), controller,
+            { queued += it }, { emitted += it }, { fail("Unexpected abort") },
+            io = runtimeIoProtocol(12, runtime))
+        val address = mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress(73)
+        fun output() = mx.youteachtk.epsonrasimulator.runtime.io.IoRuntime.output(runtime.state.ioState, address)
+        val on = EpsonFrame(1, 0, 0x216, (73L shl 16) or 0x501, 0,
+            byteArrayOf(0, 0, 0, 0x80.toByte()))
+        try {
+            session.receive(on)
+            assertFalse(output())
+            assertTrue(emitted.isEmpty())
+            queued.removeAt(0).invoke()
+            assertTrue(output())
+            assertEquals(0x65L, emitted.single().opcode)
+            session.receive(on.copy(wireBody = ByteArray(4)))
+            session.close()
+            queued.toList().forEach { it() }
+            assertTrue(output()) // Queued Off was cancelled; close does not reset I/O.
+            assertEquals(1, emitted.size)
+            session.receive(on.copy(wireBody = ByteArray(4)))
+            assertEquals(1, emitted.size)
+        } finally { session.close(); controller.close() }
+    }
+
     @Test fun heartbeatRepliesWhileRuntimeQueueIsBlockedWithoutExecutingQueuedMotion() {
         val runtime = AppRuntimeFactory.createDefault().runtime
         val controller = EpsonJointMotionController(runtime)
