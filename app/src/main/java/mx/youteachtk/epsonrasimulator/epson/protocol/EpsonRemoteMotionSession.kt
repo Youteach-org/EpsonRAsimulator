@@ -31,6 +31,15 @@ class EpsonRemoteMotionSession(
 
     override fun receive(frame: EpsonFrame) {
         if (closed.get()) return
+        // Transport liveness must not wait behind UI-thread collision queries.
+        // Only the observed, stateless heartbeat envelope bypasses runtime dispatch;
+        // malformed frames and every command/state operation retain owner-thread order.
+        // emit enqueues on the server's thread-safe bounded writer queue.
+        if (frame.opcode == 0x10L && frame.fieldA == 0 && frame.declaredLength == 0 &&
+            frame.wireBody.size == 4 && frame.parameter in setOf(1L, 4L)) {
+            base.respond(frame)?.let { emit(listOf(it)) }
+            return
+        }
         if (pending.incrementAndGet() > 32) {
             pending.decrementAndGet()
             abort()

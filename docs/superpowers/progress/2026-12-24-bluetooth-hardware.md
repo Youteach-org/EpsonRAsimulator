@@ -33,6 +33,10 @@ Device identifiers and raw logs remain in ignored `.work`.
   does not prove fully manual virtual-import recovery.
 - A different three-station inspection program recompiled successfully11:03:39
   after converting the isolated lab copy to CRLF (LF-only causes RC+3100).
+- That inspection started11:04:26 and finished11:05:27. Android observations
+  showed left-station pose(-35,-15,25,25,40,35), then movement at the right station.
+  RC+ returned to no tasks running, with no disconnect notice in this61s run.
+  This is an executed program after reconnect, not merely a version/connect test.
 
 ## Pending acceptance
 

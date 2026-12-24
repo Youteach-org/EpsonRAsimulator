@@ -5,6 +5,64 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonRemoteMotionSessionTest {
+    @Test fun heartbeatRepliesWhileRuntimeQueueIsBlockedWithoutExecutingQueuedMotion() {
+        val runtime = AppRuntimeFactory.createDefault().runtime
+        val controller = EpsonJointMotionController(runtime)
+        val queued = mutableListOf<() -> Unit>()
+        val emitted = mutableListOf<EpsonFrame>()
+        val base = EpsonSimulationProtocol(12)
+        val session = EpsonRemoteMotionSession(base, EpsonCommandProtocol(base), controller,
+            { queued += it }, { emitted += it }, { fail("Unexpected abort") })
+        try {
+            val before = runtime.state
+            session.receive(command("Go JA(20,-20,30,25,15,40)"))
+            val heartbeat = EpsonFrame(0, 0, 0x10, 1, 0, byteArrayOf(42, 0, 0, 0))
+            session.receive(heartbeat)
+            assertEquals(1, queued.size)
+            assertEquals(1, emitted.size)
+            assertEquals(0x10L, emitted.single().opcode)
+            assertEquals(2L, emitted.single().parameter)
+            assertArrayEquals(heartbeat.wireBody, emitted.single().wireBody)
+            assertEquals(before, runtime.state)
+            session.receive(heartbeat.copy(parameter = 4))
+            assertEquals(1, queued.size)
+            assertEquals(1, emitted.size)
+            session.close()
+            queued.toList().forEach { it() }
+            assertEquals(before.jointState, runtime.state.jointState)
+            assertNull(runtime.state.motionOwner)
+            session.receive(heartbeat)
+            assertEquals(1, emitted.size)
+        } finally { session.close(); controller.close() }
+    }
+
+    @Test fun malformedHeartbeatsAndStateQueriesStillUseOwnerThread() {
+        val runtime = AppRuntimeFactory.createDefault().runtime
+        val controller = EpsonJointMotionController(runtime)
+        val queued = mutableListOf<() -> Unit>()
+        val emitted = mutableListOf<EpsonFrame>()
+        val base = EpsonSimulationProtocol(12)
+        val session = EpsonRemoteMotionSession(base, EpsonCommandProtocol(base), controller,
+            { queued += it }, { emitted += it }, { fail("Unexpected abort") })
+        try {
+            val heartbeat = EpsonFrame(0, 0, 0x10, 1, 0, ByteArray(4))
+            val frames = listOf(heartbeat.copy(fieldA = 1), heartbeat.copy(parameter = 2),
+                heartbeat.copy(declaredLength = 1), heartbeat.copy(wireBody = ByteArray(3)),
+                heartbeat.copy(opcode = 0x70))
+            frames.forEach(session::receive)
+            assertEquals(frames.size, queued.size)
+            assertTrue(emitted.isEmpty())
+            queued.toList().forEach { it() }
+            assertEquals(frames.size, emitted.size)
+            frames.zip(emitted).forEach { (request, response) ->
+                val expected = requireNotNull(base.respond(request))
+                assertEquals(expected.opcode, response.opcode)
+                assertEquals(expected.parameter, response.parameter)
+                assertArrayEquals(expected.wireBody, response.wireBody)
+            }
+        } finally { session.close(); controller.close() }
+    }
+
     @Test fun guiMotionCompletesOnlyWhenRuntimeReachesItsTarget() {
         val runtime=AppRuntimeFactory.createDefault().runtime
         val controller=EpsonJointMotionController(runtime)
