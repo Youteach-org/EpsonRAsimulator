@@ -156,7 +156,7 @@ tablet returns online. Start the Android server and owned loopback exporter
 first, then run with the actual installed executable paths:
 
 ```powershell
-python tools/windows-usb/recover_android_usb.py --adb <adb.exe> --usbip <usbip.exe> --serial <tablet-serial> --watch
+python tools/windows-usb/recover_android_usb.py --adb <adb.exe> --usbip <usbip.exe> --serial <tablet-serial> --adb-backend native --watch
 ```
 
 Without `--watch`, it performs one recovery attempt. With it, checks run every
@@ -164,9 +164,20 @@ three seconds, each subprocess has a six-second deadline, and only state changes
 are printed as JSON. Stop with Ctrl+C. No service or Windows startup entry is
 installed. Run only one supervisor for the laboratory bridge.
 
+`--adb-backend` is required: `native` supplies `ADB_USB_LEGACY=1` and
+`ADB_LIBUSB=0` only to this helper's ADB child processes. `platform-default`
+explicitly removes both overrides in those children and uses the installed
+ADB version's default. Neither choice changes the machine environment or an
+already running daemon. ADB commands such as `devices` can implicitly start an
+absent daemon; the choice prevents this watcher from silently losing the
+selected native startup policy if that happens. JSON `adb_startup_policy`
+records the requested policy, not a measurement of the running backend. No
+daemon is killed to enforce it. Restart the watcher with this required option
+after updating; older invocations without it fail before running any command.
+
 It restores only tcp:11002 -> tcp:10001 and imports only loopback bus 1-1.
 Conflicting forwards are reported and never overwritten (`--no-rebind`).
-Offline/unauthorized/missing devices remain waiting; no ADB restart, USB driver
+Offline/unauthorized/missing devices remain waiting; no explicit ADB kill/restart, USB driver
 change, authorization prompt acceptance, RC+ command or motion replay occurs.
 `transport-ready` means the forward and USB import exist, not that Android's
 listener is healthy or RC+ has negotiated a connection. After a real drop,

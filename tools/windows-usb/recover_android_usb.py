@@ -1,11 +1,13 @@
 """Restore the owned Android tunnel and loopback USB import after ADB returns.
 
-This never restarts ADB, changes drivers, opens RC+, or sends robot commands.
+ADB may start an absent daemon with the explicitly selected backend environment.
+This never kills ADB, changes drivers, opens RC+, or sends robot commands.
 transport-ready means the transport exists, NOT that RC+ has negotiated a session.
 """
 import argparse
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -14,6 +16,26 @@ import time
 def run_command(args):
     return subprocess.run(args, capture_output=True, text=True, errors='replace',
                           timeout=6, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+
+
+def recovery_runner(adb, backend):
+    """Pin startup policy for ADB children without changing an existing daemon."""
+    if backend not in ('native', 'platform-default'):
+        raise ValueError('An explicit ADB backend policy is required')
+    environment = os.environ.copy()
+    if backend == 'native':
+        environment.update(ADB_USB_LEGACY='1', ADB_LIBUSB='0')
+    else:
+        environment.pop('ADB_USB_LEGACY', None)
+        environment.pop('ADB_LIBUSB', None)
+
+    def run(args):
+        if args[0] != adb:
+            return run_command(args)
+        return subprocess.run(args, capture_output=True, text=True, errors='replace',
+                              timeout=6, env=environment,
+                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    return run
 
 
 def recover(adb, usbip, serial, run=run_command):
@@ -66,6 +88,8 @@ def main():
     parser.add_argument('--adb', required=True, type=Path)
     parser.add_argument('--usbip', required=True, type=Path)
     parser.add_argument('--serial', required=True)
+    parser.add_argument('--adb-backend', required=True, choices=('native', 'platform-default'),
+                        help='Startup policy if ADB implicitly launches an absent daemon; does not switch a running daemon')
     parser.add_argument('--watch', action='store_true', help='Check every 3 seconds until stopped')
     args = parser.parse_args()
     if not args.adb.is_file() or not args.usbip.is_file():
@@ -73,11 +97,14 @@ def main():
     if not args.serial or args.serial.startswith('-') or any(c.isspace() for c in args.serial):
         parser.error('A single explicit device serial is required')
     previous = None
+    adb = str(args.adb.resolve())
+    run = recovery_runner(adb, args.adb_backend)
     try:
         while True:
-            state = recover(str(args.adb.resolve()), str(args.usbip.resolve()), args.serial)
+            state = recover(adb, str(args.usbip.resolve()), args.serial, run)
             if state != previous:
-                print(json.dumps({'time': datetime.now().astimezone().isoformat(), 'state': state}), flush=True)
+                print(json.dumps({'time': datetime.now().astimezone().isoformat(), 'state': state,
+                                  'adb_startup_policy': args.adb_backend}), flush=True)
                 previous = state
             if not args.watch:
                 return 0 if state == 'transport-ready' else 1

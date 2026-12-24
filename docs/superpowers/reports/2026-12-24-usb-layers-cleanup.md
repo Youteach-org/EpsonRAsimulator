@@ -170,3 +170,28 @@ streams. Usage and limitations are in
 `tools/windows-usb/ADB_DOWNLOAD_DIAGNOSTIC.md`. Private result records are
 `.work/adb-download-raw-20261224.json` and
 `.work/adb-download-paced-20261224.json`.
+
+## Watcher implicit daemon startup policy
+
+A separate definite configuration defect was found: the recovery watcher used
+ordinary `adb devices` with its inherited environment while claiming it never
+restarted ADB. ADB's client can launch an absent local daemon, so a watcher
+started outside the native-backend shell could lose that startup preference.
+This mechanism follows AOSP's
+[client server-version/startup path](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/client/adb_client.cpp).
+The documented Windows backend override is described in the official
+[Platform Tools release notes](https://developer.android.com/tools/releases/platform-tools).
+This is not evidence that daemon startup caused the earlier USB interruptions:
+the investigated interruptions retained the same ADB server PID.
+
+The watcher now requires `--adb-backend native|platform-default`. Native supplies
+the two existing native-selection variables only to ADB child processes;
+platform-default deliberately removes those overrides from its ADB children.
+It neither modifies the running daemon nor kills/restarts it to enforce policy.
+USB/IP children and the parent/machine environment remain unchanged. The CLI
+reports requested startup policy separately from transport state and fails
+before subprocess invocation if the option is absent. Eleven recovery tests
+passed, including simulated absent-daemon environment selection, unchanged
+parent/USB-IP environment and missing-option rejection. No live daemon was
+stopped to test this behavior. The root session owns restarting the watcher with
+the explicit native option; this code change does not update an existing process.

@@ -3,12 +3,49 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
+import os
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from recover_android_usb import recover
+from recover_android_usb import recover, recovery_runner, main
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_absent_daemon_query_receives_explicit_native_startup_policy(self):
+        calls = []
+        def fake_subprocess(args, **kwargs):
+            calls.append((args, kwargs))
+            # Models adb devices starting an absent server from its child env.
+            self.assertEqual(kwargs['env']['ADB_USB_LEGACY'], '1')
+            self.assertEqual(kwargs['env']['ADB_LIBUSB'], '0')
+            return subprocess.CompletedProcess(args, 0, 'List of devices attached\n', '')
+        with patch.dict(os.environ, {'ADB_USB_LEGACY': '0', 'ADB_LIBUSB': '1'}):
+            with patch('recover_android_usb.subprocess.run', side_effect=fake_subprocess):
+                self.assertEqual(recover('adb', 'usbip', 'LAB', recovery_runner('adb', 'native')), 'device-missing')
+            self.assertEqual(os.environ['ADB_USB_LEGACY'], '0')
+            self.assertEqual(os.environ['ADB_LIBUSB'], '1')
+        self.assertEqual(len(calls), 1)
+
+    def test_platform_default_is_explicit_and_usbip_environment_is_untouched(self):
+        with patch.dict(os.environ, {'ADB_USB_LEGACY': '1', 'ADB_LIBUSB': '0'}):
+            run = recovery_runner('adb', 'platform-default')
+            with patch('recover_android_usb.subprocess.run') as child:
+                run(['adb', 'devices'])
+                self.assertNotIn('ADB_USB_LEGACY', child.call_args.kwargs['env'])
+                self.assertNotIn('ADB_LIBUSB', child.call_args.kwargs['env'])
+                run(['usbip', 'port'])
+                self.assertNotIn('env', child.call_args.kwargs)
+        with self.assertRaises(ValueError):
+            recovery_runner('adb', None)
+
+    def test_missing_cli_backend_fails_before_any_subprocess(self):
+        with patch.object(sys, 'argv', ['recover_android_usb.py', '--adb', 'adb', '--usbip', 'usbip', '--serial', 'LAB']):
+            with patch('recover_android_usb.subprocess.run') as child:
+                with self.assertRaises(SystemExit) as failure:
+                    main()
+                self.assertEqual(failure.exception.code, 2)
+                child.assert_not_called()
+
     def runner(self, responses):
         def run(args):
             self.assertTrue(responses, f'Unexpected command: {args}')
