@@ -187,7 +187,7 @@ def parser():
     result.add_argument('--host', help='Explicit owned Android simulator IPv4 address')
     result.add_argument('--listen-port', type=int, default=11003)
     result.add_argument('--port', type=int, default=10001)
-    result.add_argument('--connect-timeout', type=float, default=5)
+    result.add_argument('--connect-timeout', type=float, default=15)
     result.add_argument('--accept-timeout', type=float, default=300)
     return result
 

@@ -75,11 +75,11 @@ def measure(stream, samples=10, timeout=3):
         for sequence in range(1, samples+1):
             result['failed_sample'] = sequence
             query = struct.pack('<HHIII', sequence, node, 0x70, 1, 0) + bytes(4)
-            started = time.monotonic()
-            deadline = started + timeout
+            deadline = time.monotonic() + timeout
+            started = time.perf_counter()
             send_all(stream, query, deadline)
             response, body = read_frame(stream, deadline)
-            elapsed = (time.monotonic()-started)*1000
+            elapsed = (time.perf_counter()-started)*1000
             if response[:4] != (sequence, node, 0x71, 0):
                 raise ValueError('Unexpected response or sequence; sample rejected')
             length = response[4]
@@ -103,7 +103,7 @@ def main(argv=None):
     parser.add_argument('--service-uuid', default=SIMULATOR_SERVICE_UUID)
     parser.add_argument('--samples', type=int, default=10)
     parser.add_argument('--timeout', type=float, default=3)
-    parser.add_argument('--connect-timeout', type=float, default=5)
+    parser.add_argument('--connect-timeout', type=float, default=15)
     args = parser.parse_args(argv)
     if not 1 <= args.samples <= 100 or not 0 < args.timeout <= 30 or not 0 < args.connect_timeout <= 30:
         parser.error('Samples must be 1..100; timeouts must be >0 and <=30 seconds')

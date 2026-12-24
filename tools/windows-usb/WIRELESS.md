@@ -7,9 +7,14 @@ Only select your owned Android simulator, never a physical controller.
 
 ## Bluetooth
 
-1. In Android, select Bluetooth in the connection panel, grant the nearby-device
-   permission when requested, and start the simulator listener. Keep the app visible.
-2. Pair the Android device using normal Windows and Android system UI if needed:
+Before switching, stop the USB recovery watcher (`recover_android_usb.py --watch`)
+with Ctrl+C in its terminal. That USB-specific watcher can automatically attach
+the shared virtual USB import when it disappears; it does not know which backend
+the exporter selected. Leave it stopped throughout a manual wireless session.
+Existing ADB forwarding may remain. Do not start another recovery watcher for
+Bluetooth; reconnect explicitly as described below.
+
+1. Pair the Android device using normal Windows and Android system UI if needed:
 
    ```powershell
    python tools/windows-usb/wireless_transport.py --pair
@@ -18,6 +23,10 @@ Only select your owned Android simulator, never a physical controller.
 
    Listing reads cached paired Classic Bluetooth devices without radio inquiry.
    It neither pairs nor authorizes a device. `--pair` only opens Windows Settings.
+2. Return to the Android simulator, select Bluetooth in the connection panel,
+   grant the nearby-device permission when requested, and start the listener. Keep
+   the app visible. Opening Android Settings backgrounds the app and stops its
+   listener, so return and start it again after any pairing/settings visit.
 3. Start the relay and explicitly select the Android device from the numbered list:
 
    ```powershell
@@ -53,7 +62,8 @@ started again. No interrupted program resumes. Ctrl+C closes the current relay.
 
 To return to USB, stop the wireless relay and restart the exporter **without**
 `--backend-port`; its unchanged default is loopback 11002. Use the existing ADB
-forward and reconnect the virtual USB device. Do not switch during execution.
+forward and reconnect the virtual USB device. You may then restart the USB
+recovery watcher if desired. Do not switch during execution.
 
 ## Optional WiFi
 
@@ -77,7 +87,7 @@ WiFi support here is a byte relay capability, not a physical-network acceptance 
 
 ## Bounds, metrics and evidence
 
-Each process/session connects only once. Connection setup defaults to five seconds
+Each process/session connects only once. Connection setup defaults to fifteen seconds
 (maximum 30); waiting for the exporter defaults to 300 seconds (maximum 3600).
 Each direction buffers at most 64 KiB; a pending write without progress for ten
 seconds ends the session. Empty idle sessions have no relay-imposed deadline.
@@ -102,6 +112,18 @@ tests use a fake API; real relay tests use local sockets. Paired-device inventor
 was also read successfully on Windows. These checks do not prove radio throughput,
 Android permission handling or RC+ operation over Bluetooth.
 
+For a separate read-only application round-trip measurement, stop the relay and
+RC+ session, leave the Android Bluetooth listener running, then use:
+
+```powershell
+python tools/windows-usb/probe_wireless_latency.py --device <paired-MAC> --samples 10
+```
+
+The probe measures the supported version request and response, including Android
+application dispatch. Its request round-trip measurements are separate from
+connection setup duration and do not measure radio-only latency. Never run the
+probe alongside the relay/RC+ session, since Android allows one active session.
+
 Implementation references:
 [Microsoft Bluetooth connect](https://learn.microsoft.com/en-us/windows/win32/bluetooth/bluetooth-and-connect),
 [SDK packed address layout](https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/ws2bth.h),
@@ -110,4 +132,3 @@ and [Python socket portability](https://docs.python.org/3/library/socket.html).
 Windows service-UUID addressing uses a small `ctypes` Winsock adapter because
 Python's tuple address interfaces vary with platform/version. Byte transfer uses
 Python sockets and `select`, with no third-party Bluetooth package or driver change.
-

@@ -77,6 +77,15 @@ class AddressTests(unittest.TestCase):
             transport.main([])
         self.assertEqual(transport.parser().parse_args(['--transport', 'wifi']).listen_port, 11003)
 
+    def test_connection_timeout_default_and_upper_bound(self):
+        self.assertEqual(transport.parser().parse_args(['--transport', 'wifi']).connect_timeout, 15)
+        with patch.object(transport, 'connect_wifi') as connect:
+            for timeout in ('0', '-1', '30.1'):
+                with self.assertRaises(SystemExit):
+                    transport.main(['--transport', 'wifi', '--host', '127.0.0.1',
+                                    '--connect-timeout', timeout])
+            connect.assert_not_called()
+
     def test_connect_failure_is_single_attempt_no_fallback(self):
         with patch.object(transport, 'connect_bluetooth', side_effect=OSError('offline')) as connect, \
              patch.object(transport, 'connect_wifi') as wifi, \
