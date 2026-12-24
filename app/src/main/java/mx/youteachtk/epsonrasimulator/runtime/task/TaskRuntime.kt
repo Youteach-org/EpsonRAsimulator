@@ -26,7 +26,7 @@ class TaskRuntime(
         program: TaskProgram,
         breakpoints: Set<Int> = emptySet()
     ): TaskSnapshot {
-        require(program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump }) {
+        require(program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.AssignNumeric }) {
             "Training motion requires the canonical simulation coordinator"
         }
         require(id !in tasks) {
@@ -268,7 +268,9 @@ class TaskRuntime(
                     status = TaskStatus.RUNNING,
                     waitingReason = null,
                     delayDeadlineMillis = null,
-                    statusBeforePause = null
+                    statusBeforePause = null,
+                    numericValues = emptyMap(),
+                    failureMessage = null
                 )
             )
         }
@@ -494,7 +496,7 @@ class TaskRuntime(
             )
 
             val finalTask = when {
-                executed.status == TaskStatus.WAITING ->
+                executed.status == TaskStatus.WAITING || executed.status == TaskStatus.ABORTED ->
                     executed
 
                 executed.actionIndex >= executed.program.actions.size ->
@@ -547,7 +549,7 @@ class TaskRuntime(
                     deadline != null && timeMillis >= deadline
                 }
 
-                is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump -> true
+                is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> true
             }
         }
 
@@ -565,9 +567,16 @@ class TaskRuntime(
                 ) to ioState
             }
 
-            return when (
+            return try { when (
                 val action = task.program.actions[task.actionIndex]
             ) {
+                is SimAction.AssignNumeric -> {
+                    require(action.name in task.numericValues || task.numericValues.size<16384) { "Task local limit exceeded" }
+                    val value=action.type.checked(action.expression.value(task.numericValues))
+                    task.copy(status=TaskStatus.RUNNING, actionIndex=task.actionIndex+1,
+                        numericValues=task.numericValues+(action.name to value),
+                        waitingReason=null,delayDeadlineMillis=null) to ioState
+                }
                 is SimAction.BranchInput -> task.copy(
                     status = TaskStatus.RUNNING,
                     actionIndex = task.actionIndex + 1 + if (IoRuntime.input(ioState, action.address) == action.expected) 0 else action.skipCount,
@@ -575,7 +584,7 @@ class TaskRuntime(
                 ) to ioState
                 is SimAction.BranchCondition -> task.copy(
                     status = TaskStatus.RUNNING,
-                    actionIndex = task.actionIndex + 1 + if (action.condition.matches(ioState)) 0 else action.skipCount,
+                    actionIndex = task.actionIndex + 1 + if (action.condition.matches(ioState,task.numericValues)) 0 else action.skipCount,
                     waitingReason = null, delayDeadlineMillis = null
                 ) to ioState
                 is SimAction.Jump -> task.copy(
@@ -657,8 +666,14 @@ class TaskRuntime(
                         ) to ioState
                     }
                 }
+            } } catch (failure: IllegalArgumentException) {
+                val failedAction=task.program.actions[task.actionIndex]
+                if(failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition) throw failure
+                task.copy(status=TaskStatus.ABORTED,waitingReason=null,delayDeadlineMillis=null,
+                    statusBeforePause=null,failureMessage=failure.message ?: "Numeric execution failed") to ioState
             }
         }
+
 
         private fun evaluateCanonicalTask(
             task: SimTaskState,
@@ -708,7 +723,7 @@ class TaskRuntime(
                     val action =
                         current.program.actions[current.actionIndex]
                 ) {
-                    is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump -> {
+                    is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> {
                         val result = executeCanonicalActionOnce(current, currentIo, timeMillis)
                         current = result.first
                     }

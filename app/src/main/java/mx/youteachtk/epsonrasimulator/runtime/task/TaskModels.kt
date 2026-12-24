@@ -34,6 +34,16 @@ data class DebugSourceLocation(
 sealed interface SimAction {
     val sourceRange: SourceRange?
 
+    data class AssignNumeric(
+        val name: String,
+        val type: TaskNumericType,
+        val expression: TaskNumericExpression,
+        val initializesLocal: Boolean = false,
+        override val sourceRange: SourceRange? = null
+    ): SimAction {
+        init { require(name.length in 1..130);expression.validate() }
+    }
+
     /** Read the input at execution time; false skips forward over the true arm. */
     data class BranchInput(
         val address: DigitalIoAddress,
@@ -205,7 +215,9 @@ data class SimTaskState(
     val delayDeadlineMillis: Long? = null,
     val breakpoints: Set<Int> = emptySet(),
     val statusBeforePause: TaskStatus? = null,
-    val suppressBreakpointOnce: Int? = null
+    val suppressBreakpointOnce: Int? = null,
+    val numericValues: Map<String,Double> = emptyMap(),
+    val failureMessage: String? = null
 ) {
     init {
         require(actionIndex in 0..program.actions.size) {
@@ -296,7 +308,7 @@ private fun TaskAction.toSimAction(
 
 private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
-        is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
+        is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(
                 index = address.value,

@@ -1,6 +1,7 @@
 package mx.youteachtk.epsonrasimulator.epson.protocol
 
 import java.util.Locale
+import mx.youteachtk.epsonrasimulator.runtime.task.TaskNumericExpression
 
 /** Small bounded arithmetic grammar; never evaluates host code or runtime inputs. */
 internal sealed interface EpsonNumericExpression {
@@ -18,6 +19,21 @@ internal sealed interface EpsonNumericExpression {
                 .also { require(it.isFinite()) }
         }
     }
+    fun runtime(scope: String): TaskNumericExpression = when(this) {
+        is Number -> TaskNumericExpression.Number(number)
+        is Variable -> TaskNumericExpression.Variable(scope+":"+name)
+        is Binary -> TaskNumericExpression.Binary(op,a.runtime(scope),b.runtime(scope))
+    }.also {it.validate()}
+
+    fun knownValue(variables: Map<String,Double>): Double? {
+        fun known(item: EpsonNumericExpression): Boolean = when(item) {
+            is Number -> true
+            is Variable -> item.name in variables
+            is Binary -> known(item.a) && known(item.b)
+        }
+        return if(known(this)) value(variables) else null
+    }
+
     companion object {
         fun parse(source: String, names: Set<String>): EpsonNumericExpression {
             require(source.length in 1..256)

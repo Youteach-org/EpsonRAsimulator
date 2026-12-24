@@ -3,15 +3,18 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 import mx.youteachtk.epsonrasimulator.runtime.task.DigitalInputCondition
 import kotlin.math.floor
+import mx.youteachtk.epsonrasimulator.runtime.task.NumericComparison
 
 /** Source-level addresses are numeric expressions; the Boolean tree is never pre-evaluated. */
 internal sealed interface EpsonInputCondition {
+    data class Comparison(val left: EpsonNumericExpression,val operator: NumericComparison,val right: EpsonNumericExpression): EpsonInputCondition
     data class Input(val address: EpsonNumericExpression,val expected: Boolean): EpsonInputCondition
     data class Not(val operand: EpsonInputCondition): EpsonInputCondition
     data class Binary(val and: Boolean,val left: EpsonInputCondition,val right: EpsonInputCondition): EpsonInputCondition
 
-    fun resolve(variables: Map<String,Double>): DigitalInputCondition {
+    fun resolve(variables: Map<String,Double>, scope: String = ""): DigitalInputCondition {
         fun resolved(node: EpsonInputCondition): DigitalInputCondition = when(node) {
+            is Comparison -> DigitalInputCondition.Comparison(node.left.runtime(scope),node.operator,node.right.runtime(scope))
             is Input -> {
                 val value=node.address.value(variables)
                 require(value.isFinite() && value==floor(value) && value in 0.0..4095.0)
@@ -28,6 +31,7 @@ internal sealed interface EpsonInputCondition {
 
     companion object {
         fun render(condition: DigitalInputCondition): String = when(condition) {
+            is DigitalInputCondition.Comparison -> throw IllegalArgumentException("Numeric conditions use typed compilation metadata")
             is DigitalInputCondition.Input -> "Sw(${condition.address.value}) = ${if(condition.expected) "On" else "Off"}"
             is DigitalInputCondition.Not -> "Not (${render(condition.operand)})"
             is DigitalInputCondition.And -> "(${render(condition.left)} And ${render(condition.right)})"
@@ -46,6 +50,14 @@ internal sealed interface EpsonInputCondition {
                     end<source.length && (source[end].isLetterOrDigit() || source[end]=='_')) return false
                 at=end;return true
             }
+            fun booleanOperatorAt(index: Int): Boolean {
+                if(index>0 && (source[index-1].isLetterOrDigit() || source[index-1]=='_')) return false
+                return listOf("And","Or").any {word ->
+                    val end=index+word.length
+                    end<=source.length && source.regionMatches(index,word,0,word.length,true) &&
+                        (end==source.length || !source[end].isLetterOrDigit() && source[end]!='_')
+                }
+            }
             fun node(value: EpsonInputCondition): EpsonInputCondition {require(++nodes<=64);return value}
             lateinit var expression: (Int)->EpsonInputCondition
             fun atom(depth: Int): EpsonInputCondition {
@@ -54,6 +66,44 @@ internal sealed interface EpsonInputCondition {
                     require(symbol('(')) { "Not requires a parenthesized Boolean condition" }
                     val child=expression(depth+1);require(symbol(')'))
                     return node(Not(child))
+                }
+                // A numeric comparison can start with an arithmetic group. Look for
+                // a comparison at this Boolean level before treating '(' as a Boolean group.
+                skip()
+                val beginNumeric=at
+                var scan=at;var nesting=0;var comparisonAt=-1;var operator=""
+                while(scan<source.length) {
+                    val c=source[scan]
+                    if(c==')' && nesting==0 || nesting==0 && booleanOperatorAt(scan)) break
+                    if(nesting==0 && c in "=<>") {
+                        comparisonAt=scan
+                        operator=if(source.substring(scan).startsWith("<=") || source.substring(scan).startsWith(">=") || source.substring(scan).startsWith("<>")) source.substring(scan,scan+2) else c.toString()
+                        break
+                    }
+                    if(c=='(') nesting++
+                    if(c==')') nesting--
+                    scan++
+                }
+                if(comparisonAt>=0 && !Regex("(?i)^Sw\\s*\\(").containsMatchIn(source.substring(beginNumeric,comparisonAt).trimStart())) {
+                    val left=EpsonNumericExpression.parse(source.substring(beginNumeric,comparisonAt).trim(),names)
+                    at=comparisonAt+operator.length
+                    val beginRight=at;nesting=0
+                    while(at<source.length) {
+                        val c=source[at]
+                        if(c==')' && nesting==0) break
+                        if(nesting==0 && booleanOperatorAt(at)) break
+                        if(c=='(') {nesting++;require(nesting<=32)}
+                        if(c==')') nesting--
+                        at++
+                    }
+                    val right=EpsonNumericExpression.parse(source.substring(beginRight,at).trim(),names)
+                    val op=when(operator) {
+                        "="->NumericComparison.EQUAL;"<>"->NumericComparison.NOT_EQUAL
+                        "<"->NumericComparison.LESS;"<="->NumericComparison.LESS_EQUAL
+                        ">"->NumericComparison.GREATER;">="->NumericComparison.GREATER_EQUAL
+                        else->throw IllegalArgumentException("Invalid comparison")
+                    }
+                    return node(Comparison(left,op,right))
                 }
                 if(symbol('(')) return expression(depth+1).also {require(symbol(')'))}
                 require(word("Sw") && symbol('('))
@@ -85,7 +135,7 @@ internal sealed interface EpsonInputCondition {
             while(pending.isNotEmpty()) {
                 val (item,depth)=pending.removeLast();require(depth<=16)
                 when(item) {
-                    is Input -> Unit
+                    is Input, is Comparison -> Unit
                     is Not -> pending.add(item.operand to depth+1)
                     is Binary -> {pending.add(item.left to depth+1);pending.add(item.right to depth+1)}
                 }

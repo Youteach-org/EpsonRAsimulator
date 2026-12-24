@@ -178,7 +178,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             }
             return result
             }
-            resolve(actions,ResolutionContext(state.jointState,SimulationPoseTransforms.fromPose(tcp),points=pointTables["robot1.pts"].orEmpty())).also {require(it.isNotEmpty())}
+            resolve(actions,ResolutionContext(state.jointState,SimulationPoseTransforms.fromPose(tcp),points=pointTables["robot1.pts"].orEmpty())).also {require(it.any {action -> action !is SimAction.AssignNumeric || !action.initializesLocal})}
         } catch(_: IllegalArgumentException) { return false }
         val scaled=resolved.map { if(it is SimAction.MoveJoints) it.copy(durationMillis=ceil(it.durationMillis*100.0/speedFactor).toLong()) else it }
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function)
@@ -231,7 +231,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     private fun compile(snapshot: Map<String,ByteArray>): Map<String,List<Step>> {
         val definitions=linkedMapOf<String,MutableList<Instruction>>()
         var instructions=0
-        val sources=EpsonStructuredSource.expand(snapshot).filterKeys { it.endsWith(".prg") }
+        val expanded=EpsonStructuredSource.expand(snapshot)
+        val sources=expanded.sources.filterKeys { it.endsWith(".prg") }
         require(sources.isNotEmpty())
         for (bytes in sources.values) {
             require(bytes.all { (it.toInt() and 255) in 32..126 || it.toInt() in listOf(9,10,13) })
@@ -249,9 +250,12 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 if (line.equals("Fend",true)) { require(current != null); current=null; continue }
                 val target=requireNotNull(current)
                 require(++instructions <= 4096)
+                if(line.startsWith("@Action ")) {
+                    target.add(Instruction.Action(expanded.actions[line.removePrefix("@Action ").toInt()]));continue
+                }
                 val branch=CONDITIONAL.matchEntire(line)
                 if(branch!=null) {
-                    val condition=EpsonInputCondition.parse(branch.groupValues[1],emptySet()).resolve(emptyMap())
+                    val condition=expanded.conditions[branch.groupValues[1].removePrefix("@").toInt()]
                     target.add(Instruction.Conditional(condition));continue
                 }
                 if(line.equals("Else",true)) {target.add(Instruction.Otherwise);continue}

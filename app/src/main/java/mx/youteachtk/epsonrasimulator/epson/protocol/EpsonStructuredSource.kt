@@ -2,11 +2,9 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 
 import java.util.Locale
 import kotlin.math.floor
+import mx.youteachtk.epsonrasimulator.runtime.task.*
 
-/** Deterministic local variables and For/Next, expanded before any runtime mutation.
- * Input waits and If Sw decisions remain runtime actions. Numeric expressions cannot
- * read live inputs; both conditional arms must leave the same numeric environment.
- */
+/** Bounded static motion expansion plus typed runtime numeric locals and conditions. */
 internal object EpsonStructuredSource {
     private sealed interface Statement {
         data class Assign(val name: String,val expression: EpsonNumericExpression): Statement
@@ -33,7 +31,10 @@ internal object EpsonStructuredSource {
     private val conditional=regex("If\\s+(.+)\\s+Then")
     private val elseIf=regex("ElseIf\\s+(.+)\\s+Then")
     private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
-    fun expand(snapshot: Map<String,ByteArray>): Map<String,ByteArray> {
+    data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>)
+    fun expand(snapshot: Map<String,ByteArray>): Expanded {
+        val actions=mutableListOf<SimAction>()
+        val conditions=mutableListOf<DigitalInputCondition>()
         var visits=0; var linesRead=0
         val calls=linkedMapOf<String,MutableSet<String>>()
         fun budget() {require(++visits<=16384)}
@@ -46,7 +47,7 @@ internal object EpsonStructuredSource {
             while(at<lines.size) {
                 val header=requireNotNull(function.matchEntire(lines[at++]))
                 val functionName=header.groupValues[1].lowercase(Locale.ROOT)
-                require(functionName !in calls && calls.size<128)
+                require(functionName.length<=64 && functionName !in calls && calls.size<128)
                 val functionCalls=mutableSetOf<String>()
                 calls[functionName]=functionCalls
                 output.append("Function ").append(header.groupValues[1]).append('\n')
@@ -115,7 +116,7 @@ internal object EpsonStructuredSource {
                             }
                             pointTarget!=null -> Statement.Command("${pointTarget.groupValues[1]} ${pointTarget.groupValues[2]}"+(pointTarget.groupValues[3].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""),emptyList())
                             assign!=null -> {
-                                val name=assign.groupValues[1].lowercase(Locale.ROOT);require(name in types)
+                                val name=assign.groupValues[1].lowercase(Locale.ROOT);require(name in types && name !in active)
                                 Statement.Assign(name,expr(assign.groupValues[2]))
                             }
                             called!=null -> {
@@ -139,31 +140,38 @@ internal object EpsonStructuredSource {
                 val statements=parseBlock(emptySet())
                 require(lines.getOrNull(at)?.equals("Fend",true)==true);at++
                 val variables=types.mapValues {0.0}.toMutableMap()
-                fun assign(name: String,value: Double) {
-                    require(value.isFinite())
-                    variables[name]=if(types.getValue(name)) {
-                        require(value==floor(value) && value in -32768.0..32767.0);value
-                    } else value.toFloat().also {require(it.isFinite())}.toDouble()
+                fun type(name: String)=if(types.getValue(name)) TaskNumericType.INTEGER else TaskNumericType.REAL
+                fun assign(name: String,value: Double) {variables[name]=type(name).checked(value)}
+                fun emitAssign(name: String,expression: TaskNumericExpression,initializesLocal: Boolean = false) {
+                    require(actions.size<4096)
+                    output.append("@Action ").append(actions.size).append('\n')
+                    actions.add(SimAction.AssignNumeric(functionName+":"+name,type(name),expression,initializesLocal))
                 }
+                // Chosen bounded local lifetime: each inlined function entry starts at zero.
+                types.keys.forEach {emitAssign(it,TaskNumericExpression.Number(0.0),initializesLocal=true)}
                 fun execute(body: List<Statement>) {
                     for(s in body) {
                         budget()
                         when(s) {
-                            is Statement.Assign -> assign(s.name,s.expression.value(variables))
+                            is Statement.Assign -> {
+                                val value=s.expression.knownValue(variables)
+                                if(value==null) variables.remove(s.name) else assign(s.name,value)
+                                emitAssign(s.name,s.expression.runtime(functionName))
+                            }
                             is Statement.Call -> output.append("Call ").append(s.name).append('\n')
                             is Statement.Conditional -> {
-                                val condition=s.condition.resolve(variables)
+                                val condition=s.condition.resolve(variables,functionName)
                                 val before=variables.toMap()
-                                output.append("If ").append(EpsonInputCondition.render(condition)).append(" Then\n")
+                                require(conditions.size<4096)
+                                output.append("If @").append(conditions.size).append(" Then\n")
+                                conditions.add(condition)
                                 execute(s.yes)
                                 val afterYes=variables.toMap()
                                 variables.clear();variables.putAll(before)
                                 output.append("Else\n")
                                 execute(s.no)
-                                // Variables are expanded before execution, so a sensor-dependent
-                                // value cannot escape a branch. Both arms must produce the same
-                                // compile-time environment; never guess the live sensor here.
-                                require(variables==afterYes) { "Sensor-dependent numeric variables are unsupported" }
+                                // Only values equal on all paths remain static constants.
+                                variables.keys.toList().forEach {name -> if(variables[name]!=afterYes[name]) variables.remove(name)}
                                 output.append("EndIf\n")
                             }
                             is Statement.Loop -> {
@@ -171,8 +179,9 @@ internal object EpsonStructuredSource {
                                 val end=s.end.value(variables);val step=s.step.value(variables)
                                 require(step!=0.0 && step==floor(step) && end==floor(end) && end in -32768.0..32767.0)
                                 while(if(step>0) variables.getValue(s.name)<=end else variables.getValue(s.name)>=end) {
-                                    budget();execute(s.body);assign(s.name,variables.getValue(s.name)+step)
+                                    budget();emitAssign(s.name,TaskNumericExpression.Number(variables.getValue(s.name)));execute(s.body);assign(s.name,variables.getValue(s.name)+step)
                                 }
+                                emitAssign(s.name,TaskNumericExpression.Number(variables.getValue(s.name)))
                             }
                             is Statement.Command -> {
                                 val values=s.values.map {it.value(variables).also {v->require(v.isFinite())}}
@@ -199,6 +208,6 @@ internal object EpsonStructuredSource {
             return value
         }
         calls.keys.forEach {depth(it,emptySet())}
-        return expanded
+        return Expanded(expanded,actions.toList(),conditions.toList())
     }
 }

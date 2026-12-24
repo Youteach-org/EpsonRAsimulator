@@ -6,6 +6,7 @@ import mx.youteachtk.epsonrasimulator.runtime.io.IoState
 
 /** Pure Boolean input predicates. Every operand reads the same immutable I/O snapshot. */
 sealed interface DigitalInputCondition {
+    data class Comparison(val left: TaskNumericExpression,val operator: NumericComparison,val right: TaskNumericExpression): DigitalInputCondition
     data class Input(val address: DigitalIoAddress, val expected: Boolean): DigitalInputCondition
     data class Not(val operand: DigitalInputCondition): DigitalInputCondition
     data class And(val left: DigitalInputCondition, val right: DigitalInputCondition): DigitalInputCondition
@@ -20,6 +21,7 @@ sealed interface DigitalInputCondition {
             require(++nodes<=64 && depth<=16) { "Input condition exceeds 64 nodes or 16 levels" }
             when(node) {
                 is Input -> Unit
+                is Comparison -> {node.left.validate();node.right.validate()}
                 is Not -> pending.add(node.operand to depth+1)
                 is And -> {pending.add(node.left to depth+1);pending.add(node.right to depth+1)}
                 is Or -> {pending.add(node.left to depth+1);pending.add(node.right to depth+1)}
@@ -27,9 +29,10 @@ sealed interface DigitalInputCondition {
         }
     }
 
-    fun matches(state: IoState): Boolean {
+    fun matches(state: IoState, variables: Map<String,Double> = emptyMap()): Boolean {
         validate()
         fun evaluate(node: DigitalInputCondition): Boolean = when(node) {
+            is Comparison -> node.operator.matches(node.left.value(variables),node.right.value(variables))
             is Input -> IoRuntime.input(state,node.address)==node.expected
             is Not -> !evaluate(node.operand)
             is And -> {val left=evaluate(node.left);val right=evaluate(node.right);left && right}
