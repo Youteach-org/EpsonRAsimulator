@@ -48,3 +48,23 @@ PnP/ADB disagreement, not proof of a particular hardware or driver cause.
 No new movement or sustained acceptance was performed. Because offline ADB cannot
 execute a device reboot, a tablet restart was requested from the user. Continue
 the experiment when it returns, without claiming the USB defect is corrected.
+
+## After the user rebooted Android
+
+ADB shell responded and Visual Lab was open. Its connection dialog showed
+Server stopped: opening the app alone had not restarted the listener. While it
+was stopped, USB imports repeatedly closed and RC+ reported 1808. Starting the
+listener on port 10001 restored the virtual USB session without reinstalling a
+driver. RC+ connected and compiled RAUsbLab successfully at 10:17:25.
+
+The link then failed again before task execution. The 1800-second checker exited
+1 on its FIRST sample at 10:17:41 with `adb-query-failed`; ADB reported offline
+and RC+ displayed its disconnect notice. No prolonged run occurred, and there is
+no evidence of a new task start. The notice was acknowledged, leaving work stopped.
+Rebooting Android is therefore not a demonstrated fix. Private checker evidence:
+`.work/usb-20261224-after-reboot.jsonl`.
+
+Separate the two observed problems: a stopped application listener explains the
+initial unavailable virtual controller, while recurring ADB offline remains the
+unresolved transport defect. Do not reinstall an Epson driver merely because RC+
+reported 1808 while the Android listener was stopped.
