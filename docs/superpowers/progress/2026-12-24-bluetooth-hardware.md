@@ -38,10 +38,49 @@ Device identifiers and raw logs remain in ignored `.work`.
   RC+ returned to no tasks running, with no disconnect notice in this61s run.
   This is an executed program after reconnect, not merely a version/connect test.
 
-## Pending acceptance
+## Heartbeat fix hardware repeat
 
-Install the heartbeat scheduling fix after tests, repeat near-limit collision and
-normal task completion, then explicitly disconnect/reconnect with USB watcher
-stopped. Verify pause/stop, no automatic transport switch or task replay, and
-post-reconnect recompilation/execution. Optional Wi-Fi was evaluated but Android
-LAN listener is not implemented; do not advertise end-to-end Wi-Fi availability.
+- Reviewed fix d8cfe52 passed889 JVM tests (one skipped, zero failures/errors);
+  Python suite47 passed. Correctly signed APK installed in place11:07:24.
+- New manually selected Bluetooth session connected to RC+ USB. Sweep recompiled
+ 11:09:55 and started11:10:37. At11:11:35 collision stopped the task near J5-128.7
+  degrees; RC+ remained connected and returned to no tasks running, without the
+  previous communication-disconnect notice. The sweep intentionally cannot finish
+  through a collision; this verifies stop behavior, not all13 requested poses.
+- Windows USB/IP driver also retries its same virtual import independently of the
+  Python USB watcher. It can consume a new manually started relay. This is not
+  transport fallback; see WIRELESS.md for scoped pending-attach cancellation.
+- Inspection recompiled11:12:02 and started11:12:28. RC+ Pause enabled Continue;
+  Android pose settled at(-35,-15,25,-15.6,27.8,-21.9) degrees (UI precision).
+  Relay was explicitly terminated and pending host-driver reattachment cancelled
+  with the loopback-scoped `attach --stop`. A later manual relay start left
+  `usbip port` empty until explicit attach succeeded on port1. Android retained
+  exactly the paused pose across loss and reconnection; no task replay occurred.
+  Neither Android nor RC+ was restarted during this controlled reconnect.
+- RC+ reconnection showed no running tasks; explicit recompile succeeded11:14:23.
+  Explicit execution started11:14:54. During movement, `adb forward --list` was
+  empty, independently confirming that the USB/ADB backend was not carrying RC+
+  traffic or being used as fallback.
+- Post-reconnect execution completed11:15:56 (62s), returning Android to
+  (0,-20,35,0,25,0). The final Bluetooth session stayed open214.469s, transferred
+ 20,156bytes toward Android and12,199bytes toward exporter, and ended with peer
+  EOF only when the Android listener was deliberately stopped for USB regression.
+  Connection setup for that session was1.906s. This is a bounded hardware test,
+  not a claim about indefinite stability or every Bluetooth chipset.
+
+## USB regression and remaining limits
+
+Bluetooth was stopped manually and exporter restarted with unchanged default11002;
+Android USB listener and explicit ADB11002→10001 forward were restored. RC+ USB
+connected, recompiled without errors11:18:15, and ran the inspection11:18:48–11:19:50.
+Android joint movement was observed during that62s execution. No disconnect
+notice occurred. Final selected transport is USB, with no wireless relay running.
+
+Bounded Bluetooth acceptance on this hardware is complete: compile/run, pause,
+collision stop without communication loss, pose preservation, explicit reconnect
+without app restarts, no replay and post-reconnect compile/run. No general
+indefinite stability or all-device acceptance is claimed. Signal and live RTT are
+still unmeasured in the Android UI; the standalone probe provides actual RTT.
+Optional Wi-Fi was evaluated but Android LAN listener is not implemented; do not
+advertise end-to-end Wi-Fi availability. Next validation needs another compatible
+Android/radio combination; optional Wi-Fi needs its own explicit LAN/access design.

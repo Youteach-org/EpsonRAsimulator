@@ -2,10 +2,22 @@
 
 USB/ADB remains the default. RC+ always selects its existing **USB** virtual
 device; Bluetooth or WiFi changes only the Windows-to-Android byte transport.
-There is no automatic transport selection, failover, retry or command replay.
+The relay has no automatic transport selection, failover, retry or command replay.
+The installed USB/IP host driver may reimport the same virtual device after a
+disconnect; this does not choose or reconnect the Android wireless transport.
 Only select your owned Android simulator, never a physical controller.
 
 ## Bluetooth
+
+Requirements: Android API24+ with Bluetooth Classic RFCOMM (BLE-only hardware is
+insufficient), normal OS pairing and Bluetooth enabled; Android12+ additionally
+requires the Nearby devices permission. Windows needs a working Bluetooth adapter
+and its normal RFCOMM stack. No tablet model, MAC address or fixed radio channel is
+embedded in the application. The physical evidence currently covers one Android13
+device and one Windows adapter, not every compliant hardware combination.
+
+Actual test results and limitations are recorded in
+[the hardware acceptance log](../../docs/superpowers/progress/2026-12-24-bluetooth-hardware.md).
 
 Before switching, stop the USB recovery watcher (`recover_android_usb.py --watch`)
 with Ctrl+C in its terminal. That USB-specific watcher can automatically attach
@@ -50,13 +62,14 @@ Bluetooth; reconnect explicitly as described below.
    python tools/windows-usb/usbip/server.py --descriptor-profile .work/windows-usb-build/epson-experimental-profile.bin --backend-port 11003
    ```
 
-   Reattach the existing virtual USB device using the normal USB/IP procedure,
-   then connect RC+'s USB profile. The export stays on loopback port 3240.
+   Check `usbip.exe port` first: the host driver may already have reimported
+   the existing virtual device. Attach only if it is absent, then connect RC+'s USB profile. The export stays on loopback port 3240.
    The relay listens only on `127.0.0.1:11003`. Existing ADB forwarding on 11002
    can remain; it is never overwritten or used as a fallback.
 
 On disconnect, acknowledge RC+'s notice and start Android's listener again if
-needed. In interactive mode type **reconnect** explicitly, then reattach/reconnect
+needed. In interactive mode type **reconnect** explicitly. Check whether the
+virtual device has already been reimported before attaching it, then reconnect
 RC+'s USB session. Empty input quits. A one-shot invocation exits and must be
 started again. No interrupted program resumes. Ctrl+C closes the current relay.
 
@@ -64,6 +77,28 @@ To return to USB, stop the wireless relay and restart the exporter **without**
 `--backend-port`; its unchanged default is loopback 11002. Use the existing ADB
 forward and reconnect the virtual USB device. You may then restart the USB
 recovery watcher if desired. Do not switch during execution.
+
+## USB/IP host-driver retry behavior
+
+The installed usbip-win2 host driver can retry an import after an established
+connection is lost, without a `usbip.exe` process or the Python recovery watcher.
+Its `attach --once` option suppresses retries when the initial connection cannot
+be made; it does not guarantee that a successful import will never be reattached.
+Consequently a manually restarted relay may be consumed by a pending driver
+import before a new CLI attach command. Inspect `usbip.exe port` first.
+
+When the owned loopback device is disconnected and retrying, stop only its pending
+attach attempts with the installed client's supported scoped command:
+
+```powershell
+usbip.exe attach --remote 127.0.0.1 --bus-id 1-1 --stop
+```
+
+This does not permanently disable future retries following a later successful
+import. It is distinct from `detach --port <port>` (which removes a currently
+imported device) and from boot-persistent entries (`list --persistent`). Do not
+use `--stop-all`, detach unrelated devices, or change driver/registry settings.
+See the [upstream reattachment behavior](https://github.com/vadimgrn/usbip-win2/wiki/How-automatic-reattachment-works).
 
 ## Optional WiFi
 

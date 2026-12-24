@@ -28,17 +28,26 @@ Python USB/IP exporter, existing Kotlin runtime and unit tests.
 
 ## Work and acceptance
 
-- [ ] Windows manual relay, device enumeration/selection, pairing handoff, status,
+- [x] Windows manual relay, device enumeration/selection, pairing handoff, status,
   bounded close/reconnect and regression tests. Owner: wireless_windows.
-- [ ] Android transport abstraction, secure RFCOMM, permission/capability states,
+- [x] Android transport abstraction, secure RFCOMM, permission/capability states,
   manual controls and protocol/session regression tests. Owner: wireless_android.
-- [ ] Independent architecture/failure review. Owner: wireless_review.
-- [ ] Root integration: compile APK and full applicable suites, inspect USB diff,
+- [x] Independent architecture/failure review. Owner: wireless_review.
+- [x] Root integration: compile APK and full applicable suites, inspect USB diff,
   test hardware pairing/connection and RC+ compile/run where accessible.
-- [ ] Test disconnect/reconnect without simulation reset or automatic failover;
+- [x] Test disconnect/reconnect without simulation reset or automatic failover;
   capture measured latency/stability and actual hardware limitations.
-- [ ] Commit and push independently verified milestones; maintain HANDOFF.md with
+- [x] Commit and push independently verified milestones; maintain HANDOFF.md with
   completed/pending tests and next action. No false completion from compilation.
+
+Hardware evidence: `docs/superpowers/progress/2026-12-24-bluetooth-hardware.md`.
+RC+ connection/recompile/61-second inspection completed over real Bluetooth.
+Near-limit collision run exposed a communication-timeout risk; reviewed heartbeat
+fix passed full889-test suite (one skipped), was installed, and repeat collision
+stopped the task without losing RC+. Controlled pause/disconnect/manual reconnect
+preserved pose and did not replay motion; recompile and62-second program completed.
+This accepts the bounded Bluetooth scenario on the available hardware, not all
+devices or indefinite stability. Android Wi-Fi remains evaluated/preparatory only.
 
 ## Initial evidence
 

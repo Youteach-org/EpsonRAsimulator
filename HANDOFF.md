@@ -25,8 +25,8 @@ read-only RTT probe in bf5905a. Independent review fixes are integrated. Android
 API33 with classic Bluetooth supported; Windows reports Intel Bluetooth and a
 paired tablet. These are capability observations, NOT end-to-end acceptance.
 
-Full JVM suite: 887 discovered, 886 passed, one skipped, zero failures/errors.
-Python suite: 45 passed. APK assembled and installed successfully without removing
+Full JVM suite after heartbeat fix: 889 discovered, 888 passed, one skipped, zero failures/errors.
+Python suite: 47 passed. APK assembled and installed successfully without removing
 the old app. Correct signing environment is
 `ANDROID_USER_HOME=C:/Users/BATMAN/Documents/Codex/ra-tools/android-user`;
 using the profile's .android key produced an incompatible signature and was rejected
@@ -35,10 +35,18 @@ without changing the installed package. No user data was deleted.
 User granted nearby-device permission. Actual RFCOMM version queries, RC+ USB
 connection, recompilation and Android joint motion now verified. Read
 `docs/superpowers/progress/2026-12-24-bluetooth-hardware.md` for exact evidence and
-the failed stability case. Exporter currently explicitly uses backend11003.
-USB recovery watcher was stopped; leave it stopped during wireless testing.
-Heartbeat scheduling fix is being built/tested before reinstalling. Do not claim
-the near-limit test or reconnection acceptance complete until physically repeated.
+the initial failed stability case and successful corrected repeat. Heartbeat fix
+d8cfe52 installed at11:07 after user reconnected USB. Collision no longer lost RC+
+in the repeat; paused pose survived a controlled cut, manual reconnect and fresh
+62-second execution. Last Bluetooth session lasted214.469s until deliberately stopped.
+Exporter has now been explicitly returned to USB default11002 for final regression.
+Stop the USB recovery watcher during any later wireless test. USB/IP driver itself
+may reimport the same virtual device; WIRELESS.md explains scoped cancellation.
+
+Remaining scope/limits: Wi-Fi Android endpoint not implemented; live signal/RTT in
+the Android panel remains honestly marked unmeasured (separate probe measured100
+real queries, median9.9965ms). Only one Android13/radio combination physically
+tested; other compatible devices and long-duration RF behavior are not certified.
 
 Wi-Fi evaluated: Windows relay supports an explicitly selected numeric IPv4
 endpoint, but Android remains loopback-only. End-to-end Wi-Fi is NOT implemented;
