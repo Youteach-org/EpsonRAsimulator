@@ -1,5 +1,22 @@
 # Native source-program interoperability test
 
+## Runtime numeric locals — software verified, Android pending, 2026-12-24
+
+The bounded increment retains local Integer/Real assignments for execution
+and permits numeric comparisons inside If/ElseIf. `examples/UsbSensorCounter.prg`
+uses two fixed loop iterations and sensor-verified counters to choose and confirm
+station transfers. Software tests passed; installation lost USB before completion.
+Android acceptance is tracked in
+[the numeric report](../../docs/superpowers/reports/2026-12-24-spel-runtime-variables.md).
+Integer remains signed16 and integral; Real uses finite Float32 assignment.
+Comparisons support =, <>, <, <=, >, >=. Each inlined function call starts its
+locals at zero (explicit simulator subset policy). Both Boolean operands evaluate;
+arithmetic failure aborts the task, with detailed reason currently internal only.
+Motion/configuration, I/O addresses, Wait values and loop bounds must remain
+statically known. No globals, arrays, dynamic loop VM or numeric Sw reads added.
+Do not infer Android acceptance from the example's presence. Historical limits
+below describe the preceding completed increment.
+
 ## Compound input conditions — implementation increment 2026-12-24
 
 `examples/UsbSensorRoundTrip.prg` moves the part to the destination and back,

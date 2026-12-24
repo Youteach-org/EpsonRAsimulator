@@ -1,5 +1,25 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
+## In progress: runtime numeric variables
+
+Plan: `docs/superpowers/plans/2026-12-24-spel-runtime-variables.md`.
+Bounded task-local Integer/Real assignments and numeric comparisons implemented;
+preplanned motion preserved. Full JVM935 passed/1 skipped; Python70 passed.
+Code milestonec6a0035 pushed. New sample: `UsbSensorCounter.prg` (RAUsbLab Main).
+Android acceptance still pending: normal APK install failed copy-response EOF
+at16:45:37. Tablet remained offline after reconnect/daemon restart; Windows denied
+ADB-interface restart. User asked to reconnect. Use bounded ACK uploader then
+verified pm install once online; do not repeatedly bulk-push or claim installed.
+Final APK SHA256:60C37AD001EC2BAC86C5B0A6B8C778B8F717E593757AC9F9F2D0D405B736D004.
+RC+ lab disconnected, no task running. Exporter PID15180, watcher26280 (native
+startup policy now required). Watcher fixcb9d7f1 prevents silent backend drift on
+daemon startup, not same-PID transport resets. Actual PIDs may change; inspect.
+At session restart ADB/bridge/RC+ were absent, not a proved cable drop. Root
+started NATIVE ADB and found the tablet online; original stopped pose survived.
+The new integrity-checked download diagnostic passed raw and paced1MiB trials;
+The then-current67 Python tests passed. This did not reproduce or repair the prior USB fault.
+Diagnostic milestonee095b20 pushed. Do not confuse it with numeric acceptance.
+
 ## Active continuation: compound conditions and USB recovery
 
 User now requests broader SPEL and USB repair, with actual RC+ Android tests.

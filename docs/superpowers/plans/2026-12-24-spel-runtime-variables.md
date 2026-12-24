@@ -26,11 +26,11 @@ isolated Epson RC+ RAUsbLab. No user program or physical controller access.
 
 ## Tasks and ownership
 
-- [ ] Android agent: failing tests and implementation in numeric/condition parser,
+- [x] Android agent: failing tests and implementation in numeric/condition parser,
   structured source, source controller and runtime task model/evaluator.
-- [ ] Review agent: independent semantic review, fixed-pose sensor counter example,
+- [x] Review agent: independent semantic review, fixed-pose sensor counter example,
   integration tests including divergent values, fresh-run reset and stop/pause.
-- [ ] Windows agent: bounded integrity-checked diagnostic for intermittent ADB
+- [x] Windows agent: bounded integrity-checked diagnostic for intermittent ADB
   bulk transfer; test tooling and measure hardware outcomes without claiming cure.
 - [ ] Root: full regression/build, signed APK install, RC+ GUI compile/execute on
   Android, inspect counter decision outputs and reconnection behavior.

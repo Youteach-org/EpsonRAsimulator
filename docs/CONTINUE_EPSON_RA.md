@@ -1,5 +1,18 @@
 # Continuación Epson RA — 2026-12-21
 
+## En curso — contadores numéricos, 2026-12-24
+
+Código c6a0035 subido: Integer/Real locales en ejecución, comparaciones y tarea
+UsbSensorCounter. 935 pruebas JVM aprobadas/1 omitida;70 Python aprobadas.
+APK compilado, pero instalación pendiente: copia USB terminó con EOF y ADB
+offline16:45:37. No atribuir aceptación Android a estas pruebas de software.
+Se solicitó reconectar; después usar transferencia ACK verificada e instalar,
+preparar celda y ejecutar desde RAUsbLab. No tocar el programa del usuario.
+Monitor corregido cb9d7f1: iniciar con `--adb-backend native`; no reinicia un
+daemon activo ni resuelve por sí mismo las caídas físicas/del transporte.
+Ver [plan](superpowers/plans/2026-12-24-spel-runtime-variables.md) y
+[evidencia](superpowers/reports/2026-12-24-spel-runtime-variables.md).
+
 ## Último avance — condiciones compuestas y puente USB, 2026-12-24
 
 And/Or/Not con agrupación y ElseIf ya están implementados. El programa de ida y

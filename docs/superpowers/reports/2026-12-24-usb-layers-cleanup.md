@@ -195,3 +195,37 @@ passed, including simulated absent-daemon environment selection, unchanged
 parent/USB-IP environment and missing-option rejection. No live daemon was
 stopped to test this behavior. The root session owns restarting the watcher with
 the explicit native option; this code change does not update an existing process.
+
+## Large upload interruption at 16:45
+
+The root hardware session reported `adb install --no-streaming -r` pushing
+56,080,602 bytes in 5.282 seconds before an EOF while reading the copy response.
+The local APK size independently matches that count; a reported push count does
+not prove device file integrity or installation. Host ADB log PID 30252 records
+a native `transport_usb.cpp` write I/O error and transport read failure at
+16:45:37.262. The same PID later records transport reset at 16:45:56.828.
+The exporter closes with `IncompleteReadError` at 16:45:37.262. The updated
+watcher reports device-missing at 16:45:37.326 and device-offline at
+16:45:40.364, both with requested startup policy `native`.
+
+This event was therefore not an implicit restart into the default backend by
+the watcher. It confirms that the native startup policy does not eliminate
+large-upload interruptions. The prior successful 1 MiB downloads exercise a
+different direction, size and protocol and cannot establish upload stability.
+No new device calls, backend changes or recovery actions were performed by this
+investigator during the root session's recovery.
+
+The available explicit transfer mitigation is the existing acknowledged helper
+`tools/windows-usb/transfer_android_apk.py`, with 6144-byte blocks and a numbered
+ACK before each subsequent block, followed by complete remote/local digest
+verification and shell success. It is preferable to the earlier ignored `.work`
+prototype because it also bounds blocked writes, cancellation and cleanup,
+creates its digest destination exclusively, and never installs automatically.
+The prototype's earlier full-APK success and the generic helper's smaller real
+fixture success justify trying this method; they do not yet establish success
+for this new APK or repair the underlying USB fault. Installation must be a
+separate step only after the helper's `verified` result. No blind retry or new
+transfer mechanism is justified before that existing bounded option is tested.
+
+Private evidence: `.work/runtime-native-watch.log`, `.work/runtime-usb.err.log`
+and the host ADB log. No private device identifiers are reproduced here.

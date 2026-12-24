@@ -1,5 +1,17 @@
 # Master Creation Plan
 
+## Next increment — runtime numeric counters, 2026-12-24
+
+Implemented task-local Integer/Real assignments and numeric If comparisons,
+preserving static motion prevalidation. Full JVM935 passed/1 skipped; Python70
+passed. New two-transfer sensor counter example and error-abort protocol tests
+are committed. Android acceptance is pending: APK transfer failed with native USB
+EOF and device offline. Do not mark it installed or accepted yet.
+Watcher now preserves an explicit ADB startup backend; this corrects recovery
+policy drift but does not explain the observed same-daemon USB resets.
+See [plan](superpowers/plans/2026-12-24-spel-runtime-variables.md) and
+[evidence](superpowers/reports/2026-12-24-spel-runtime-variables.md).
+
 ## Latest increment — compound SPEL and USB recovery, 2026-12-24
 
 Grouped live-input And/Or/Not and multiline ElseIf are implemented. The new
