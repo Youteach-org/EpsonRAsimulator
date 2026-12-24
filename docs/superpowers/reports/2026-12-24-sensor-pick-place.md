@@ -56,6 +56,14 @@ boxes; the two new sensor render volumes explain the difference. That test now
 also asserts both sensors have no collision shape. The guarded Android HOME
 operation returned all six joints to zero before installing the new APK.
 
+At11:59 the streamed APK install failed and ADB became offline. Neither reconnect
+nor a server restart recovered it. Windows denied the scoped ADB interface restart
+for insufficient privileges; no driver was installed or changed. Cable-reconnect
+question is pending. APK SHA256 is
+`55D2C198ADAABFE86D863BDA0BF6853C139BEFEC081CF0B2C3ECD52B486A7934`.
+Installation success and the Android acceptance checklist remain unverified.
+Implementation and software evidence were pushed in02672ad, remote hash verified.
+
 ## Limits
 
 The source engine is bounded, not a full SPEL VM or compiled-object interpreter.

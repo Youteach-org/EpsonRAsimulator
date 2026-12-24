@@ -10,11 +10,20 @@ Evidence: `docs/superpowers/reports/2026-12-24-sensor-pick-place.md`.
 Runtime input branches, source/destination sensors64/65, gripper output0 and
 verified native bit I/O are implemented. The sample is
 `tools/protocol/examples/UsbSensorPickPlace.prg`; use CRLF in RC+.
-It must run from RC+, not the local Android demonstration. Targeted tests pass;
-full regression/build and actual Android acceptance are tracked in the report.
+It must run from RC+, not the local Android demonstration. Targeted50 tests pass;
+full regression911 discovered/910 passed/1 skipped, Python47 pass, APK assembled.
+Implementation milestone02672ad is pushed and remote verified. Actual Android
+acceptance remains pending and is tracked in the report.
 ADB permission was accepted and device returned online at11:55 local time.
 Android was returned through guarded HOME to six zero joints; local demo remains
 READY. USB remains selected with forward11002→10001. No wireless relay selected.
+
+At11:59 ADB went offline during streamed APK installation; installation did not
+report success. Reconnect and server restart did not restore it. Scoped restart
+of the Samsung ADB PnP interface was denied by Windows privileges (no driver change).
+User cable-reconnect question is pending. New APK SHA256:
+`55D2C198ADAABFE86D863BDA0BF6853C139BEFEC081CF0B2C3ECD52B486A7934`.
+Do not claim the new APK is installed or picking was tested on Android yet.
 
 Numeric variables are compile-time and both conditional arms must leave equal
 environments. This is not a full SPEL VM or compiled `.obj` implementation.
