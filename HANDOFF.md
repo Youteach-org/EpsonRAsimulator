@@ -24,6 +24,12 @@ of the Samsung ADB PnP interface was denied by Windows privileges (no driver cha
 User cable-reconnect question is pending. New APK SHA256:
 `55D2C198ADAABFE86D863BDA0BF6853C139BEFEC081CF0B2C3ECD52B486A7934`.
 Do not claim the new APK is installed or picking was tested on Android yet.
+After the user's reconnect at12:04, non-streaming and streamed installs again
+stalled. The differential attempt could not initialize on the blocked link.
+Scoped parent USB restart, when its exit code was captured, returned50/unsupported.
+ADB is offline; the new pending question requests a tablet reboot and reopening
+Visual Lab. No installer client remains intentionally waiting. See the report's
+installation-recovery section before retrying; do not repeat successful JVM tests.
 
 Numeric variables are compile-time and both conditional arms must leave equal
 environments. This is not a full SPEL VM or compiled `.obj` implementation.

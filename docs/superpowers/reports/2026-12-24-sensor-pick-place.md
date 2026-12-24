@@ -64,6 +64,23 @@ question is pending. APK SHA256 is
 Installation success and the Android acceptance checklist remain unverified.
 Implementation and software evidence were pushed in02672ad, remote hash verified.
 
+### Installation recovery after user reconnect (12:04–12:10 local)
+
+ADB initially returned device. Non-streaming install stalled and ended with
+`failed to read copy response: EOF`; the reported byte count is not installation
+success. A later small shell query confirmed the staged APK was absent. A streamed
+retry also stalled; a bounded shell health query timed out. The differential
+deployment attempt could not initialize its package-manager query on that blocked
+link and therefore did not establish differential installation success.
+
+ADB host restart and scoped PnP recovery were attempted. One interval recovered
+small shell commands, but a later captured parent-device restart returned exit50
+(unsupported), so PnP restart is not a verified cure. ADB ended offline; blocked
+installer clients were terminated before requesting a tablet reboot. No uninstall,
+app-data deletion, driver installation or transport fallback was performed.
+Android picking acceptance is still pending; no new code change was needed for
+these host/device transfer failures.
+
 ## Limits
 
 The source engine is bounded, not a full SPEL VM or compiled-object interpreter.
