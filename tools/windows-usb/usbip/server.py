@@ -203,13 +203,20 @@ class Session:
                 else: self.pending[seq]=size; await self.pump()
             else: await self.reply(seq,-32)
 
-async def main():
+def parse_args(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--descriptor-profile',required=True,type=Path)
-    args=parser.parse_args()
-    exporter=Exporter(load_profile(args.descriptor_profile))
+    parser.add_argument('--backend-port',type=int,default=11002,
+                        help='Explicit loopback simulator transport (USB/ADB default 11002)')
+    args=parser.parse_args(argv)
+    if not 1 <= args.backend_port <= 65535: parser.error('Backend port must be between 1 and 65535')
+    return args
+
+async def main():
+    args=parse_args()
+    exporter=Exporter(load_profile(args.descriptor_profile),args.backend_port)
     server=await asyncio.start_server(exporter.handle,'127.0.0.1',3240)
-    LOG.info('Experimental USB export 1-1 on loopback:3240; simulator loopback:11002; RC+ detection unverified')
+    LOG.info('Experimental USB export 1-1 on loopback:3240; simulator loopback:%s; RC+ detection unverified',args.backend_port)
     try:
         async with server: await server.serve_forever()
     finally: await exporter.close()

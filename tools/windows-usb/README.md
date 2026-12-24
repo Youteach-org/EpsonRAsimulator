@@ -1,5 +1,8 @@
 # Windows USB adapter — development and runtime test paths
 
+Optional manual Bluetooth transport: see [wireless setup and limits](WIRELESS.md).
+USB/ADB remains the default; wireless uses an explicitly selected separate backend.
+
 RC+ must select **USB**. An internal loopback bridge is separate from RC+'s
 connection type. No physical robot is opened and no user RC+ program is modified.
 Windows enumeration, EpsonRobot driver binding and RC+ GUI USB connection are
