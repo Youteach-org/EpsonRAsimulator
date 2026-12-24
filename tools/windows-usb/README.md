@@ -43,6 +43,25 @@ malformed frames or endpoint reconfiguration after traffic close the session.
 Buffers, pending requests, connection count and shutdown waits are bounded.
 It does not invent controller command replies or simulate successful execution.
 
+## Exporter recovery after a disconnected session
+
+The Python exporter requires Python 3.11 or newer. On Windows it now runs its
+TCP-only service on a local Selector event loop to avoid an observed Python
+Proactor cleanup defect after peer reset. It keeps the single-import owner until
+the prior backend and USB/IP streams have finished closing. Closing each stream
+has a two-second deadline; outstanding clients remain capped at eight. A new
+import during retirement is rejected instead of overlapping Android's old session.
+No system event-loop policy, Python installation or USB driver is changed.
+
+These are bounded cleanup/reconnect corrections, not a cure for a physical USB
+interruption. On December 24 the native ADB backend still recorded read/write
+failure and Android recorded USB gadget reenumeration. No particular cable,
+power-policy or backend cause has been established from that event. A running
+exporter must be deliberately restarted to load these changes; reconnect RC+ only
+after the old session is closed. Interrupted programs are never replayed.
+
+[Layer evidence, regressions and remaining hardware acceptance](../../docs/superpowers/reports/2026-12-24-usb-layers-cleanup.md).
+
 ## Custom UDE source
 
 `driver/adapter.c` remains an unsigned alternative under development: UDE/KMDF

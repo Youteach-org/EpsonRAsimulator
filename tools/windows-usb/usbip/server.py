@@ -10,6 +10,7 @@ from collections import OrderedDict
 import logging
 from pathlib import Path
 import struct
+import sys
 
 LOG = logging.getLogger('rasim.usbip')
 BUSID = b'1-1'.ljust(32, b'\0')
@@ -77,11 +78,18 @@ class Exporter:
         except (OSError,ValueError,asyncio.IncompleteReadError,asyncio.TimeoutError) as error:
             LOG.info('USB session closed: %s',type(error).__name__)
         finally:
-            if self.owner is task: self.owner=None
-            if backend_writer:
-                await close_stream(backend_writer)
-            await close_stream(writer)
-            self.tasks.discard(task)
+            # Keep the import lease until both old streams have finished closing.
+            # Otherwise a new import can reach Android's single-client listener
+            # while its previous session is still retiring.
+            try:
+                if backend_writer:
+                    await close_stream(backend_writer)
+            finally:
+                try:
+                    await close_stream(writer)
+                finally:
+                    if self.owner is task: self.owner=None
+                    self.tasks.discard(task)
 
 class Session:
     def __init__(self,profile,reader,writer,backend_reader,backend_writer):
@@ -221,7 +229,19 @@ async def main():
         async with server: await server.serve_forever()
     finally: await exporter.close()
 
+def create_event_loop():
+    # This exporter uses bounded TCP sockets only. The installed Windows Python
+    # Proactor cleanup can skip close/detach after peer reset (CPython #160429).
+    # SelectSelector avoids that path; our eight-client cap is below its 512 limit.
+    # No global policy, driver, or machine Python installation is modified.
+    return asyncio.SelectorEventLoop() if sys.platform == 'win32' else asyncio.new_event_loop()
+
+
+def run():
+    with asyncio.Runner(loop_factory=create_event_loop) as runner:
+        runner.run(main())
+
 if __name__=='__main__':
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(message)s')
-    try: asyncio.run(main())
+    try: run()
     except KeyboardInterrupt: pass

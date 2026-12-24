@@ -6,6 +6,7 @@ import socket
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'usbip'))
 from server import Exporter, load_profile, close_stream
@@ -68,6 +69,37 @@ class UsbIpTests(unittest.IsolatedAsyncioTestCase):
     async def reply(self, reader):
         header = await asyncio.wait_for(reader.readexactly(48),2)
         return struct.unpack('!IIIIIiiiii8s',header)
+
+    async def test_reimport_waits_for_previous_backend_close(self):
+        closing = asyncio.Event()
+        release = asyncio.Event()
+        original_close = close_stream
+        old_backend = None
+        async def controlled_close(writer):
+            nonlocal old_backend
+            peer = writer.get_extra_info('peername')
+            if peer and peer[1] == self.exporter.backend_port and old_backend is None:
+                old_backend = writer
+                closing.set()
+                await release.wait()
+            await original_close(writer)
+        with patch('server.close_stream', controlled_close):
+            _, first = await self.imported()
+            first.close()
+            await first.wait_closed()
+            await asyncio.wait_for(closing.wait(), 2)
+            try:
+                _, _, response = await self.connect()
+                self.assertEqual(response, (0x111, 3, 1),
+                                 'A replacement import must not overlap a closing backend')
+            finally:
+                release.set()
+            for _ in range(100):
+                if self.exporter.owner is None:
+                    break
+                await asyncio.sleep(.01)
+            self.assertIsNone(self.exporter.owner)
+            await self.imported()
 
     async def test_listing_descriptors_and_unknown_control(self):
         r,w,h = await self.connect(0x8005)
