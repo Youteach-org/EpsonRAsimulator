@@ -32,4 +32,19 @@ not fix or mask the acceptance failure.
 5. After any justified correction, prove a fresh compile and full execution from
    RC+ on Android, followed by the longer uninterrupted acceptance.
 
-No new movement or sustained acceptance was performed while the tablet was absent.
+## Device returned, failure reproduced before RC+
+
+The tablet returned at approximately 10:10. ADB briefly reported device, then
+read/write I/O errors and offline before RC+ was launched. A targeted reconnect
+did not restore usable communication. Restarting the existing ADB server with
+the same native-backend environment briefly restored shell access and confirmed
+the simulator as Android's resumed activity. ADB again became offline at 10:11:41.
+The restart therefore did NOT fix the failure. Starting ADB required execution
+outside the restricted environment; no driver or persistent setting was changed.
+
+An authorized PnP query then showed the Samsung composite device, modem and ADB
+interface present with OK status while ADB remained offline. This is an observed
+PnP/ADB disagreement, not proof of a particular hardware or driver cause.
+No new movement or sustained acceptance was performed. Because offline ADB cannot
+execute a device reboot, a tablet restart was requested from the user. Continue
+the experiment when it returns, without claiming the USB defect is corrected.
