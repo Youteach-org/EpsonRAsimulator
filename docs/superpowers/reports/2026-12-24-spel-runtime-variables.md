@@ -100,3 +100,21 @@ acceptance complete until the final APK is verified installed and run.
 Next transfer uses the existing bounded acknowledged-block APK uploader and its
 digest verification, followed by separate package installation. This is a
 transfer mitigation under test, not a demonstrated repair of USB signal loss.
+
+## Follow-up after user reconnection and tablet restart
+
+The user confirmed reconnection and then restarting Android/opening Visual Lab.
+ADB remained offline or absent. A scoped Windows administrator helper subsequently
+restarted only the selected ADB interface successfully (pnputil exit0 at16:53:16),
+but enumeration still failed. A bounded comparison of local ADB36.0.2 NATIVE and
+ADB37.0.3 LIBADBUSB also found no device. ADB37 NATIVE and its explicit-policy
+watcher were restored; no driver or global backend setting was changed.
+
+The later presence check returned DEVPKEY_Device_IsPresent=false for both the
+tablet composite USB device and its ADB child. A CIM query for the ADB entity
+also returned no instance. Earlier friendly-name/status listings must not be
+treated as proof of a currently present physical device. This does not establish
+why the device disappeared, but ADB cannot install the APK while it is absent.
+User was asked to check the data cable; ACK transfer and Android acceptance have
+still not run. The privileged helper and raw device identifiers remain private
+in ignored `.work`, not distributed in the repository.

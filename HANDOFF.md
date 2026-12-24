@@ -2,6 +2,13 @@
 
 ## In progress: runtime numeric variables
 
+Latest follow-up: user reconnected and restarted Android, yet ADB stayed absent.
+Scoped elevated ADB-interface restart succeeded; ADB36 NATIVE and37 LIBADBUSB
+comparison did not restore detection. Restored37 NATIVE; watcher nowPID17972.
+Windows DEVPKEY_Device_IsPresent=false for BOTH tablet composite and ADB child;
+do not mistake cached friendly names for presence. Await restored physical data
+connection before ACK transfer/install. No new APK acceptance yet.
+
 Plan: `docs/superpowers/plans/2026-12-24-spel-runtime-variables.md`.
 Bounded task-local Integer/Real assignments and numeric comparisons implemented;
 preplanned motion preserved. Full JVM935 passed/1 skipped; Python70 passed.
