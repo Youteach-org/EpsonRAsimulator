@@ -139,3 +139,34 @@ Private evidence: `.work/compound-usb.err.log`,
 `.work/usb-after-wireless-watch.log`, the existing host ADB log,
 `.work/usb-layer-investigation-1423-20261224.json`, and
 `.work/usb-clock-events-1423-20261224.json`. No user program was changed.
+
+## Controlled download follow-up
+
+After a later diagnostic session began with no ADB, exporter or RC+ processes,
+the root session deliberately started the native ADB server and confirmed the
+tablet online. The absence of that server before startup is not classified as a
+physical USB interruption. With the bridge and RC+ still stopped, the new
+`tools/windows-usb/probe_adb_download.py` performed two explicitly authorized
+downloads of 1,048,576 known zero bytes from Android `/dev/zero`:
+
+| Mode | Bytes received | Elapsed seconds | Exact length and SHA-256 |
+| --- | ---: | ---: | --- |
+| One raw `exec-out` stream | 1,048,576 | 0.156 | Passed |
+| 4 KiB blocks, 20 ms device-side pauses | 1,048,576 | 17.563 | Passed |
+
+Both ADB children exited 0 with empty stderr. No screenshot, remote file,
+server reset, backend switch, forward/import change or RC+ operation was used.
+Elapsed time includes shell/process overhead. These samples did not reproduce
+the prior failure; they do not establish that pacing is necessary or effective,
+nor exclude intermittent or data-pattern-dependent USB failures. They isolate a
+known byte download from screenshot generation, not all variables affecting USB.
+No additional stability repair is justified by these two successful samples.
+
+The reusable diagnostic has a total deadline, cancellation and excess-output
+termination, bounded buffering, and exact integrity validation independent of
+ADB exit status. Seven local subprocess regression tests passed, covering
+successful, truncated, corrupted, excessive, timed-out/cancelled and nonzero-exit
+streams. Usage and limitations are in
+`tools/windows-usb/ADB_DOWNLOAD_DIAGNOSTIC.md`. Private result records are
+`.work/adb-download-raw-20261224.json` and
+`.work/adb-download-paced-20261224.json`.
