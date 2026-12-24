@@ -18,6 +18,15 @@ hardware acceptance for the new picking increment is tracked in
 [the active plan](../../docs/superpowers/plans/2026-12-24-spel-sensor-pick-place.md);
 older sections below describe earlier stages and their then-current limits.
 
+`UsbSensorStateProbe.cs` is a read-only acceptance helper. Compile x86 against
+the installed Epson interop assembly; do not distribute that assembly. Before
+running, finish/stop the task, disconnect the RC+ GUI, verify that the only present
+Epson USB device is the owned USB/IP simulator, and create a fresh virtual USB
+session. Run with `--isolated-usb-lab` and an external20-second timeout. It validates
+simulator model/serial before reading inputs64/65 and outputs0/73/74/75. Reads are
+sequential, not atomic. It does not upload, start programs, write I/O or move the
+robot. Compilation alone does not constitute Android acceptance.
+
 ## Three-station inspection example
 
 `examples/UsbWarehouseFiveCycles.prg` wraps the inspection in a five-iteration

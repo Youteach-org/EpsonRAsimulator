@@ -102,6 +102,11 @@ Do not run recovery commands during an active RC+ session. This is an observed
 recovery combination, not a proven diagnosis of the underlying disconnect.
 See [official release notes](https://developer.android.com/tools/releases/platform-tools).
 
+If small ADB shell commands work but large APK transfers stall, the explicitly
+selected [acknowledged APK transfer helper](APK_TRANSFER.md) provides bounded,
+paced blocks and full-file integrity verification. It does not install, restart
+ADB, change backends or switch transports. Do not run competing transfers.
+
 Remaining acceptance includes motor/power controls, broader source-language
 support and recovery from persistent ADB transport failures. GUI task
 notifications, pause/stop and speed factor have separate acceptance reports.
