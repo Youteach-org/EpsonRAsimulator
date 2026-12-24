@@ -1,7 +1,7 @@
 """Read-only Windows/Android idle-session soak; never repairs a failed sample.
 
-Keep the simulator visible and RC+ connected. Do not touch Android during the
-test. A fresh backend connection is a failure even if the recovery watcher
+Keep the simulator visible and RC+ connected. Camera interaction is allowed.
+A fresh backend connection is a failure even if the recovery watcher
 has restored it. Windows TCP inspection may require an elevated terminal.
 """
 import argparse
@@ -41,8 +41,6 @@ def validate(current, baseline):
     if baseline:
         if current['backendPorts'] != baseline['backendPorts']:
             return 'backend-session-changed'
-        if current['activity'] != baseline['activity']:
-            return 'android-user-activity-changed'
     return None
 
 

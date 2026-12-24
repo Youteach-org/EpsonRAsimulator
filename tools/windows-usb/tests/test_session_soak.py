@@ -39,13 +39,16 @@ class SessionSoakTests(unittest.TestCase):
         before=self.baseline()
         self.assertEqual(validate({**before,'backendPorts':[54322]},before),'backend-session-changed')
 
+    def test_camera_touch_does_not_interrupt_connection(self):
+        before=self.baseline()
+        self.assertIsNone(validate({**before,'activity':124,'idleMs':0},before))
+
     def test_each_layer_can_fail_independently(self):
         before=self.baseline()
         for change,expected in [({'device':'offline'},'adb-unavailable'),
                                 ({'awake':'Asleep'},'android-not-awake'),
                                 ({'backendPorts':[]},'backend-session-missing-or-ambiguous'),
-                                ({'backendPorts':[54321,54322]},'backend-session-missing-or-ambiguous'),
-                                ({'activity':124},'android-user-activity-changed')]:
+                                ({'backendPorts':[54321,54322]},'backend-session-missing-or-ambiguous')]:
             with self.subTest(change=change):
                 self.assertEqual(validate({**before,**change},before),expected)
 

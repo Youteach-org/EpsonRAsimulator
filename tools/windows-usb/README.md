@@ -172,7 +172,7 @@ python tools/windows-usb/check_android_usb_session.py --adb <adb.exe> --serial <
 ```
 
 This read-only check samples ADB, Android wakefulness/inactivity and the single
-established backend at port 11002. A changed backend port, Android touch, missing
+established backend at port 11002. Camera touches are recorded but allowed. A changed backend port, missing
 connection, denied query or timed-out command fails the check rather than hiding
 it through recovery. Each command is bounded to six seconds. The recovery watcher
 may run alongside it, but a changed backend still fails the stability criterion.

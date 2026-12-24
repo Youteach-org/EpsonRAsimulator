@@ -1,5 +1,27 @@
 # Continuación Epson RA — 2026-12-21
 
+## Preferencias actualizadas — 2026-12-24
+
+El usuario retiró la aceptación de 30 minutos como requisito. Los toques para
+cambiar cámara son uso normal, no errores de conexión. El monitor conserva esos
+datos como observaciones y ya no falla por cambios de actividad; sí falla por
+ADB perdido, pantalla dormida o sesión de backend distinta/ausente.
+
+Visual Lab ya mantiene la pantalla encendida mientras el servidor está iniciado
+y visible (`AppExperienceRoot.keepScreenOn`); no hace falta reproducir un video.
+Al detener el servidor o salir se restaura el comportamiento anterior.
+
+Nuevo ejemplo `UsbJointLimitSweep.prg`: 13 desplazamientos con J1 ±169°, J4 ±199°,
+J5 ±134° y J6 ±359°, un grado dentro de los límites configurados. J2/J3 se
+mantienen en -20°/35°; esto no certifica todos los límites ni todo el espacio de
+trabajo. Las colisiones siguen activas. Prueba JVM de finalización aprobada.
+RC+ compiló el barrido a las 10:33:30 e inició a las 10:33:56. Android mostró
+movimiento de J1, pero ADB registró otra pérdida de transporte a las 10:34:21
+y RC+ notificó desconexión. La ejecución completa en tablet NO está validada.
+No atribuir esta nueva caída a un toque de cámara ni asumir manipulación del cable.
+25 pruebas Python aprobadas, incluida regresión que acepta actividad de cámara;
+la nueva prueba JVM de los 13 movimientos también pasó.
+
 ## Estado más reciente: tarea distinta y caída USB espontánea documentada
 
 RAUsbLab usa ahora `tools/protocol/examples/UsbWarehouseInspection.prg`: diez
