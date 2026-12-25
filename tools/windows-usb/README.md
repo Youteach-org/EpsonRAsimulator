@@ -241,8 +241,8 @@ python tools/windows-usb/check_android_usb_session.py --adb <adb.exe> --serial <
 This read-only check samples ADB, Android wakefulness/inactivity and the single
 established backend at port 11002. Camera touches are recorded but allowed. A changed backend port, missing
 connection, denied query or timed-out command fails the check rather than hiding
-it through recovery. Each command is bounded to six seconds. The recovery watcher
-may run alongside it, but a changed backend still fails the stability criterion.
+it through recovery. Each command is bounded to six seconds. Stop the recovery
+watcher during this measurement so it cannot introduce a replacement session.
 No socket probe is sent to the single-client simulator server. Evidence stays in
 ignored .work and an existing output is never overwritten. A pass covers sampled
 observations, not sub-interval outages or all physical/driver failure scenarios.
@@ -252,3 +252,11 @@ and reports `adb-server-missing` without launching the client if absent. This
 avoids knowingly starting a replacement daemon during a supposedly read-only
 test. A daemon exit between the preflight and CLI invocation remains a race;
 do not run recovery or restart tools concurrently with the measurement.
+
+Exporter EOF logs identify `side=backend-android` (the ADB-forwarded Android
+stream) or `side=usbip-client` (the Windows virtual USB client), the read stage,
+expected and partial byte counts, session age and time since that side's last
+complete read. Counts contain no payload data. Before the first completed read,
+the activity age is the session age. A backend EOF identifies which stream ended;
+it does not alone prove whether Android, ADB or the underlying USB stack caused
+it. Compare it with ADB and Android diagnostics before attributing a cause.

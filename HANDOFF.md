@@ -1,6 +1,29 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
-## Latest checkpoint 22:02: post-reset USB recurrence
+## Latest checkpoint 22:13: instrumented repeat passed; cause remains open
+
+7d0b223 pushed: EOF diagnostics distinguish backend-android vs usbip-client,
+read stage/counts and monotonic activity age, without payloads/identifiers.
+All85 Windows bridge tests pass. Exporter reloaded while disconnected, PID27056;
+logs .work/runtime-usb-diagnostic.err.log. No APK/timeout/power/driver change.
+One same-user native daemon recovery AFTER22:01 failure returned authorized
+without another prompt: grant survived a genuine failure. Android retained pose,
+listener and ordinary peer-disconnect log; no timeout/queue error recorded.
+User says it is not the cable; no cable diagnosis is established or required.
+
+Transport restored22:05:49, RC+ compile22:06:51 passed, Run22:07:22-44 completed
+on Android at(35,-15,25,15,20,-35), native I/O byte9=65. Passive observation
+22:06:32-22:12:34 passed361.609s, same backend, awake/authorized throughout,
+no recovery/new permission/EOF. This exceeds the suspected five-minute period;
+do not assert an absolute session timeout. No task active, RC+ USB connected
+at final observation. Sampler exited normally; no recovery watcher is running.
+
+Underlying repeated USB read/write failures remain unresolved. Next failure
+can now be correlated by EOF side/activity age with ADB and Android logs.
+Do not claim this instrumented success fixes all earlier failures. Preserve
+increment remains100% of its bounded scope; overall USB repair is incomplete.
+
+## Historical checkpoint 22:02: post-reset USB recurrence
 
 IMPORTANT: after the passing bounded repeat below, native ADB again logged
 read-failed/write I/O error22:01:45.432; exporter closed22:01:45.433 and device

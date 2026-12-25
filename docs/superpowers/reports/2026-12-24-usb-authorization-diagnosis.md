@@ -140,3 +140,12 @@ logged. Existing exception, framing, timeout and cancellation behavior remains.
 Five focused tests and all85 Windows bridge tests pass. Activated the new
 exporter only while RC+ was disconnected/no task; recovered transport22:05:49.
 No Android APK or timeout configuration changed.
+
+Native RC+ compilation22:06:51 passed with the instrumented exporter. Execution
+22:07:22-22:07:44 completed on Android at(35,-15,25,15,20,-35), native byte9=65.
+The passive check22:06:32-22:12:34 passed361.609seconds with the same backend,
+authorized/awake Android and no recovery or consent. The I/O Monitor was opened
+after the run. No EOF appeared in the new exporter log during this interval.
+This refutes a guaranteed five-minute session lifetime in this exercised path;
+it does not establish the cause or repair of intermittent USB failures.
+The process and diagnostic log remain available for the next real recurrence.
