@@ -22,6 +22,22 @@ fun runtimeIoProtocol(
         return if (input) IoRuntime.input(runtime.state.ioState, index)
             else IoRuntime.output(runtime.state.ioState, index)
     }
+    fun readBytes(port: Int, count: Int, input: Boolean): ByteArray? {
+        val range = if (input) layout.inputRange else layout.outputRange
+        val first = port * 8
+        val last = (port + count) * 8 - 1
+        if (first !in range || last !in range) return null
+        val snapshot = runtime.state.ioState
+        return ByteArray(count) { offset ->
+            var value = 0
+            for (bit in 0..7) {
+                val index = DigitalIoAddress(first + offset * 8 + bit)
+                val on = if (input) IoRuntime.input(snapshot, index) else IoRuntime.output(snapshot, index)
+                if (on) value = value or (1 shl bit)
+            }
+            value.toByte()
+        }
+    }
     fun write(address: Int, value: Boolean, input: Boolean): Boolean {
         if (read(address, input) == null) return false
         val activeTool = runtime.state.toolState.activeToolId
@@ -45,5 +61,5 @@ fun runtimeIoProtocol(
     }
     return EpsonIoProtocol(nodeField, { read(it, true) }, { read(it, false) },
         { address, value -> write(address, value, true) },
-        { address, value -> write(address, value, false) })
+        { address, value -> write(address, value, false) }, ::readBytes)
 }

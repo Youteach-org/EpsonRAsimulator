@@ -59,4 +59,55 @@ class EpsonRuntimeIoProtocolTest {
         assertEquals(0x66L, protocol.respond(write(0, false, true))!!.opcode)
         assertEquals(running, runtime.state)
     }
+    private fun batch(port: Int, count: Int, input: Boolean) = EpsonFrame(1, 0, 0x214,
+        (port.toLong() shl 16) or (if (input) 0x200 else 0x500).toLong() or count.toLong(),
+        0, ByteArray(4))
+
+    @Test fun nativeBatchReadsReturnCanonicalBytesAndExactRequestedCount() {
+        val runtime = AppRuntimeFactory.createDefault().runtime
+        val protocol = runtimeIoProtocol(12, runtime)
+        for (bit in listOf(0, 7, 8, 15, 4095))
+            runtime.dispatch(RuntimeCommand.SetDigitalInput(DigitalIoAddress(bit), true))
+        runtime.dispatch(RuntimeCommand.SetDigitalOutput(DigitalIoAddress(9), true))
+        val before = runtime.state
+        val first = protocol.respond(batch(0, 2, true))
+        assertNotNull("Native batch read must be recognized", first)
+        assertEquals(0x215L, first!!.opcode)
+        assertEquals(2L, first.parameter)
+        assertEquals(2, first.declaredLength)
+        assertArrayEquals(byteArrayOf(0x81.toByte(), 0x81.toByte(), 0, 0), first.wireBody)
+        assertArrayEquals(byteArrayOf(2, 0, 0, 0), protocol.respond(batch(1, 1, false))!!.wireBody)
+        assertArrayEquals(byteArrayOf(0x80.toByte(), 0, 0, 0), protocol.respond(batch(511, 1, true))!!.wireBody)
+        val eight = protocol.respond(batch(0, 8, true))!!
+        assertEquals(8, eight.wireBody.size)
+        assertEquals(8L, eight.parameter)
+        assertArrayEquals(byteArrayOf(0x81.toByte(), 0x81.toByte(), 0, 0, 0, 0, 0, 0), eight.wireBody)
+        val maximum = protocol.respond(batch(257, 255, true))!!
+        assertEquals(255, maximum.declaredLength)
+        assertEquals(255L, maximum.parameter)
+        assertEquals(0x80.toByte(), maximum.wireBody.last())
+        assertEquals(before, runtime.state)
+    }
+
+    @Test fun malformedBatchRangesAndPartialLayoutsRejectWithoutMutation() {
+        val runtime = AppRuntimeFactory.createDefault().runtime
+        val protocol = runtimeIoProtocol(12, runtime)
+        val before = runtime.state
+        val valid = batch(0, 1, true)
+        for (request in listOf(batch(0, 0, true), batch(511, 2, true), batch(512, 1, true),
+            valid.copy(parameter = 0x301), valid.copy(declaredLength = 1),
+            valid.copy(wireBody = byteArrayOf(1, 0, 0, 0)), valid.copy(wireBody = ByteArray(5)),
+            valid.copy(parameter = -1), valid.copy(parameter = 0x100000201))) {
+            val reply = protocol.respond(request)
+            assertNotNull(reply)
+            assertEquals(0x66L, reply!!.opcode)
+            assertEquals(4660L, reply.parameter)
+        }
+        val restricted = runtimeIoProtocol(12, runtime, IoLayout(0..7, 0..3))
+        assertEquals(0x215L, restricted.respond(batch(0, 1, true))!!.opcode)
+        assertEquals(0x66L, restricted.respond(batch(0, 2, true))!!.opcode)
+        assertEquals(0x66L, restricted.respond(batch(0, 1, false))!!.opcode)
+        assertEquals(before, runtime.state)
+    }
+
 }

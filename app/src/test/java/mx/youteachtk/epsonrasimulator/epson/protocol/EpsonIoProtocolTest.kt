@@ -51,7 +51,7 @@ class EpsonIoProtocolTest {
             assertEquals(0x66L, protocol.respond(request)!!.opcode)
         }
         assertEquals(0, writes)
-        assertNull(protocol.respond(valid.copy(opcode = 0x214)))
+        assertNull(protocol.respond(valid.copy(opcode = 0x218)))
     }
 
     @Test fun unavailableOrRejectedRuntimeChangesAreNotAcknowledged() {
@@ -62,4 +62,22 @@ class EpsonIoProtocolTest {
             assertEquals(4660L, response.parameter)
         }
     }
+    @Test fun unavailableBatchSnapshotDoesNotFallBackToSeparateBitReads() {
+        var reads = 0
+        val protocol = EpsonIoProtocol(1, { reads++; false }, { reads++; false },
+            { _, _ -> false }, { _, _ -> false })
+        val reply = protocol.respond(EpsonFrame(1, 0, 0x214, 0x201, 0, ByteArray(4)))
+        assertNotNull(reply)
+        assertEquals(0x66L, reply!!.opcode)
+        assertEquals(0, reads)
+    }
+
+    @Test fun wrongSizedBatchSnapshotsAreRejectedWithoutPartialReplies() {
+        for (bytes in listOf(ByteArray(1), ByteArray(3))) {
+            val protocol = EpsonIoProtocol(1, { false }, { false },
+                { _, _ -> false }, { _, _ -> false }, { _, _, _ -> bytes })
+            assertEquals(0x66L, protocol.respond(EpsonFrame(1, 0, 0x214, 0x202, 0, ByteArray(4)))!!.opcode)
+        }
+    }
+
 }
