@@ -21,8 +21,10 @@ cryptographic protections to obtain compiled-project compatibility.
 - [ ] Full globals/arrays: broader types, persistence and dynamic allocation.
   Bounded Global Integer/Real scalars and 1-3D static arrays are implemented, with
   canonical storage, runtime bounds and native Run initialization. Both Android
-  fixtures passed via RC+ USB, including Pause/Continue. Preserve, Module/local
-  arrays, Redim/UBound and broader source types remain open.
+  fixtures passed via RC+ USB, including Pause/Continue. Numeric Preserve,
+  local arrays and Redim/UBound are now implemented; actual Android Run61/62 and
+  process-restart/re-upload Run63 passed. Module globals and broader source types
+  remain open; negative allocation hardware acceptance is tracked in the report.
 - [x] Computed motions: runtime coordinates/point definitions, checked IK/tool/Local
   and ownership. Accepted on Android via RC+ USB; computed point-number syntax
   remains unsupported.

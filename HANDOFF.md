@@ -1,5 +1,43 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
+## Latest checkpoint 21:31: positive Preserve acceptance complete
+
+Pushed implementation47e5f2f and ADB startup guard ba72440 to
+Youteach-org/EpsonRAsimulator, feature/epson-controller-emulation. User explicitly
+confirmed this destination and RC+ UI use. Only owned RAUsbLab was changed.
+Full Android suite1080 tests/1079pass/1skip/0fail; Windows bridge77/77 pass.
+
+Actual RC+ USB Android: compile/upload21:21:42; Run1 21:22:05-21:22:26 ->
+byte9=61 and joints(35,-15,25,15,20,-35). Run2 without recompile
+21:23:14-21:23:35 ->62 and joints(-25,-25,45,-20,35,25). App force-stop/relaunch,
+Visual Lab/server restart, identical source recompile21:26:02, Run3
+21:26:27-21:26:48 ->63 and joints(35,-15,25,15,20,-35). Native GUI Monitor
+confirmed each byte; Android UI dumps confirmed motion and endpoints. This
+accepts numeric Preserve/Redim/UBound/local arrays including process durability.
+
+Remaining negative case: RAUsbLab/Main.prg currently UsbPreservedAllocationGuard.
+Normalize source to ASCII/CRLF before native compilation (LF-only direct copy
+gave3100 line1). Normalized negative compiled/uploaded21:28:17, but USB failed
+21:28:21 BEFORE Run. DO NOT count negative hardware acceptance as passed.
+Expected: byte9=2, pose unchanged, no following GO. Then restore positive source
+and compile/upload it. Changing source intentionally resets preserved state.
+
+USB remains unresolved: read-failed/write I/O error, offline even after user
+reconnected cable and bounded daemon recovery attempts. Latest recovery21:30:34
+device-missing. RC+ Sin conexion, no active task/popup. Do not loop daemon restarts
+or ask repeated authorization without new evidence. Do not switch to wireless
+automatically. Positive tests completed before this separate drop.
+
+ADB guard rejects implicit startup when CSIDL_PROFILE lookup fails under restricted
+token; an existing daemon remains usable. Start native daemon with valid user
+token outside restricted environment. This does NOT resolve repeated Android
+authorization or physical USB stability. No keys were read, copied or changed.
+See docs/superpowers/reports/2026-12-24-preserved-inventory.md for full evidence.
+
+Requested increment:7/8 plan items closed; final negative/restore item pending.
+Broader workstream remains4/10 fully closed; broader types/Module, ByRef/recursion,
+CP/Accel%, motor/config, compiled-only feasibility and USB recovery still open.
+
 ## Active request: finish remaining SPEL/controller capabilities
 
 ### Latest checkpoint: Preserve, Redim and local arrays (21:18)

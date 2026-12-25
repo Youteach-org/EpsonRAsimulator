@@ -26,8 +26,8 @@
 - [x] Source/runtime tests: local scope/reentry/shadowing, Redim bounds expressions, UBound, preserved shared visibility and native Run reset distinction.
 - [x] Wire Android app-private persistence and capability description; report persistence failures rather than fake success.
 - [x] Review lifecycle, aliasing, allocation and failure paths; run full regression suite and assemble APK in one build lane.
-- [ ] Install fast with digest verification, execute distinct inventory-route fixture in owned RC+ lab on Android.
-- [ ] Verify repeated Run retained counter, local reset, resize values and visible movement. Restart Android app and reload identical project to verify durable retention.
+- [x] Install fast with digest verification, execute distinct inventory-route fixture in owned RC+ lab on Android.
+- [x] Verify repeated Run retained counter, local reset, resize values and visible movement. Restart Android app and reload identical project to verify durable retention.
 - [ ] Verify negative allocation/index path leaves pose/data safe; restore useful fixture, update HANDOFF/plan/report and push GitHub.
 
 ## Evidence and progress

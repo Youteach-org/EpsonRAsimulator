@@ -3,7 +3,8 @@
 ## Scope
 
 Global Preserve Integer/Real, numeric local arrays, Redim with/without Preserve,
-and UBound are the current implementation scope. Hardware acceptance is pending.
+and UBound are the current implementation scope. Positive hardware acceptance passed;
+the negative allocation case is tracked separately below.
 Only the owned RAUsbLab project may be replaced with these fixtures. The user's
 robotics project and any physical controller remain outside this test.
 
@@ -16,9 +17,31 @@ rejection before movement. Persistence failure/corruption paths are also tested.
 APK assembled and installed on Android via normal fast ADB push: 56,195,100 bytes,
 1.281s overall, matching digest, pm install Success. Installation is not execution
 acceptance. Native compilation reached linking but USB loss prevented upload;
-the hardware sequence below remains pending.
+the later successful hardware results are recorded below.
 
-## Expected hardware sequence
+## Hardware evidence and remaining sequence
+
+Hardware checkpoint: native RC+ compiled and uploaded successfully21:21:42.
+Run1 started21:22:05 and completed21:22:26. Android joint UI was observed in
+motion and ended at (35,-15,25,15,20,-35). Native RC+ I/O Monitor read byte9=61.
+Run2 started21:23:14 and completed21:23:35 without recompilation; Android ended at
+(-25,-25,45,-20,35,25), with native byte9=62. The reversed route and counter verify
+retained globals/history while ordinary globals and helper locals reset.
+
+With no task running, RC+ was disconnected and the Android process force-stopped
+and relaunched (no data clearing). Visual Lab/server was reopened, USB reconnected
+and identical source compiled/uploaded successfully21:26:02. Run3 executed
+21:26:27-21:26:48; Android ended at (35,-15,25,15,20,-35), native byte9=63.
+This verifies durable preserved count, resized history and values across process
+restart and identical-project upload. I/O Monitor briefly showed Not Responding
+while loading, then recovered and displayed63 without intervention.
+
+Negative fixture initially failed native parsing because a direct copy retained
+LF-only lines; normalize fixture text to ASCII/CRLF for the Windows RC+ compiler.
+After normalization, compile/upload succeeded21:28:17. USB read failure21:28:21
+occurred BEFORE starting this negative test; it is not counted as passed.
+ADB startup guard ba72440 is pushed with77 Python tests passing; repeated USB
+authorization and transport drops remain separate unresolved issues.
 
 1. Install the validated APK by fast ADB transfer; compare local/remote digest.
 2. Compile/upload UsbPersistentInventory.prg from RC+ with USB selected.
