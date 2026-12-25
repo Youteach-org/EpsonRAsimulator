@@ -7,6 +7,17 @@ and UBound are the current implementation scope. Hardware acceptance is pending.
 Only the owned RAUsbLab project may be replaced with these fixtures. The user's
 robotics project and any physical controller remain outside this test.
 
+## Verified software and installation
+
+Full regression: 200 suites, 1080 tests, 1079 passed, one skipped, zero failures
+or errors. Host tests cover repeated Run, ordinary-global reset, fresh function
+locals, resized preserved history, repository/runtime recreation and allocation
+rejection before movement. Persistence failure/corruption paths are also tested.
+APK assembled and installed on Android via normal fast ADB push: 56,195,100 bytes,
+1.281s overall, matching digest, pm install Success. Installation is not execution
+acceptance. Native compilation reached linking but USB loss prevented upload;
+the hardware sequence below remains pending.
+
 ## Expected hardware sequence
 
 1. Install the validated APK by fast ADB transfer; compare local/remote digest.

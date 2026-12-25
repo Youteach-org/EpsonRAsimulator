@@ -37,6 +37,7 @@ class SpelVariableStore private constructor(
     constructor(lifetime:SpelVariableLifetime):this(lifetime,emptyMap())
     companion object {
         val EMPTY_GLOBAL=SpelVariableStore(SpelVariableLifetime.GLOBAL)
+        val EMPTY_PRESERVED=SpelVariableStore(SpelVariableLifetime.PRESERVED)
         fun fromSnapshot(snapshot:SpelVariableSnapshot):SpelVariableStore {
             require(snapshot.entries.size<=snapshot.lifetime.numericLimit)
             val declarations=snapshot.entries.map {entry->

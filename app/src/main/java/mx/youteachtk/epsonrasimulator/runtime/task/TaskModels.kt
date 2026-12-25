@@ -34,6 +34,17 @@ data class DebugSourceLocation(
 sealed interface SimAction {
     val sourceRange: SourceRange?
 
+    data class EnterLocalFrame(val scope:String,val declarations:List<mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableDeclaration>,val scalarCount:Int,override val sourceRange:SourceRange?=null):SimAction {
+        init {require(scope.length in 1..130 && scalarCount in 0..2000)}
+    }
+    data class LeaveLocalFrame(val scope:String,override val sourceRange:SourceRange?=null):SimAction
+    data class AssignArray(val target:TaskArrayReference,val indices:List<TaskNumericExpression>,val expression:TaskNumericExpression,override val sourceRange:SourceRange?=null):SimAction {
+        init {TaskNumericExpression.StoredElement(target,indices).validate();expression.validate()}
+    }
+    data class ResizeArray(val target:TaskArrayReference,val bounds:List<TaskNumericExpression>,val preserve:Boolean,override val sourceRange:SourceRange?=null):SimAction {
+        init {require(bounds.size in 1..3);bounds.forEach {it.validate()}}
+    }
+
     data class ExecuteMotion(val command: TaskMotionCommand,override val sourceRange: SourceRange? = null): SimAction
 
     data class JumpTo(val targetIndex: Int, override val sourceRange: SourceRange? = null): SimAction
@@ -250,6 +261,7 @@ data class SimTaskState(
     val statusBeforePause: TaskStatus? = null,
     val suppressBreakpointOnce: Int? = null,
     val numericValues: Map<String,Double> = emptyMap(),
+    val localFrames:Map<String,TaskLocalFrame> = emptyMap(),
     val failureMessage: String? = null,
     val motionEnvironment: TaskMotionEnvironment = program.initialMotionEnvironment,
     val pendingMotionPlan: List<SimAction.MoveJoints>? = null,
@@ -277,6 +289,7 @@ data class TaskRuntimeState(
     val order: List<TaskId> = emptyList(),
     val tasks: Map<TaskId, SimTaskState> = emptyMap(),
     val globalVariables:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,
+    val preservedVariables:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,
     val globalProjectId:String?=null
 ) {
     init {
@@ -350,7 +363,7 @@ private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
         is SimAction.ExecuteMotion -> throw IllegalArgumentException("Runtime motion requires the canonical coordinator")
         is SimAction.JumpTo, is SimAction.BranchTo -> throw IllegalArgumentException("Canonical control flow has no legacy equivalent")
-        is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
+        is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.EnterLocalFrame, is SimAction.LeaveLocalFrame, is SimAction.AssignArray, is SimAction.ResizeArray, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(
                 index = address.value,

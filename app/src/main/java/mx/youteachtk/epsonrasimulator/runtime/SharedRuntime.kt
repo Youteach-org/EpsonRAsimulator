@@ -24,6 +24,8 @@ class SharedRuntime(
     initialState: SharedRuntimeState,
     private val mountSchoolGripperOnRestore: Boolean = false
 ) {
+    private var preservedCommitHandler:((String,mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore)->Unit)?=null
+    fun setPreservedCommitHandler(handler:((String,mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore)->Unit)?) {preservedCommitHandler=handler}
     private val listeners = linkedSetOf<(SharedRuntimeState) -> Unit>()
 
     var state: SharedRuntimeState = initialState
@@ -300,24 +302,26 @@ class SharedRuntime(
                 )
 
             is RuntimeCommand.LoadTask -> {
-                require(command.globals==null || current.taskState.tasks.values.none {it.status !in setOf(TaskStatus.READY,TaskStatus.FINISHED,TaskStatus.ABORTED)}) {"Cannot replace globals while tasks are active"}
+                require(command.globals==null && command.preserved==null || current.taskState.tasks.values.none {it.status !in setOf(TaskStatus.READY,TaskStatus.FINISHED,TaskStatus.ABORTED)}) {"Cannot replace globals while tasks are active"}
                 val loaded=current.withSimulation(SimulationCoordinator.loadTask(current.simulationDomain(),command.program))
-                if(command.globals==null) loaded else {
-                    require(command.globals.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.GLOBAL)
-                    loaded.copy(taskState=loaded.taskState.copy(globalVariables=command.globals,globalProjectId=command.globalProjectId))
+                if(command.globals==null && command.preserved==null) loaded else {
+                    require(command.globals==null || command.globals.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.GLOBAL)
+                    require(command.preserved==null || command.preserved.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.PRESERVED)
+                    loaded.copy(taskState=loaded.taskState.copy(globalVariables=command.globals ?: current.taskState.globalVariables,preservedVariables=command.preserved ?: current.taskState.preservedVariables,globalProjectId=command.globalProjectId))
                 }
             }
             is RuntimeCommand.ReloadTerminalTask -> {
-                require(command.globals==null || current.taskState.tasks.values.none {it.status !in setOf(TaskStatus.READY,TaskStatus.FINISHED,TaskStatus.ABORTED)}) {"Cannot replace globals while tasks are active"}
+                require(command.globals==null && command.preserved==null || current.taskState.tasks.values.none {it.status !in setOf(TaskStatus.READY,TaskStatus.FINISHED,TaskStatus.ABORTED)}) {"Cannot replace globals while tasks are active"}
                 val id = command.expected.id
                 val task = requireNotNull(current.taskState.tasks[id])
                 require(task.program === command.expected && command.replacement.id == id)
                 require(task.status in setOf(TaskStatus.FINISHED, TaskStatus.ABORTED) && current.motionOwner != id)
                 val unloaded = current.taskState.copy(order = current.taskState.order.filter { it != id },tasks = current.taskState.tasks - id)
                 val loaded=TaskRuntime.load(unloaded,command.replacement).copy(order=current.taskState.order)
-                if(command.globals==null) current.copy(taskState=loaded) else {
-                    require(command.globals.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.GLOBAL)
-                    current.copy(taskState=loaded.copy(globalVariables=command.globals,globalProjectId=command.globalProjectId))
+                if(command.globals==null && command.preserved==null) current.copy(taskState=loaded) else {
+                    require(command.globals==null || command.globals.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.GLOBAL)
+                    require(command.preserved==null || command.preserved.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.PRESERVED)
+                    current.copy(taskState=loaded.copy(globalVariables=command.globals ?: current.taskState.globalVariables,preservedVariables=command.preserved ?: current.taskState.preservedVariables,globalProjectId=command.globalProjectId))
                 }
             }
 
@@ -480,6 +484,24 @@ class SharedRuntime(
         if (next.motionOwner == mx.youteachtk.epsonrasimulator.runtime.training.TrainingSequence.TASK_ID &&
             TrainingCellFactory.PART_ID in next.workcellState.attachments) {
             next = next.copy(trainingGraspSucceeded = true)
+        }
+        // Terminal transitions release function-local storage, including collision aborts.
+        if(next.taskState.tasks.values.any {it.status in setOf(TaskStatus.ABORTED,TaskStatus.FINISHED) && it.localFrames.isNotEmpty()}) {
+            next=next.copy(taskState=next.taskState.copy(tasks=next.taskState.tasks.mapValues {(_,task)->
+                if(task.status in setOf(TaskStatus.ABORTED,TaskStatus.FINISHED)) task.copy(localFrames=emptyMap()) else task
+            }))
+        }
+        val projectId=next.taskState.globalProjectId
+        val commit=preservedCommitHandler
+        if(commit!=null && projectId!=null && (next.taskState.preservedVariables !== current.taskState.preservedVariables || projectId!=current.taskState.globalProjectId)) {
+            try {commit(projectId,next.taskState.preservedVariables)} catch(failure:Exception) {
+                val failed=next.taskState.tasks.filter {(id,task)->task!=current.taskState.tasks[id] || task.status in setOf(TaskStatus.RUNNING,TaskStatus.WAITING,TaskStatus.PAUSED,TaskStatus.HALTED)}.mapValues {(_,task)->
+                    task.copy(status=TaskStatus.ABORTED,localFrames=emptyMap(),waitingReason=null,delayDeadlineMillis=null,statusBeforePause=null,
+                        pendingMotionPlan=null,pendingMotionSegment=0,failureMessage="Preserved persistence failed: ${failure.message ?: "storage error"}")
+                }
+                next=current.copy(taskState=current.taskState.copy(order=(current.taskState.order+failed.keys).distinct(),tasks=current.taskState.tasks+failed),
+                    motion=null,motionOwner=null,motionSingleStep=false,clockState=mx.youteachtk.epsonrasimulator.runtime.clock.SimulationClock.pause(current.clockState))
+            }
         }
         if (next != current) {
             state = next

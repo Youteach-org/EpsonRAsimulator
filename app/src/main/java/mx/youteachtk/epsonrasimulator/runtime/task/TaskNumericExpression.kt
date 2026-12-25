@@ -7,6 +7,8 @@ import mx.youteachtk.epsonrasimulator.runtime.io.IoState
 
 /** Bounded arithmetic over task locals and one immutable I/O snapshot. */
 sealed interface TaskNumericExpression {
+    data class StoredElement(val target:TaskArrayReference,val indices:List<TaskNumericExpression> = emptyList()):TaskNumericExpression
+    data class ArrayUpperBound(val target:TaskArrayReference,val dimension:TaskNumericExpression=Number(1.0)):TaskNumericExpression
     data class GlobalElement(val name:String,val indices:List<TaskNumericExpression> = emptyList()): TaskNumericExpression
     data class InputBit(val address: Int): TaskNumericExpression
     data class InputByte(val port: Int): TaskNumericExpression
@@ -22,6 +24,8 @@ sealed interface TaskNumericExpression {
             val (item,depth)=pending.removeLast()
             require(++nodes<=128 && depth<=64) { "Numeric expression exceeds its budget" }
             when(item) {
+                is StoredElement -> {require(item.indices.size<=3);item.indices.forEach {pending.add(it to depth+1)}}
+                is ArrayUpperBound -> pending.add(item.dimension to depth+1)
                 is GlobalElement -> {canonicalVariableName(item.name);require(item.indices.size<=3);item.indices.forEach {pending.add(it to depth+1)}}
                 is InputBit -> require(item.address in 0..4095)
                 is InputByte -> require(item.port in 0..511)
@@ -32,9 +36,11 @@ sealed interface TaskNumericExpression {
             }
         }
     }
-    fun value(variables: Map<String,Double>, ioState: IoState, globals:SpelVariableStore=SpelVariableStore.EMPTY_GLOBAL): Double {
+    fun value(variables: Map<String,Double>, ioState: IoState, globals:SpelVariableStore=SpelVariableStore.EMPTY_GLOBAL, preserved:SpelVariableStore=SpelVariableStore.EMPTY_GLOBAL, localFrames:Map<String,TaskLocalFrame> = emptyMap()): Double {
         validate()
         fun evaluate(item: TaskNumericExpression): Double = when(item) {
+            is StoredElement -> item.target.store(globals,preserved,localFrames).read(item.target.name,item.indices.map {checkedArrayIndex(evaluate(it))}).toExactDouble()
+            is ArrayUpperBound -> item.target.store(globals,preserved,localFrames).upperBound(item.target.name,checkedArrayIndex(evaluate(item.dimension))).toDouble()
             is GlobalElement -> globals.read(item.name,item.indices.map {checkedArrayIndex(evaluate(it))}).toExactDouble()
             is InputBit -> if(IoRuntime.input(ioState,DigitalIoAddress(item.address))) 1.0 else 0.0
             is InputByte -> (0..7).sumOf {bit -> if(IoRuntime.input(ioState,DigitalIoAddress(item.port*8+bit))) 1 shl bit else 0}.toDouble()
@@ -83,6 +89,8 @@ internal fun checkedArrayIndex(value:Double):Int {
 internal fun TaskNumericExpression.snapshot():TaskNumericExpression {
     validate()
     fun copy(node:TaskNumericExpression):TaskNumericExpression=when(node) {
+        is TaskNumericExpression.StoredElement -> node.copy(indices=java.util.Collections.unmodifiableList(node.indices.map(::copy)))
+        is TaskNumericExpression.ArrayUpperBound -> node.copy(dimension=copy(node.dimension))
         is TaskNumericExpression.GlobalElement -> node.copy(indices=java.util.Collections.unmodifiableList(node.indices.map(::copy)))
         is TaskNumericExpression.Binary -> node.copy(left=copy(node.left),right=copy(node.right))
         else -> node

@@ -7,8 +7,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 internal object EpsonRuntimeSourceCompiler {
  class CompilationBudget {private var visits=0;fun visit() {require(++visits<=16384) { "Function expansion budget exceeded" }}}
- fun compile(entry:FunctionDefinition,functions:Map<String,FunctionDefinition>,budget:CompilationBudget=CompilationBudget(),globals:Set<String> = emptySet())=Compiler(functions,budget,globals).run(entry)
- private class Compiler(private val functions:Map<String,FunctionDefinition>,private val budget:CompilationBudget,private val globals:Set<String>) {
+ fun compile(entry:FunctionDefinition,functions:Map<String,FunctionDefinition>,budget:CompilationBudget=CompilationBudget(),globals:Set<String> = emptySet(),preserved:Set<String> = emptySet())=Compiler(functions,budget,globals,preserved).run(entry)
+ private class Compiler(private val functions:Map<String,FunctionDefinition>,private val budget:CompilationBudget,private val globals:Set<String>,private val preserved:Set<String>) {
   private val code=mutableListOf<SimAction>()
   private var nextId=0
   private val zero=TaskNumericExpression.Number(0.0)
@@ -25,9 +25,10 @@ internal object EpsonRuntimeSourceCompiler {
    budget.visit()
    require(d.name !in stack && stack.size<32) { "Recursive functions are not supported" };require(args.size==d.parameters.size)
    val f=Frame(d,scope,stack+d.name)
+   emit(SimAction.EnterLocalFrame(scope,d.arrays.values.toList(),d.types.size))
    d.types.keys.forEach {assign(f,it,zero,initial=true)}
    d.parameters.zip(args).forEach {(p,v)->assign(f,p.name,v,p.type)}
-   statements(d.body,f);f.exits.forEach {patch(it,code.size)}
+   statements(d.body,f);f.exits.forEach {patch(it,code.size)};emit(SimAction.LeaveLocalFrame(scope))
    return d.returnType?.let {variable(f,d.name)}
   }
   private fun call(name:String,args:List<EpsonNumericExpression>,f:Frame,needsValue:Boolean):TaskNumericExpression? {
@@ -35,8 +36,11 @@ internal object EpsonRuntimeSourceCompiler {
    val values=args.map {capture(numeric(it,f),f)}
    return function(d,"@call${nextId++}",values,f.stack)
   }
+  private fun reference(name:String,f:Frame)=TaskArrayReference(name,localScope=if(name in f.definition.arrays) f.scope else null,preserved=name in preserved && name !in f.definition.arrays)
   private fun numeric(v:EpsonNumericExpression,f:Frame):TaskNumericExpression=when(v) {
-   is EpsonNumericExpression.Indexed -> TaskNumericExpression.GlobalElement(v.name,v.indices.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
+   is EpsonNumericExpression.Indexed -> TaskNumericExpression.StoredElement(reference(v.name,f),v.indices.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
+   is EpsonNumericExpression.UpperBound -> TaskNumericExpression.ArrayUpperBound(reference(v.name,f),numeric(v.dimension,f))
+   is EpsonNumericExpression.Variable -> if(v.name in preserved && v.name !in f.definition.types) TaskNumericExpression.StoredElement(reference(v.name,f)) else v.runtime(f.scope,globals=globals-f.definition.types.keys)
    is EpsonNumericExpression.UserCall -> requireNotNull(call(v.name,v.arguments,f,true))
    is EpsonNumericExpression.Binary -> {val a=numeric(v.a,f);val saved=if(v.hasUserCall()) capture(a,f) else a;TaskNumericExpression.Binary(v.op,saved,numeric(v.b,f))}
    else -> v.runtime(f.scope,globals=globals-f.definition.types.keys)
@@ -49,7 +53,13 @@ internal object EpsonRuntimeSourceCompiler {
    is EpsonInputCondition.Binary -> hasCalls(v.left) || hasCalls(v.right)
   }
   private fun condition(v:EpsonInputCondition,f:Frame):DigitalInputCondition =
-   if(hasCalls(v)) capturedCondition(v,f) else v.resolve(emptyMap(),f.scope,globals-f.definition.types.keys)
+   if(hasCalls(v)) capturedCondition(v,f) else plainCondition(v,f)
+  private fun plainCondition(v:EpsonInputCondition,f:Frame):DigitalInputCondition=when(v) {
+   is EpsonInputCondition.Comparison -> comparison(numeric(v.left,f),v.operator,numeric(v.right,f))
+   is EpsonInputCondition.Input -> v.resolve(emptyMap(),f.scope,globals-f.definition.types.keys)
+   is EpsonInputCondition.Not -> DigitalInputCondition.Not(plainCondition(v.operand,f))
+   is EpsonInputCondition.Binary -> if(v.and) DigitalInputCondition.And(plainCondition(v.left,f),plainCondition(v.right,f)) else DigitalInputCondition.Or(plainCondition(v.left,f),plainCondition(v.right,f))
+  }
   private fun capturedCondition(v:EpsonInputCondition,f:Frame):DigitalInputCondition=when(v) {
    is EpsonInputCondition.Comparison -> {val a=capture(numeric(v.left,f),f);val b=capture(numeric(v.right,f),f);comparison(a,v.operator,b)}
    is EpsonInputCondition.Input -> {val input=v.resolve(emptyMap(),f.scope,globals-f.definition.types.keys) as DigitalInputCondition.Input;comparison(capture(TaskNumericExpression.InputBit(input.address.value),f),NumericComparison.EQUAL,TaskNumericExpression.Number(if(input.expected) 1.0 else 0.0))}
@@ -82,9 +92,10 @@ internal object EpsonRuntimeSourceCompiler {
    for(s in body) {
     budget.visit()
     when(s) {
+    is Statement.Resize -> {val bounds=s.bounds.map {capture(numeric(it,f),f)};emit(SimAction.ResizeArray(reference(s.name,f),bounds,s.preserve))}
     is Statement.AssignGlobal -> {
      val indices=s.indices.map {capture(numeric(it,f),f)}
-     emit(SimAction.AssignGlobal(s.name,indices,numeric(s.expression,f)))
+     emit(SimAction.AssignArray(reference(s.name,f),indices,numeric(s.expression,f)))
     }
     is Statement.Assign -> assign(f,s.name,numeric(s.expression,f))
     is Statement.OutputByte -> {val port=s.port.value(emptyMap());require(port==floor(port) && port in 0.0..511.0);emit(SimAction.SetOutputByte(port.toInt(),numeric(s.expression,f)))}

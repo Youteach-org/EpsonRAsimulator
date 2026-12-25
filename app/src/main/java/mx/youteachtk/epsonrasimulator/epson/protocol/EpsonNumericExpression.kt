@@ -5,6 +5,9 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskNumericExpression
 
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
+    data class UpperBound(val name:String,val dimension:EpsonNumericExpression=Number(1.0)):EpsonNumericExpression {
+        override fun value(variables:Map<String,Double>):Double=throw IllegalArgumentException("UBound requires runtime execution")
+    }
     data class Indexed(val name:String,val indices:List<EpsonNumericExpression>):EpsonNumericExpression {
         override fun value(variables:Map<String,Double>):Double=throw IllegalArgumentException("Global array requires runtime execution")
     }
@@ -12,6 +15,7 @@ internal sealed interface EpsonNumericExpression {
         override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Function call requires runtime execution")
     }
     fun hasUserCall(): Boolean = when(this) {
+        is UpperBound -> dimension.hasUserCall()
         is Indexed -> indices.any {it.hasUserCall()}
         is UserCall -> true
         is Binary -> a.hasUserCall() || b.hasUserCall()
@@ -40,6 +44,7 @@ internal sealed interface EpsonNumericExpression {
         }
     }
     fun runtime(scope: String, variables: Map<String,Double> = emptyMap(), globals:Set<String> = emptySet()): TaskNumericExpression = when(this) {
+        is UpperBound -> throw IllegalArgumentException("UBound must be lowered to runtime metadata")
         is Indexed -> {require(name in globals);TaskNumericExpression.GlobalElement(name,indices.map {it.runtime(scope,variables,globals)})}
         is UserCall -> throw IllegalArgumentException("Function calls must be lowered to instructions")
         is Output -> {
@@ -60,7 +65,7 @@ internal sealed interface EpsonNumericExpression {
 
     fun knownValue(variables: Map<String,Double>): Double? {
         fun known(item: EpsonNumericExpression): Boolean = when(item) {
-            is Indexed, is Input, is Output, is UserCall -> false
+            is UpperBound, is Indexed, is Input, is Output, is UserCall -> false
             is Number -> true
             is Variable -> item.name in variables
             is Binary -> known(item.a) && known(item.b)
@@ -85,6 +90,12 @@ internal sealed interface EpsonNumericExpression {
                 val name=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
                 require(name!=null); at+=name.value.length
                 val key=name.value.lowercase(Locale.ROOT)
+                if(key=="ubound" && take('(')) {
+                    skip();val array=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
+                    require(array!=null);at+=array.value.length;val arrayName=array.value.lowercase(Locale.ROOT);require(arrayName in names)
+                    val dimension=if(take(',')) sum(depth+1) else Number(1.0);require(take(')'))
+                    return UpperBound(arrayName,dimension)
+                }
                 if((key=="sw" || key=="in" || key=="out") && take('(')) {
                     val address=sum(depth+1);require(take(')'))
                     return if(key=="out") Output(address) else Input(key=="in",address)

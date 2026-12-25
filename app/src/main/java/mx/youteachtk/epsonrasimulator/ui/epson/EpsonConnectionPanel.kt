@@ -52,7 +52,7 @@ fun EpsonConnectionPanel(
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("SPEL parcial desde RC+: variables locales y Global Integer/Real, arreglos globales de hasta 3 dimensiones, For/Next y Do/Loop, funciones con parámetros y retorno, Go/Move con valores calculados, puntos, Local y Tool, Speed/SpeedS/AccelS y Move ROT con SpeedR/AccelR, Wait, E/S y condiciones. Pausa, continuar y detener sobre el simulador.")
+                Text("SPEL parcial: Integer/Real locales y globales, Global Preserve, arreglos de hasta 3 dimensiones, Redim y UBound. Bucles, funciones, Go/Move calculados, puntos, Local/Tool, velocidad, E/S y pausa/continuación.")
                 Text("Transporte manual. USB es el predeterminado; no hay cambio automático.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = transport == "USB", enabled = !status.running && !busy,

@@ -30,7 +30,7 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
  * nested/continuation decision levels; no sensor is sampled while planning. Compiled Epson .obj
  * files are never interpreted; source must be present. Unknown syntax fails closed.
  */
-class EpsonSourceProgramController(private val runtime: SharedRuntime, private val files: EpsonProjectFileStore) {
+class EpsonSourceProgramController(private val runtime: SharedRuntime, private val files: EpsonProjectFileStore, private val preservedRepository:PreservedVariableRepository?=null) {
     private val id=TaskId("epson-source-program")
     private sealed interface Step {
         data class ActionBlock(val actions: List<SimAction>): Step
@@ -54,6 +54,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val rotationAcceleration: Double? = null,
         val rotationDeceleration: Double? = null
     )
+    private var preservedDeclarations:List<SpelVariableDeclaration> = emptyList()
     private var globalDeclarations:List<SpelVariableDeclaration> = emptyList()
     private var globalProjectId:String = ""
     private var requiredArguments: Set<String> = emptySet()
@@ -91,7 +92,9 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             val tables=snapshot.filterKeys {it.endsWith(".pts")}.mapValues {EpsonPointTable.parse(it.value)}
             val compiled=compile(snapshot)
             globalProjectId=java.security.MessageDigest.getInstance("SHA-256").run {
-                snapshot.toSortedMap().forEach {(path,bytes)->
+                val projectName=files.activeProjectName().orEmpty().toByteArray(Charsets.UTF_8)
+                update(java.nio.ByteBuffer.allocate(4).putInt(projectName.size).array());update(projectName)
+                snapshot.filterKeys {it.endsWith(".prg") || it.endsWith(".pts")}.toSortedMap().forEach {(path,bytes)->
                     val name=path.toByteArray(Charsets.UTF_8)
                     update(java.nio.ByteBuffer.allocate(4).putInt(name.size).array());update(name)
                     update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array());update(bytes)
@@ -236,13 +239,29 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         return try {
             val globals=if(resetGlobals || state.taskState.globalProjectId!=globalProjectId)
                 SpelVariableStore(SpelVariableLifetime.GLOBAL).declare(*globalDeclarations.toTypedArray()) else state.taskState.globalVariables
-            runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next,globals,globalProjectId) else RuntimeCommand.ReloadTerminalTask(existing,next,globals,globalProjectId))
+            val preserved=if(state.taskState.globalProjectId==globalProjectId) state.taskState.preservedVariables else {
+                val loaded=preservedRepository?.load(globalProjectId)
+                if(loaded==null) SpelVariableStore(SpelVariableLifetime.PRESERVED).declare(*preservedDeclarations.toTypedArray())
+                else {
+                    require(loaded.lifetime==SpelVariableLifetime.PRESERVED)
+                    val entries=loaded.exportSnapshot().entries.associateBy {it.name.lowercase(Locale.ROOT)}
+                    require(entries.keys==preservedDeclarations.map {it.name.lowercase(Locale.ROOT)}.toSet()) {"Preserved schema mismatch"}
+                    preservedDeclarations.forEach {declaration ->
+                        val entry=entries.getValue(declaration.name.lowercase(Locale.ROOT))
+                        require(entry.type==declaration.type && entry.upperBounds.size==declaration.upperBounds.size) {"Preserved schema mismatch"}
+                    }
+                    loaded
+                }
+            }
+            runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next,globals,globalProjectId,preserved) else RuntimeCommand.ReloadTerminalTask(existing,next,globals,globalProjectId,preserved))
             ownedProgram=runtime.state.taskState.tasks.getValue(id).program
             owner=peer
+            if(runtime.state.taskState.tasks[id]?.failureMessage?.startsWith("Preserved persistence failed")==true) return false
             runtime.dispatch(RuntimeCommand.StartTask(id))
+            if(runtime.state.taskState.tasks[id]?.failureMessage?.startsWith("Preserved persistence failed")==true) return false
             runtime.dispatch(RuntimeCommand.StartClock)
             true
-        } catch (_: IllegalArgumentException) {
+        } catch (_: java.io.IOException) {false} catch (_: IllegalArgumentException) {
             disconnect(peer); false
         }
     }
@@ -286,7 +305,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val definitions=linkedMapOf<String,MutableList<Instruction>>()
         var instructions=0
         val expanded=EpsonStructuredSource.expand(snapshot)
-        globalDeclarations=expanded.globals
+        globalDeclarations=expanded.globals.filter {it.name.lowercase(Locale.ROOT) !in expanded.preserved}
+        preservedDeclarations=expanded.globals.filter {it.name.lowercase(Locale.ROOT) in expanded.preserved}
         requiredArguments=expanded.requiredArguments
         val sources=expanded.sources.filterKeys { it.endsWith(".prg") }
         require(sources.isNotEmpty())

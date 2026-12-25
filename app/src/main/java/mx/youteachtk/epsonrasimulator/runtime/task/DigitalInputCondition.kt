@@ -29,10 +29,10 @@ sealed interface DigitalInputCondition {
         }
     }
 
-    fun matches(state: IoState, variables: Map<String,Double> = emptyMap(), globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL): Boolean {
+    fun matches(state: IoState, variables: Map<String,Double> = emptyMap(), globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL, preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL, localFrames:Map<String,TaskLocalFrame> = emptyMap()): Boolean {
         validate()
         fun evaluate(node: DigitalInputCondition): Boolean = when(node) {
-            is Comparison -> node.operator.matches(node.left.value(variables,state,globals),node.right.value(variables,state,globals))
+            is Comparison -> node.operator.matches(node.left.value(variables,state,globals,preserved,localFrames),node.right.value(variables,state,globals,preserved,localFrames))
             is Input -> IoRuntime.input(state,node.address)==node.expected
             is Not -> !evaluate(node.operand)
             is And -> {val left=evaluate(node.left);val right=evaluate(node.right);left && right}

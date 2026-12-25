@@ -120,12 +120,12 @@ internal object TrainingMotionRuntime {
         }
         if(task.status==TaskStatus.WAITING && action is SimAction.ExecuteMotion && action.command.isMotion && task.pendingMotionPlan==null) {
             val planned=try {
-                val plan=RuntimeMotionPlanner.plan(action.command,task.motionEnvironment,task.numericValues,next.ioState,next.jointState,next.taskState.globalVariables)
+                val plan=RuntimeMotionPlanner.plan(action.command,task.motionEnvironment,task.numericValues,next.ioState,next.jointState,next.taskState.globalVariables,next.taskState.preservedVariables,task.localFrames)
                 var seed=next.jointState
                 plan.forEach {segment -> JointMotion(owner,task.actionIndex,seed,segment.target,segment.durationMillis,timing=segment.timing);seed=segment.target}
                 plan
             } catch(failure:IllegalArgumentException) {
-                val failed=task.copy(status=TaskStatus.ABORTED,waitingReason=null,delayDeadlineMillis=null,statusBeforePause=null,
+                val failed=task.copy(status=TaskStatus.ABORTED,localFrames=emptyMap(),waitingReason=null,delayDeadlineMillis=null,statusBeforePause=null,
                     pendingMotionPlan=null,pendingMotionSegment=0,failureMessage=failure.message ?: "Runtime motion planning failed")
                 return next.copy(taskState=next.taskState.copy(tasks=next.taskState.tasks+(owner to failed)),motion=null,motionOwner=null,motionSingleStep=false,clockState=if(next.motionSingleStep) SimulationClock.pause(next.clockState) else next.clockState)
             }

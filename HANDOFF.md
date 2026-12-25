@@ -2,6 +2,57 @@
 
 ## Active request: finish remaining SPEL/controller capabilities
 
+### Latest checkpoint: Preserve, Redim and local arrays (21:18)
+
+Integrated numeric Preserve/Redim/UBound/local arrays are built and installed.
+Full regression: 200 suites, 1080 tests, 1079 passed, one skipped, zero failures
+or errors. Reviewed runtime lifetime, allocation, persistence failures and source
+intrinsic-name collisions. Fast APK push took 1.281s overall, digest matched and
+pm install returned Success. APK SHA256:
+EC5BE78A80B6C8EBCD10979CD57D1D53BF71E3E57AC3BB8D2E0053D17662CEB0.
+
+Actual new inventory execution remains PENDING. RAUsbLab Main.prg contains
+UsbPersistentInventory; earlier native compile reached linking but upload failed
+when USB dropped. Do not treat this as an Android pass. Expected native output
+byte9: 61 then 62, then process restart and identical source reload -> 63.
+
+ADB startup failure isolated: Windows profile API returns empty under the
+restricted token, producing Cannot mkdir '\.android'. Setting ANDROID_USER_HOME
+does not correct ADB's Windows profile lookup. Starting native ADB outside that
+restricted token recovered device state without another authorization at21:17.
+Bridge transport-ready21:17:49; RC+ GUI connection/compile still pending.
+This fixes startup context, NOT proof all USB read-failed drops are resolved.
+User is using laptop; GUI availability question pending. No user program edited.
+
+### Historical continuation checkpoint (20:58; superseded above)
+
+User requested remaining-work list/percentage first, then these three features,
+a distinct actual RC+ Android task, no user-program edits, frequent updates and
+GitHub sync. Reported 4/10 top-level workstream blocks formally closed (40% closure
+count, not total app completeness or effort). Existing partial blocks remain open.
+
+Data/model commit b60c819 is pushed: immutable Redim/UBound, numeric snapshot codec,
+single active-project durable repository with atomic replacement/recovery and
+8 passing new persistence tests. Integrated source/runtime is IN PROGRESS, not
+installed. Agent runtime_language owns parser/runtime/controller; byte_output data
+implementation complete; usb_monitor owns exact inventory fixture +4 host tests.
+Root AppSessionViewModel/MainActivity repository wiring and shorter capability text
+are pending integration/build. Do not ship partial code or count RED as acceptance.
+
+New plan: docs/superpowers/plans/2026-12-24-preserve-redim-local-arrays.md.
+New report: docs/superpowers/reports/2026-12-24-preserved-inventory.md.
+Expected Android positive results: inventory Run61, Run62 reverse path, app process
+restart + same source reload -> Run63. Negative UsbPreservedAllocationGuard should
+retain output2 and pose. Host fixtures currently RED at open pending source support.
+
+RC+ currently Sin conexion, no task, owned RAUsbLab/Main.prg now contains
+UsbPersistentInventory.prg. Native compiler reached linking20:55:57 without syntax
+errors, then automatically tried USB despite offline selection and timed out1807;
+load cancelled20:56:26, popup dismissed. Not a successful upload. Recreate owned
+USB/IP session before next GUI connect. Android old globals APK remains installed,
+Visual Lab open, Demo/Enclosure off, seed(20,-20,35,20,25,-15), ADB online last check.
+No user project touched. Root will install only after full tests and review.
+
 ### Latest checkpoint at 20:32 (supersedes state below)
 
 Implementation commit 6d4e6bd is pushed. Installed `.work/globals-arrays-validated.apk`,

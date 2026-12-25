@@ -42,7 +42,10 @@ class MainActivity : ComponentActivity() {
                     execution = execution
                 )
                 @Suppress("UNCHECKED_CAST")
-                return AppSessionViewModel(bundle, coordinator) as T
+                val preservedVariables = mx.youteachtk.epsonrasimulator.runtime.data.FilePreservedVariableRepository(
+                    File(app.filesDir, "epson-preserved")
+                )
+                return AppSessionViewModel(bundle, coordinator, preservedVariables) as T
             }
         }
     }

@@ -32,7 +32,8 @@ enum class AppExperience {
 
 class AppSessionViewModel(
     initialBundle: AppRuntimeBundle = AppRuntimeFactory.createDefault(mountSchoolGripper = true),
-    val persistence: ProjectPersistenceController? = null
+    val persistence: ProjectPersistenceController? = null,
+    private val preservedVariables: mx.youteachtk.epsonrasimulator.runtime.data.PreservedVariableRepository? = null
 ) : ViewModel() {
     val bundle: AppRuntimeBundle = initialBundle
     private val simulationTicker = SimulationTicker(bundle.runtime, viewModelScope)
@@ -62,7 +63,11 @@ class AppSessionViewModel(
         epsonProtocol.greeting().fieldB, bundle.runtime, epsonIoLayout)
     private val epsonMotion = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonJointMotionController(bundle.runtime)
     private val epsonFiles = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProjectFileStore()
-    private val epsonSourcePrograms = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSourceProgramController(bundle.runtime,epsonFiles)
+    private val epsonSourcePrograms = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSourceProgramController(bundle.runtime,epsonFiles,preservedVariables).also {
+        bundle.runtime.setPreservedCommitHandler(preservedVariables?.let { repository ->
+            { projectId, store -> repository.save(projectId, store) }
+        })
+    }
     val epsonServer = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTcpServer(
         greeting = epsonProtocol::greeting, handler = epsonCommands::exchange).apply {
         // USB enumeration opens the backend before the user presses Connect in RC+.

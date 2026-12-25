@@ -21,11 +21,11 @@
 
 ## Work
 
-- [ ] Store RED/GREEN tests: resize growth/shrink/clear, coordinate retention, rank and budgets, immutable snapshots.
-- [ ] Bounded durable codec/repository tests: round trip, resized shapes, corrupt/truncated/oversize data, atomic replacement and project invalidation.
-- [ ] Source/runtime tests: local scope/reentry/shadowing, Redim bounds expressions, UBound, preserved shared visibility and native Run reset distinction.
-- [ ] Wire Android app-private persistence and capability description; report persistence failures rather than fake success.
-- [ ] Review lifecycle, aliasing, allocation and failure paths; run full regression suite and assemble APK in one build lane.
+- [x] Store RED/GREEN tests: resize growth/shrink/clear, coordinate retention, rank and budgets, immutable snapshots.
+- [x] Bounded durable codec/repository tests: round trip, resized shapes, corrupt/truncated/oversize data, atomic replacement and project invalidation.
+- [x] Source/runtime tests: local scope/reentry/shadowing, Redim bounds expressions, UBound, preserved shared visibility and native Run reset distinction.
+- [x] Wire Android app-private persistence and capability description; report persistence failures rather than fake success.
+- [x] Review lifecycle, aliasing, allocation and failure paths; run full regression suite and assemble APK in one build lane.
 - [ ] Install fast with digest verification, execute distinct inventory-route fixture in owned RC+ lab on Android.
 - [ ] Verify repeated Run retained counter, local reset, resize values and visible movement. Restart Android app and reload identical project to verify durable retention.
 - [ ] Verify negative allocation/index path leaves pose/data safe; restore useful fixture, update HANDOFF/plan/report and push GitHub.

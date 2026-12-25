@@ -12,6 +12,8 @@ class EpsonProjectFileStore {
     private val files = linkedMapOf<String,ByteArray>()
     private val information = mutableMapOf<String,ByteArray>()
     private var writer: Any? = null
+    private var projectName:String? = null
+    @Synchronized fun activeProjectName():String? = projectName
     @Synchronized fun snapshot(): Map<String,ByteArray> = files.mapValues { it.value.copyOf() }
     @Synchronized internal fun acquire(owner: Any): Boolean {
         if (writer != null && writer !== owner) return false
@@ -32,6 +34,7 @@ class EpsonProjectFileStore {
         } else ByteBuffer.wrap(info).order(ByteOrder.LITTLE_ENDIAN).putInt(0,32)
         ByteBuffer.wrap(info).order(ByteOrder.LITTLE_ENDIAN).putInt(4,bytes.size)
         files[name] = bytes.copyOf()
+        if(name.endsWith(".sprj",true)) projectName=name.lowercase(Locale.ROOT)
         information[name] = info
         return true
     }
