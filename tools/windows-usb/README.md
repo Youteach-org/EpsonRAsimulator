@@ -160,9 +160,10 @@ python tools/windows-usb/recover_android_usb.py --adb <adb.exe> --usbip <usbip.e
 ```
 
 Without `--watch`, it performs one recovery attempt. With it, checks run every
-three seconds, each subprocess has a six-second deadline, and only state changes
-are printed as JSON. Stop with Ctrl+C. No service or Windows startup entry is
-installed. Run only one supervisor for the laboratory bridge.
+three seconds when healthy. Consecutive failed checks back off at 3, 6, 12, 24,
+then 30 seconds (capped); a healthy check resets the delay. Each subprocess has
+a six-second deadline, and only state changes are printed as JSON. Stop with
+Ctrl+C. No service or Windows startup entry is installed. Run only one supervisor for the laboratory bridge.
 
 `--adb-backend` is required: `native` supplies `ADB_USB_LEGACY=1` and
 `ADB_LIBUSB=0` only to this helper's ADB child processes. `platform-default`
@@ -179,9 +180,18 @@ It restores only tcp:11002 -> tcp:10001 and imports only loopback bus 1-1.
 Conflicting forwards are reported and never overwritten (`--no-rebind`).
 Offline/unauthorized/missing devices remain waiting; no explicit ADB kill/restart, USB driver
 change, authorization prompt acceptance, RC+ command or motion replay occurs.
-`transport-ready` means the forward and USB import exist, not that Android's
-listener is healthy or RC+ has negotiated a connection. After a real drop,
-acknowledge RC+'s disconnect notice and reconnect its USB profile. A physical
+Before checking/importing USB, the watcher reads the selected tablet's TCP
+listener inventory with `adb -s <serial> shell ss -ltn`. It requires a LISTEN
+entry on port 10001; absent listeners report `android-listener-unavailable`,
+and a failed inventory command reports `android-listener-query-failed`. Both
+wait without attaching USB. This passive check opens no application socket
+and sends no RC+ bytes. If `ss` is unavailable/restricted, recovery waits;
+there is no active-probe fallback. It does not launch the Android server.
+
+`transport-ready` means the listener was present and the forward and USB import
+exist, not that the listener is responsive or RC+ has negotiated a connection.
+The listener can disappear after the snapshot; this is not a liveness guarantee.
+After a real drop, acknowledge RC+'s disconnect notice and reconnect its USB profile. A physical
 link failure still interrupts the current session; this is recovery, not a
 promise of uninterrupted execution through disconnected hardware.
 

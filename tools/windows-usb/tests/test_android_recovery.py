@@ -59,6 +59,7 @@ class RecoveryTests(unittest.TestCase):
             (['adb','devices'],0,'List of devices attached\nLAB device\n'),
             (['adb','forward','--list'],0,''),
             (['adb','-s','LAB','forward','--no-rebind','tcp:11002','tcp:10001'],0,'11002'),
+            (['adb','-s','LAB','shell','ss','-ltn'],0,'LISTEN 0 50 *:10001 *:*'),
             (['usbip','port'],0,''),
             (['usbip','attach','--remote','127.0.0.1','--bus-id','1-1','--once'],0,'attached'),
             (['usbip','port'],0,'Port 01: device in use\n -> usbip://127.0.0.1:3240/1-1\n'),
@@ -70,6 +71,7 @@ class RecoveryTests(unittest.TestCase):
         responses = [
             (['adb','devices'],0,'List of devices attached\nLAB device\n'),
             (['adb','forward','--list'],0,'LAB tcp:11002 tcp:10001\n'),
+            (['adb','-s','LAB','shell','ss','-ltn'],0,'LISTEN 0 50 *:10001 *:*'),
             (['usbip','port'],0,' -> usbip://127.0.0.1:3240/1-1\n'),
         ]
         self.assertEqual(recover('adb','usbip','LAB',self.runner(responses)), 'transport-ready')
@@ -96,14 +98,44 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(recover('adb','usbip','LAB',self.runner(responses)),'adb-query-failed')
         responses=[(['adb','devices'],0,'LAB device'),(['adb','forward','--list'],1,'')]
         self.assertEqual(recover('adb','usbip','LAB',self.runner(responses)),'forward-query-failed')
-        responses=[(['adb','devices'],0,'LAB device'),(['adb','forward','--list'],0,'LAB tcp:11002 tcp:10001'),(['usbip','port'],1,'')]
+        responses=[(['adb','devices'],0,'LAB device'),(['adb','forward','--list'],0,'LAB tcp:11002 tcp:10001'),(['adb','-s','LAB','shell','ss','-ltn'],0,'LISTEN 0 50 *:10001 *:*'),
+            (['usbip','port'],1,'')]
         self.assertEqual(recover('adb','usbip','LAB',self.runner(responses)),'usb-query-failed')
 
     def test_attach_success_without_visible_device_is_not_ready(self):
         responses=[(['adb','devices'],0,'LAB device'),(['adb','forward','--list'],0,'LAB tcp:11002 tcp:10001'),
-                   (['usbip','port'],0,''),(['usbip','attach','--remote','127.0.0.1','--bus-id','1-1','--once'],0,'attached'),
-                   (['usbip','port'],0,'')]
+                   (['adb','-s','LAB','shell','ss','-ltn'],0,'LISTEN 0 50 *:10001 *:*'),
+            (['usbip','port'],0,''),(['usbip','attach','--remote','127.0.0.1','--bus-id','1-1','--once'],0,'attached'),
+            (['usbip','port'],0,'')]
         self.assertEqual(recover('adb','usbip','LAB',self.runner(responses)),'usb-import-unavailable')
+
+    def test_absent_or_unverifiable_android_listener_never_imports(self):
+        for code, output, expected in [
+            (0, 'State Recv-Q Send-Q Local Address:Port Peer Address:Port\n', 'android-listener-unavailable'),
+            (0, 'LISTEN 0 50 *:100010 *:*\n', 'android-listener-unavailable'),
+            (0, 'ESTAB 0 0 127.0.0.1:10001 *:*\n', 'android-listener-unavailable'),
+            (1, '', 'android-listener-query-failed'),
+        ]:
+            with self.subTest(output=output, code=code):
+                responses = [(['adb','devices'],0,'LAB device'),
+                             (['adb','forward','--list'],0,'LAB tcp:11002 tcp:10001'),
+                             (['adb','-s','LAB','shell','ss','-ltn'],code,output)]
+                self.assertEqual(recover('adb','usbip','LAB',self.runner(responses)), expected)
+                self.assertFalse(responses)
+
+    def test_watch_failure_backoff_is_capped_and_resets_after_health(self):
+        executable = str(Path(__file__).resolve())
+        states = ['android-listener-unavailable'] * 7 + ['transport-ready', 'usb-import-unavailable']
+        sleeps = []
+        def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) == len(states):
+                raise KeyboardInterrupt
+        with patch.object(sys, 'argv', ['recover_android_usb.py', '--adb', executable,
+                          '--usbip', executable, '--serial', 'LAB', '--adb-backend', 'native', '--watch']):
+            with patch('recover_android_usb.recover', side_effect=states), patch('recover_android_usb.time.sleep', side_effect=sleep):
+                self.assertEqual(main(), 0)
+        self.assertEqual(sleeps, [3, 6, 12, 24, 30, 30, 30, 3, 3])
 
     def test_timeout_is_bounded_and_reported(self):
         def run(args):

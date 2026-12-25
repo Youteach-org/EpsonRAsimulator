@@ -69,6 +69,15 @@ def _recover(adb, usbip, serial, run):
         result = run([adb, '-s', serial, 'forward', '--no-rebind', 'tcp:11002', 'tcp:10001'])
         if result.returncode:
             return 'forward-unavailable'
+    # Passive Android socket inventory: never connect/send bytes to the RC
+    # listener. An ADB forward can exist while its destination is stopped.
+    result = run([adb, '-s', serial, 'shell', 'ss', '-ltn'])
+    if result.returncode:
+        return 'android-listener-query-failed'
+    if not any(len(parts := line.split()) >= 5 and parts[0] == 'LISTEN'
+               and parts[3].rsplit(':', 1)[-1] == '10001'
+               for line in result.stdout.splitlines()):
+        return 'android-listener-unavailable'
     result = run([usbip, 'port'])
     if result.returncode:
         return 'usb-query-failed'
@@ -90,13 +99,14 @@ def main():
     parser.add_argument('--serial', required=True)
     parser.add_argument('--adb-backend', required=True, choices=('native', 'platform-default'),
                         help='Startup policy if ADB implicitly launches an absent daemon; does not switch a running daemon')
-    parser.add_argument('--watch', action='store_true', help='Check every 3 seconds until stopped')
+    parser.add_argument('--watch', action='store_true', help='Check until stopped; failed checks back off from 3 to 30 seconds')
     args = parser.parse_args()
     if not args.adb.is_file() or not args.usbip.is_file():
         parser.error('ADB and USB/IP executable files must exist')
     if not args.serial or args.serial.startswith('-') or any(c.isspace() for c in args.serial):
         parser.error('A single explicit device serial is required')
     previous = None
+    retry_delay = 3
     adb = str(args.adb.resolve())
     run = recovery_runner(adb, args.adb_backend)
     try:
@@ -108,7 +118,11 @@ def main():
                 previous = state
             if not args.watch:
                 return 0 if state == 'transport-ready' else 1
-            time.sleep(3)
+            if state == 'transport-ready':
+                retry_delay = 3
+            time.sleep(retry_delay)
+            if state != 'transport-ready':
+                retry_delay = min(30, retry_delay * 2)
     except KeyboardInterrupt:
         return 0
 
