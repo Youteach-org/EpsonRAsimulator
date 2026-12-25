@@ -26,7 +26,7 @@ class TaskRuntime(
         program: TaskProgram,
         breakpoints: Set<Int> = emptySet()
     ): TaskSnapshot {
-        require(program.actions.none { it is SimAction.JumpTo || it is SimAction.BranchTo || it is SimAction.SetOutputByte || it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.AssignNumeric }) {
+        require(program.actions.none { it is SimAction.ExecuteMotion || it is SimAction.JumpTo || it is SimAction.BranchTo || it is SimAction.SetOutputByte || it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.AssignNumeric }) {
             "Training motion requires the canonical simulation coordinator"
         }
         require(id !in tasks) {
@@ -244,9 +244,10 @@ class TaskRuntime(
                         actions = program.actions.map { action ->
                             if (action is SimAction.MoveJoints) {
                                 action.copy(target = JointState(action.target.values.toList()))
-                            } else action
+                            } else if(action is SimAction.ExecuteMotion) action.copy(command=action.command.copy(operands=action.command.operands.toList())) else action
                         },
-                        legacyLocations = program.legacyLocations.toList()
+                        legacyLocations = program.legacyLocations.toList(),
+                        initialMotionEnvironment = program.initialMotionEnvironment.snapshot()
                     ))
                 )
             )
@@ -438,6 +439,7 @@ class TaskRuntime(
                 id,
                 task.copy(
                     status = TaskStatus.ABORTED,
+                    pendingMotionPlan = null, pendingMotionSegment = 0,
                     waitingReason = null,
                     delayDeadlineMillis = null,
                     statusBeforePause = null
@@ -536,6 +538,7 @@ class TaskRuntime(
                     ?: return true
 
             return when (action) {
+                is SimAction.ExecuteMotion -> !action.command.isMotion
                 is SimAction.MoveJoints, is SimAction.WaitForGripper -> false
                 is SimAction.WaitForInput ->
                     IoRuntime.input(
@@ -572,6 +575,12 @@ class TaskRuntime(
             return try { when (
                 val action = task.program.actions[task.actionIndex]
             ) {
+                is SimAction.ExecuteMotion -> if(action.command.isMotion) {
+                    task.copy(status=TaskStatus.WAITING,waitingReason=TaskWaitingReason.Motion,delayDeadlineMillis=null) to ioState
+                } else {
+                    val environment=mx.youteachtk.epsonrasimulator.runtime.motion.RuntimeMotionPlanner.configure(task.motionEnvironment,action.command,task.numericValues,ioState)
+                    task.copy(status=TaskStatus.RUNNING,actionIndex=task.actionIndex+1,motionEnvironment=environment,waitingReason=null,delayDeadlineMillis=null) to ioState
+                }
                 is SimAction.JumpTo -> task.copy(status=TaskStatus.RUNNING, actionIndex=action.targetIndex, waitingReason=null,delayDeadlineMillis=null) to ioState
                 is SimAction.BranchTo -> task.copy(status=TaskStatus.RUNNING, actionIndex=if(action.condition.matches(ioState,task.numericValues)) task.actionIndex+1 else action.falseTargetIndex,waitingReason=null,delayDeadlineMillis=null) to ioState
                 is SimAction.AssignNumeric -> {
@@ -678,8 +687,8 @@ class TaskRuntime(
                 }
             } } catch (failure: IllegalArgumentException) {
                 val failedAction=task.program.actions[task.actionIndex]
-                if(failedAction !is SimAction.BranchTo && failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
-                task.copy(status=TaskStatus.ABORTED,waitingReason=null,delayDeadlineMillis=null,
+                if(failedAction !is SimAction.ExecuteMotion && failedAction !is SimAction.BranchTo && failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
+                task.copy(status=TaskStatus.ABORTED,pendingMotionPlan=null,pendingMotionSegment=0,waitingReason=null,delayDeadlineMillis=null,
                     statusBeforePause=null,failureMessage=failure.message ?: "Numeric execution failed") to ioState
             }
         }
@@ -736,6 +745,11 @@ class TaskRuntime(
                     val action =
                         current.program.actions[current.actionIndex]
                 ) {
+                    is SimAction.ExecuteMotion -> {
+                        val result=executeCanonicalActionOnce(current,currentIo,timeMillis)
+                        current=result.first;currentIo=result.second
+                        if(current.status==TaskStatus.WAITING) break
+                    }
                     is SimAction.JumpTo, is SimAction.BranchTo, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> {
                         val result = executeCanonicalActionOnce(current, currentIo, timeMillis)
                         current = result.first

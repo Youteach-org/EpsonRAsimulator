@@ -8,6 +8,7 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.abs
 import kotlin.math.acos
+import mx.youteachtk.epsonrasimulator.runtime.motion.RuntimeMotionPlanner
 import mx.youteachtk.epsonrasimulator.runtime.motion.CartesianMotionTiming
 import mx.youteachtk.epsonrasimulator.runtime.motion.MotionProfileSlice
 import mx.youteachtk.epsonrasimulator.domain.CartesianPose
@@ -22,8 +23,8 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
  * tool definitions are program-local TCP frames, not replacement CAD tools.
  * Runtime Do/Loop, non-static For/Next and scalar ByVal/return functions use bounded
  * call-site inlining with invocation-time captures and resets. Recursion/ByRef and
- * motion/configuration in runtime functions remain unsupported pending deferred planning.
- * Every source and both static conditional trajectories are validated before any task starts.
+ * motion/configuration executes through typed deferred planning from the current pose.
+ * Source and static trajectories validate before start; runtime targets validate on entry.
  * Continuations are duplicated per path, bounded to 4096 actions and fewer than 16
  * nested/continuation decision levels; no sensor is sampled while planning. Compiled Epson .obj
  * files are never interpreted; source must be present. Unknown syntax fails closed.
@@ -183,44 +184,11 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                                 val point=s.pose?.let {EpsonPointData(it)} ?: requireNotNull(if(s.label!=null) points.values.singleOrNull {it.label.equals(s.label,true)} else points[s.point])
                                 val frame=requireNotNull(locals[s.local ?: point.local])
                                 val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)
-                                if(s.linear) {
-                                    val start=C4Kinematics.forward(seed.values).baseToTcp*tool
-                                    val samples=CartesianLinearPath.plan(seed,tool,target)
-                                    val distance=(target.translation-start.translation).length
-                                    val duration=maxOf(1.0,distance*1000/linearSpeed)
-                                    var profile=if(linearAcceleration!=null || s.rot) {
-                                        val relative=start.inverseRigid()*target
-                                        val angle=Math.toDegrees(acos(((relative[0,0]+relative[1,1]+relative[2,2]-1)/2).coerceIn(-1.0,1.0)))
-                                        CartesianMotionTiming.plan(if(distance<1e-6) 0.0 else distance,if(angle<1e-6) 0.0 else angle,
-                                            linearSpeed,linearAcceleration,linearDeceleration,
-                                            if(s.rot) requireNotNull(rotationSpeed) { "Move ROT requires explicit SpeedR" } else 1.0,
-                                            rotationAcceleration,rotationDeceleration,s.rot)
-                                    } else null
-                                    if(profile?.durationMillis==0L) profile=null
-                                    profile?.let { original ->
-                                        var prior=seed;var priorFraction=0.0;var stretch=1.0
-                                        for(sample in samples) {
-                                            for(axis in prior.values.indices) {
-                                                val speed=requireNotNull(EpsonRobotCatalog.C4_A601S.joints[axis].maxSpeedDegPerSec)
-                                                stretch=maxOf(stretch,abs(sample.joints[axis]-prior[axis])/(sample.fraction-priorFraction)*original.maximumFractionPerSecond/speed)
-                                            }
-                                            prior=sample.joints;priorFraction=sample.fraction
-                                        }
-                                        val stretched=ceil(original.durationMillis.toDouble()*stretch)
-                                        require(stretched.isFinite() && stretched<Long.MAX_VALUE.toDouble())
-                                        profile=original.stretchedTo(stretched.toLong())
-                                    }
-                                    var previous=0.0
-                                    for(sample in samples) {
-                                        require(++resolvedCount<=4096)
-                                        val timing=profile?.let {MotionProfileSlice(it,previous,sample.fraction)}
-                                        result+=SimAction.MoveJoints(sample.joints,timing?.durationMillis ?: ceil(duration*(sample.fraction-previous)).toLong().coerceAtLeast(1),cartesianContinuation=true,timing=timing)
-                                        previous=sample.fraction
-                                    }
-                                    seed=samples.last().joints
-                                    continue
-                                }
-                                SimAction.MoveJoints(requireNotNull(CartesianJogPath.solve(target,seed,tool,true)),step.durationMillis)
+                                val environment=TaskMotionEnvironment(tool=tool,linearSpeed=linearSpeed,linearAcceleration=linearAcceleration,linearDeceleration=linearDeceleration,rotationSpeed=rotationSpeed,rotationAcceleration=rotationAcceleration,rotationDeceleration=rotationDeceleration)
+                                val planned=RuntimeMotionPlanner.planCartesian(seed,tool,target,s.linear,step.durationMillis,environment,s.rot)
+                                resolvedCount+=planned.size;require(resolvedCount<=4096)
+                                result+=planned;seed=planned.last().target
+                                continue
                             }
                         }
                     }
@@ -250,7 +218,10 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 } else it
             }
         } catch(_:IllegalArgumentException) { return false }
-        val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function)
+        val tables=pointTables.mapValues {(_,points)->points.mapValues {(_,point)->TaskMotionPoint(point.pose,point.local,point.label)}}
+        val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
+        val environment=TaskMotionEnvironment(tool=SimulationPoseTransforms.fromPose(tcp),points=tables["robot1.pts"].orEmpty(),pointTables=tables,nativeSpeedFactor=speedFactor)
+        val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function,initialMotionEnvironment=environment)
         return try {
             runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next) else RuntimeCommand.ReloadTerminalTask(existing,next))
             ownedProgram=runtime.state.taskState.tasks.getValue(id).program
@@ -266,7 +237,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val state=runtime.state
         val task=state.taskState.tasks[id] ?: return false
         if (owner !== peer || task.program !== ownedProgram || slot != state.taskState.order.indexOf(id)+1 ||
-            state.collisionStop != null || task.status !in ACTIVE) return false
+            (state.collisionStop != null && operation != EpsonTaskControl.ABORT) || task.status !in ACTIVE) return false
         if (operation == EpsonTaskControl.RESUME && task.status !in setOf(TaskStatus.HALTED,TaskStatus.PAUSED)) return false
         return try {
             runtime.dispatch(when(operation) {
@@ -282,7 +253,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         if (owner !== peer) return
         val state=runtime.state
         val task=state.taskState.tasks[id]
-        if (task?.program === ownedProgram && task != null && state.collisionStop == null &&
+        if (task?.program === ownedProgram && task != null &&
             task.status !in setOf(TaskStatus.FINISHED,TaskStatus.ABORTED)) runtime.dispatch(RuntimeCommand.StopTask(id))
         owner=null
     }

@@ -284,7 +284,7 @@ internal object EpsonStructuredSource {
                                 emitAssign(s.name,TaskNumericExpression.Number(variables.getValue(s.name)))
                             }
                             is Statement.Command -> {
-                                val values=s.values.map {it.value(variables).also {v->require(v.isFinite())}}
+                                val values=s.values.map {(it.knownValue(variables) ?: throw NeedsRuntime()).also {v->require(v.isFinite())}}
                                 fun number(v: Double)=if(v==floor(v) && kotlin.math.abs(v)<1e15) v.toLong().toString() else v.toString()
                                 output.append(s.prefix).append(values.joinToString(",",transform=::number)).append(s.suffix).append('\n')
                             }
@@ -331,6 +331,8 @@ internal object EpsonStructuredSource {
         }
         calls.keys.forEach {depth(it,emptySet())}
         callSites.forEach { (name,count) -> require(definitions.getValue(name).parameters.size==count) { "Wrong function argument count" } }
+        var changed=true
+        while(changed) {changed=false;calls.forEach {(name,children)->if(name !in pendingRuntime && children.any {it in pendingRuntime}) {pendingRuntime.add(name);changed=true}}}
         var runtimeSize=0
         val compilationBudget=EpsonRuntimeSourceCompiler.CompilationBudget()
         pendingRuntime.forEach { name ->
@@ -338,6 +340,16 @@ internal object EpsonStructuredSource {
             runtimeSize+=code.size;require(runtimeSize<=16384) { "Runtime function compilation budget exceeded" }
             runtimeFunctions[name]=code
         }
-        return Expanded(expanded,actions.toList(),conditions.toList(),runtimeFunctions.toMap(),definitions.filterValues {it.parameters.isNotEmpty()}.keys.toSet())
+        val rewritten=expanded.mapValues {(_,bytes) ->
+            val output=StringBuilder();var skip=false
+            for(line in bytes.toString(Charsets.US_ASCII).lineSequence()) {
+                val header=Regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)",RegexOption.IGNORE_CASE).matchEntire(line.trim())
+                if(header!=null) {skip=header.groupValues[1].lowercase(Locale.ROOT) in pendingRuntime;output.append(line).append('\n');if(skip) output.append("@Runtime ").append(header.groupValues[1].lowercase(Locale.ROOT)).append('\n')}
+                else if(line.trim().equals("Fend",true)) {output.append(line).append('\n');skip=false}
+                else if(!skip) output.append(line).append('\n')
+            }
+            output.toString().toByteArray(Charsets.US_ASCII)
+        }
+        return Expanded(rewritten,actions.toList(),conditions.toList(),runtimeFunctions.toMap(),definitions.filterValues {it.parameters.isNotEmpty()}.keys.toSet())
     }
 }

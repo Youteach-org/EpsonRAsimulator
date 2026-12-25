@@ -33,7 +33,7 @@ class EpsonByteOutputSourceTest {
         assertEquals(TaskStatus.ABORTED,runtime.state.taskState.tasks.values.single().status)
     }
     @Test fun invalidPortsAndUnsupportedModifiersRejectBeforeStart() {
-        for(command in listOf("Out -1,0","Out 512,0","Out 0.5,0","Out Sw(0),0","Out 20,0,Forced","Out 20,0,1","n=Out(-1)","n=Out(512)","n=Out(In(0))","Wait Out(20)","Go JA(Out(20),0,0,0,0,0)")) {
+        for(command in listOf("Out -1,0","Out 512,0","Out 0.5,0","Out Sw(0),0","Out 20,0,Forced","Out 20,0,1","n=Out(-1)","n=Out(512)","n=Out(In(0))","Wait Out(20)")) {
             val (runtime,controller)=setup("Integer n\n$command")
             val before=runtime.state
             assertFalse(command,controller.open());assertEquals(before,runtime.state)

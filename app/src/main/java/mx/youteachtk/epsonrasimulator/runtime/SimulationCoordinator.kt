@@ -102,8 +102,8 @@ object SimulationCoordinator {
 
         // Preserve segment boundaries, including collision checks, when a frame spans
         // several short Cartesian interpolation segments. Do not discard leftover time.
-        val currentAction=state.motion?.let {state.taskState.tasks[it.owner]?.program?.actions?.getOrNull(it.actionIndex)}
-        if (currentAction is SimAction.MoveJoints && currentAction.cartesianContinuation && state.motion != null && elapsedSimulationMillis > state.motion.durationMillis-state.motion.elapsedMillis) {
+        val currentAction=state.motion?.let {motion -> state.taskState.tasks[motion.owner]?.let(TrainingMotionRuntime::currentMotionAction)}
+        if (currentAction is SimAction.MoveJoints && currentAction.cartesianContinuation && elapsedSimulationMillis > state.motion.durationMillis-state.motion.elapsedMillis) {
             var current=state
             var remaining=elapsedSimulationMillis
             while(remaining>0 && current.clockState.running && current.collisionStop==null) {

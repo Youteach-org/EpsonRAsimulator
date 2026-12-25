@@ -10,11 +10,14 @@ import mx.youteachtk.epsonrasimulator.runtime.task.*
 
 /** Pure reducers over the coordinator's snapshot, never a second live robot. */
 internal object TrainingMotionRuntime {
+    fun currentMotionAction(task: SimTaskState): SimAction.MoveJoints? =
+        task.pendingMotionPlan?.getOrNull(task.pendingMotionSegment) ?: (task.program.actions.getOrNull(task.actionIndex) as? SimAction.MoveJoints)
+
     fun reserve(state: SimulationDomainState, id: TaskId): SimulationDomainState {
         val task = requireNotNull(state.taskState.tasks[id]) { "Unknown task" }
         validateOutputAccess(state, id)
         if (id != mx.youteachtk.epsonrasimulator.runtime.training.UserTrainingSequence.TASK_ID &&
-            task.program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper }) return state
+            task.program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || (it is SimAction.ExecuteMotion && it.command.isMotion) }) return state
         require(state.robotId == EpsonRobotCatalog.C4_A601S.id) { "Training motion currently supports C4 only" }
         require(state.motionOwner == null || state.motionOwner == id) { "Another task owns robot motion" }
         var start = state.jointState
@@ -73,16 +76,12 @@ internal object TrainingMotionRuntime {
             )))
         }
         if (advanced.elapsedMillis == advanced.durationMillis) {
-            next = next.copy(
-                motion = null,
-                taskState = next.taskState.copy(tasks = next.taskState.tasks + (motion.owner to task.copy(
-                    actionIndex = task.actionIndex + 1,
-                    status = if (state.motionSingleStep) {
-                        if (task.actionIndex + 1 == task.program.actions.size) TaskStatus.FINISHED else TaskStatus.HALTED
-                    } else TaskStatus.RUNNING,
-                    waitingReason = null, delayDeadlineMillis = null
-                )))
-            )
+            val more=task.pendingMotionPlan?.let {task.pendingMotionSegment+1<it.size} == true
+            val completed=if(more) task.copy(pendingMotionSegment=task.pendingMotionSegment+1,waitingReason=TaskWaitingReason.Motion)
+            else task.copy(actionIndex=task.actionIndex+1,pendingMotionPlan=null,pendingMotionSegment=0,
+                status=if(state.motionSingleStep) {if(task.actionIndex+1==task.program.actions.size) TaskStatus.FINISHED else TaskStatus.HALTED} else TaskStatus.RUNNING,
+                waitingReason=null,delayDeadlineMillis=null)
+            next=next.copy(motion=null,taskState=next.taskState.copy(tasks=next.taskState.tasks+(motion.owner to completed)))
         }
         return next
     }
@@ -92,7 +91,7 @@ internal object TrainingMotionRuntime {
         val result = TaskRuntime.evaluate(state.taskState, state.ioState, state.clockState.timeMillis, budget)
         var next = state.copy(taskState = result.taskState, ioState = result.ioState)
         val owner = next.motionOwner ?: return next
-        val task = next.taskState.tasks.getValue(owner)
+        var task = next.taskState.tasks.getValue(owner)
         if (task.status == TaskStatus.FINISHED || task.status == TaskStatus.ABORTED) {
             return next.copy(motionOwner = null, motion = null, motionSingleStep = false,
                 clockState = if (next.motionSingleStep || owner == mx.youteachtk.epsonrasimulator.runtime.training.UserTrainingSequence.TASK_ID) SimulationClock.pause(next.clockState) else next.clockState)
@@ -119,8 +118,23 @@ internal object TrainingMotionRuntime {
                 return evaluate(next.copy(taskState = next.taskState.copy(tasks = next.taskState.tasks + (owner to completed))), budget)
             }
         }
-        if (task.status == TaskStatus.WAITING && action is SimAction.MoveJoints && next.motion == null) {
-            next = next.copy(motion = JointMotion(owner, task.actionIndex, next.jointState, action.target, action.durationMillis, timing = action.timing))
+        if(task.status==TaskStatus.WAITING && action is SimAction.ExecuteMotion && action.command.isMotion && task.pendingMotionPlan==null) {
+            val planned=try {
+                val plan=RuntimeMotionPlanner.plan(action.command,task.motionEnvironment,task.numericValues,next.ioState,next.jointState)
+                var seed=next.jointState
+                plan.forEach {segment -> JointMotion(owner,task.actionIndex,seed,segment.target,segment.durationMillis,timing=segment.timing);seed=segment.target}
+                plan
+            } catch(failure:IllegalArgumentException) {
+                val failed=task.copy(status=TaskStatus.ABORTED,waitingReason=null,delayDeadlineMillis=null,statusBeforePause=null,
+                    pendingMotionPlan=null,pendingMotionSegment=0,failureMessage=failure.message ?: "Runtime motion planning failed")
+                return next.copy(taskState=next.taskState.copy(tasks=next.taskState.tasks+(owner to failed)),motion=null,motionOwner=null,motionSingleStep=false,clockState=if(next.motionSingleStep) SimulationClock.pause(next.clockState) else next.clockState)
+            }
+            task=task.copy(pendingMotionPlan=planned,pendingMotionSegment=0)
+            next=next.copy(taskState=next.taskState.copy(tasks=next.taskState.tasks+(owner to task)))
+        }
+        val segment=currentMotionAction(task)
+        if(task.status==TaskStatus.WAITING && segment!=null && next.motion==null) {
+            next=next.copy(motion=JointMotion(owner,task.actionIndex,next.jointState,segment.target,segment.durationMillis,timing=segment.timing))
         }
         return next
     }

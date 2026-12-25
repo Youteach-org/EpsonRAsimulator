@@ -100,7 +100,7 @@ class EpsonNumericInputTest {
     }
 
     @Test fun liveInputCannotEnterMotionConfigurationDelayOrAddresses() {
-        val commands=listOf("Go JA(Sw(1),0,0,0,0,0)","Go XY(In(0),0,0,0,0,0)","Speed Sw(1)","SpeedS In(0)","Tool Sw(1)","TLSet 1, XY(In(0),0,0,0,0,0)","Local 1, XY(Sw(1),0,0,0,0,0)","P1=XY(In(0),0,0,0,0,0)","Wait Sw(1)+1", "On In(0)","Off Sw(1)","Wait Sw(In(0))=On","n=In(0)\nGo JA(n,0,0,0,0,0)")
+        val commands=listOf("Wait Sw(1)+1", "On In(0)","Off Sw(1)","Wait Sw(In(0))=On")
         for(command in commands) {
             val (runtime,controller)=setup("Integer n,i\n$command")
             val before=runtime.state

@@ -55,6 +55,28 @@ internal object EpsonRuntimeSourceCompiler {
    is EpsonInputCondition.Not -> DigitalInputCondition.Not(capturedCondition(v.operand,f))
    is EpsonInputCondition.Binary -> {val a=capturedCondition(v.left,f);val b=capturedCondition(v.right,f);if(v.and) DigitalInputCondition.And(a,b) else DigitalInputCondition.Or(a,b)}
   }
+  private fun motion(s:Statement.Command,f:Frame):TaskMotionCommand {
+   val prefix=s.prefix.trim().lowercase(java.util.Locale.ROOT)
+   val captures=s.values.any {it.hasUserCall()}
+   val values=s.values.map {numeric(it,f).let {v->if(captures) capture(v,f) else v}}
+   val scalar=mapOf("speed" to TaskMotionOperation.SPEED,"speeds" to TaskMotionOperation.SPEED_S,"speedr" to TaskMotionOperation.SPEED_R,"accels" to TaskMotionOperation.ACCEL_S,"accelr" to TaskMotionOperation.ACCEL_R,"tool" to TaskMotionOperation.SELECT_TOOL)
+   scalar[prefix]?.let {return TaskMotionCommand(it,values)}
+   val suffix=Regex("\\)(?:/(\\d+))?(?:\\s+(ROT))?",RegexOption.IGNORE_CASE).matchEntire(s.suffix)
+   Regex("(go|move)\\s+(ja|xy|p)\\(").matchEntire(prefix)?.let {
+    val linear=it.groupValues[1]=="move";val kind=it.groupValues[2]
+    require(kind!="ja" || !linear)
+    val op=when(kind) {"ja"->TaskMotionOperation.GO_JOINTS;"p"->if(linear) TaskMotionOperation.MOVE_POINT else TaskMotionOperation.GO_POINT;else->if(linear) TaskMotionOperation.MOVE_POSE else TaskMotionOperation.GO_POSE}
+    val tail=requireNotNull(suffix)
+    return TaskMotionCommand(op,values,local=tail.groupValues[1].takeIf {v->v.isNotEmpty()}?.toInt(),rotation=tail.groupValues[2].isNotEmpty())
+   }
+   Regex("p(\\d+)\\s*=\\s*xy\\(").matchEntire(prefix)?.let {return TaskMotionCommand(TaskMotionOperation.DEFINE_POINT,values,index=it.groupValues[1].toInt(),local=requireNotNull(suffix).groupValues[1].takeIf {v->v.isNotEmpty()}?.toInt())}
+   Regex("(tlset|local)\\s+(\\d+),\\s*xy\\(").matchEntire(prefix)?.let {return TaskMotionCommand(if(it.groupValues[1]=="tlset") TaskMotionOperation.DEFINE_TOOL else TaskMotionOperation.DEFINE_LOCAL,values,index=it.groupValues[2].toInt())}
+   return when(val raw=EpsonMotionStatement.parse(s.prefix)) {
+    is EpsonMotionStatement.LoadPoints -> TaskMotionCommand(TaskMotionOperation.LOAD_POINTS,name=raw.file,merge=raw.merge)
+    is EpsonMotionStatement.Move -> TaskMotionCommand(if(raw.linear) TaskMotionOperation.MOVE_POINT else TaskMotionOperation.GO_POINT,raw.point?.let {listOf(TaskNumericExpression.Number(it.toDouble()))} ?: emptyList(),local=raw.local,name=raw.label,rotation=raw.rot)
+    else -> throw IllegalArgumentException("Unsupported runtime motion statement")
+   }
+  }
   private fun statements(body:List<Statement>,f:Frame) {
    for(s in body) {
     budget.visit()
@@ -83,7 +105,8 @@ internal object EpsonRuntimeSourceCompiler {
     }
     is Statement.Command -> {
      val prefix=s.prefix.trim().lowercase(java.util.Locale.ROOT)
-     require(s.values.size==1 && prefix in setOf("on","off","wait","wait sw(")) { "Runtime functions currently support numeric and I/O statements, not motion/configuration" }
+     if(prefix !in setOf("on","off","wait","wait sw(")) {emit(SimAction.ExecuteMotion(motion(s,f)));continue}
+     require(s.values.size==1)
      val value=s.values.single().value(emptyMap())
      if(prefix=="wait") {require(value.isFinite() && value in 0.0..120.0);emit(SimAction.Delay(ceil(value*1000).toLong()))}
      else {require(value==floor(value) && value in 0.0..4095.0);val address=DigitalIoAddress(value.toInt());emit(if(prefix=="wait sw(") SimAction.WaitForInput(address,s.suffix.endsWith("On",true)) else SimAction.SetOutput(address,prefix=="on"))}

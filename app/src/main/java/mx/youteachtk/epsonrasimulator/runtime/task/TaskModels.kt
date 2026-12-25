@@ -34,6 +34,8 @@ data class DebugSourceLocation(
 sealed interface SimAction {
     val sourceRange: SourceRange?
 
+    data class ExecuteMotion(val command: TaskMotionCommand,override val sourceRange: SourceRange? = null): SimAction
+
     data class JumpTo(val targetIndex: Int, override val sourceRange: SourceRange? = null): SimAction
     data class BranchTo(val condition: DigitalInputCondition, val falseTargetIndex: Int,
         override val sourceRange: SourceRange? = null): SimAction {
@@ -157,7 +159,8 @@ data class TaskProgram(
     val sourceName: String? = null,
     val functionName: String? = null,
     val legacyLocations: List<DebugSourceLocation?> =
-        List(actions.size) { null }
+        List(actions.size) { null },
+    val initialMotionEnvironment: TaskMotionEnvironment = TaskMotionEnvironment.DEFAULT
 ) {
     init {
         require(displayName.isNotBlank()) {
@@ -242,9 +245,14 @@ data class SimTaskState(
     val statusBeforePause: TaskStatus? = null,
     val suppressBreakpointOnce: Int? = null,
     val numericValues: Map<String,Double> = emptyMap(),
-    val failureMessage: String? = null
+    val failureMessage: String? = null,
+    val motionEnvironment: TaskMotionEnvironment = program.initialMotionEnvironment,
+    val pendingMotionPlan: List<SimAction.MoveJoints>? = null,
+    val pendingMotionSegment: Int = 0
 ) {
     init {
+        require(pendingMotionPlan==null && pendingMotionSegment==0 ||
+            pendingMotionPlan!=null && pendingMotionPlan.size in 1..4096 && pendingMotionSegment in pendingMotionPlan.indices)
         require(actionIndex in 0..program.actions.size) {
             "Task action index outside program"
         }
@@ -333,6 +341,7 @@ private fun TaskAction.toSimAction(
 
 private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
+        is SimAction.ExecuteMotion -> throw IllegalArgumentException("Runtime motion requires the canonical coordinator")
         is SimAction.JumpTo, is SimAction.BranchTo -> throw IllegalArgumentException("Canonical control flow has no legacy equivalent")
         is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->

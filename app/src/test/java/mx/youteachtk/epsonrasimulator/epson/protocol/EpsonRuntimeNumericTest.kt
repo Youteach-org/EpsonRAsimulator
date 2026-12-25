@@ -100,7 +100,7 @@ class EpsonRuntimeNumericTest {
     }
 
     @Test fun unknownNumericValuesCannotReachStaticOperands() {
-        for(command in listOf("Wait n", "Speed n", "SpeedS n", "Tool n", "On n", "Off n", "Wait Sw(n)=On", "If Sw(n)=On Then\nOn 73\nEndIf", "Go JA(n,0,0,0,0,0)", "Go XY(n,0,0,0,0,0)", "TLSet 1, XY(n,0,0,0,0,0)", "Local 1, XY(n,0,0,0,0,0)")) {
+        for(command in listOf("Wait n", "On n", "Off n", "Wait Sw(n)=On", "If Sw(n)=On Then\nOn 73\nEndIf")) {
             val (runtime,controller)=setup("Function main\nInteger n,i\nIf Sw(1)=On Then\nn=1\nElse\nn=2\nEndIf\n$command\nFend")
             val before=runtime.state
             assertFalse(command,controller.open());assertEquals(before,runtime.state)

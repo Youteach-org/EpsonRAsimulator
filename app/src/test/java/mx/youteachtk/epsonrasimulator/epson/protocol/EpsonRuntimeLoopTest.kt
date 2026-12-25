@@ -80,11 +80,11 @@ class EpsonRuntimeLoopTest {
             assertTrue(c.open());assertTrue(c.start(peer,"main"))
             assertEquals(TaskStatus.FINISHED,r.state.taskState.tasks.values.single().status)
             assertTrue(r.state.ioState.outputs[DigitalIoAddress(92)]==true)
-            assertEquals(3.0,r.state.taskState.tasks.values.single().numericValues["helper:n"]!!,0.0)
+            assertEquals(3,mx.youteachtk.epsonrasimulator.runtime.io.IoRuntime.outputByte(r.state.ioState,9))
         }
     }
-    @Test fun unsupportedDynamicMotionAndMalformedLoopsRejectWithoutEffects() {
-        for(body in listOf("Do\nGo JA(0,0,0,0,0,0)\nLoop", "Do While Sw(0)=On\nLoop Until Sw(1)=On", "Exit Do", "Do\nNext", "Loop")) {
+    @Test fun unsupportedCommandsAndMalformedLoopsRejectWithoutEffects() {
+        for(body in listOf("Do\nCP On\nLoop", "Do While Sw(0)=On\nLoop Until Sw(1)=On", "Exit Do", "Do\nNext", "Loop")) {
             val (r,c)=setup(body);val before=r.state
             assertFalse(body,c.open());assertEquals(before,r.state)
         }
