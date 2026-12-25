@@ -35,7 +35,59 @@ class SpelVariableStore private constructor(
     private val slots:Map<String,Slot>
 ) {
     constructor(lifetime:SpelVariableLifetime):this(lifetime,emptyMap())
-    companion object { val EMPTY_GLOBAL=SpelVariableStore(SpelVariableLifetime.GLOBAL) }
+    companion object {
+        val EMPTY_GLOBAL=SpelVariableStore(SpelVariableLifetime.GLOBAL)
+        fun fromSnapshot(snapshot:SpelVariableSnapshot):SpelVariableStore {
+            require(snapshot.entries.size<=snapshot.lifetime.numericLimit)
+            val declarations=snapshot.entries.map {entry->
+                require(entry.type!=SpelVariableType.BOOLEAN && entry.type!=SpelVariableType.STRING) {"Only numeric snapshots are supported"}
+                SpelVariableDeclaration(entry.name,entry.type,entry.upperBounds)
+            }
+            val empty=SpelVariableStore(snapshot.lifetime).declare(*declarations.toTypedArray())
+            val next=empty.slots.toMutableMap()
+            for(entry in snapshot.entries) {
+                val key=canonicalVariableName(entry.name);val slot=next.getValue(key)
+                require(entry.values.size==slot.shape.count) {"Snapshot cell count differs from shape"}
+                entry.values.forEach {require(entry.type.checked(it)==it) {"Snapshot value is not canonical for its type"}}
+                next[key]=slot.copy(values=slot.values.withWrites(entry.values.withIndex().associate {it.index to it.value}))
+            }
+            return SpelVariableStore(snapshot.lifetime,next.toMap())
+        }
+    }
+    val numericCellCount:Int get()=slots.values.filter {it.declaration.type!=SpelVariableType.STRING}.sumOf {it.shape.count}
+    val stringCellCount:Int get()=slots.values.filter {it.declaration.type==SpelVariableType.STRING}.sumOf {it.shape.count}
+    fun upperBound(name:String,dimension:Int=1):Int {
+        val bounds=slot(name).shape.bounds
+        require(dimension in 1..bounds.size) {"Invalid array dimension"}
+        return bounds[dimension-1]
+    }
+    fun exportSnapshot():SpelVariableSnapshot {
+        require(slots.values.all {it.declaration.type!=SpelVariableType.BOOLEAN && it.declaration.type!=SpelVariableType.STRING}) {"Only numeric snapshots are supported"}
+        return SpelVariableSnapshot(lifetime,slots.values.map {entry->SpelVariableSnapshotEntry(entry.declaration.name,entry.declaration.type,entry.shape.bounds,List(entry.shape.count) {entry.values[it]})})
+    }
+    /** Same-rank resize. Preserve keeps the coordinate intersection, never flat offsets. */
+    fun redim(name:String,upperBounds:List<Int>,preserve:Boolean):SpelVariableStore {
+        val key=canonicalVariableName(name);val old=slot(name)
+        require(old.shape.bounds.isNotEmpty() && upperBounds.size==old.shape.bounds.size) {"Redim requires an array of the same rank"}
+        val declaration=SpelVariableDeclaration(old.declaration.name,old.declaration.type,upperBounds)
+        val strings=old.declaration.type==SpelVariableType.STRING
+        val limit=if(strings) lifetime.stringLimit else lifetime.numericLimit
+        val shape=Shape.checked(declaration.upperBounds,limit)
+        val used=if(strings) stringCellCount else numericCellCount
+        require(shape.count<=limit-(used-old.shape.count)) {"Redim exceeds aggregate element budget"}
+        var values=SpelValuePages.filled(shape.count,old.declaration.type.initialValue)
+        if(preserve) {
+            val updates=mutableMapOf<Int,SpelValue>()
+            for(offset in 0 until shape.count) {
+                var remainder=offset
+                val indices=MutableList(shape.bounds.size) {0}
+                for(d in shape.bounds.indices.reversed()) {indices[d]=remainder%(shape.bounds[d]+1);remainder/=shape.bounds[d]+1}
+                if(indices.indices.all {indices[it]<=old.shape.bounds[it]}) updates[offset]=old.values[old.shape.offset(indices)]
+            }
+            values=values.withWrites(updates)
+        }
+        return SpelVariableStore(lifetime,slots+(key to Slot(declaration,shape,values)))
+    }
 
     private class Shape(val bounds:List<Int>,val count:Int) {
         fun offset(indices:List<Int>):Int {
