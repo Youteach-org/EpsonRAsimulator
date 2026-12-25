@@ -1,6 +1,32 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
-## Latest checkpoint 21:31: positive Preserve acceptance complete
+## Latest checkpoint 21:36: Preserve increment complete
+
+Negative allocation test now PASSED on actual RC+ USB Android. After recovery,
+native recompilation/upload completed21:34:42. Started main21:34:58; task stopped
+before GO, native I/O Monitor byte9=2, Android joint UI before/after identical
+(35,-15,25,15,20,-35), no active task. The excessive 4001-cell Preserve resize
+did not reach the following movement or success output. Monitor briefly showed
+Not Responding then recovered without intervention.
+
+Restored UsbPersistentInventory to owned RAUsbLab/Main.prg using ASCII/CRLF and
+compiled/uploaded successfully21:35:41. Did not start another route. Current
+RC+ USB connected, no active task, Android server active; positive fixture ready.
+The source switch intentionally resets preserved counters on the next Run.
+
+Requested increment is8/8 plan items closed (100% of this bounded increment,
+NOT all SPEL or the app). All results in preserved-inventory report. Prior
+implementation/ADB guard commits remain47e5f2f/ba72440.
+
+USB recovery caveat: interface restart without admin was denied; requested
+pnputil RunAs, then restarted native daemon. Android required user permission.
+First recovered session dropped21:33:48 and RC+ showed1808 (dismissed). Second
+recovery21:34:11 succeeded through negative test and positive restoration.
+Do not claim USB drops or repeated authorization permanently fixed. Keys were
+not changed; same daemon executable/user and unchanged key metadata observed.
+Only RAUsbLab changed; user's program and physical controllers untouched.
+
+## Historical checkpoint 21:31: positive Preserve acceptance complete
 
 Pushed implementation47e5f2f and ADB startup guard ba72440 to
 Youteach-org/EpsonRAsimulator, feature/epson-controller-emulation. User explicitly

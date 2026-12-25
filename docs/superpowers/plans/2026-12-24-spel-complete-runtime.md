@@ -24,7 +24,8 @@ cryptographic protections to obtain compiled-project compatibility.
   fixtures passed via RC+ USB, including Pause/Continue. Numeric Preserve,
   local arrays and Redim/UBound are now implemented; actual Android Run61/62 and
   process-restart/re-upload Run63 passed. Module globals and broader source types
-  remain open; negative allocation hardware acceptance is tracked in the report.
+  remain open. Negative allocation also passed on Android via RC+ USB21:34:58;
+  positive fixture restored/compiled21:35:41. See preserved-inventory report.
 - [x] Computed motions: runtime coordinates/point definitions, checked IK/tool/Local
   and ownership. Accepted on Android via RC+ USB; computed point-number syntax
   remains unsupported.

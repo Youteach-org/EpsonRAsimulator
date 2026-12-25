@@ -28,7 +28,7 @@
 - [x] Review lifecycle, aliasing, allocation and failure paths; run full regression suite and assemble APK in one build lane.
 - [x] Install fast with digest verification, execute distinct inventory-route fixture in owned RC+ lab on Android.
 - [x] Verify repeated Run retained counter, local reset, resize values and visible movement. Restart Android app and reload identical project to verify durable retention.
-- [ ] Verify negative allocation/index path leaves pose/data safe; restore useful fixture, update HANDOFF/plan/report and push GitHub.
+- [x] Verify negative allocation/index path leaves pose/data safe; restore useful fixture, update HANDOFF/plan/report and push GitHub.
 
 ## Evidence and progress
 

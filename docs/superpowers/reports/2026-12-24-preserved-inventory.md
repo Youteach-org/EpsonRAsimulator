@@ -3,8 +3,8 @@
 ## Scope
 
 Global Preserve Integer/Real, numeric local arrays, Redim with/without Preserve,
-and UBound are the current implementation scope. Positive hardware acceptance passed;
-the negative allocation case is tracked separately below.
+and UBound are the current implementation scope. Positive and negative hardware
+acceptance passed; the positive fixture has been restored and uploaded.
 Only the owned RAUsbLab project may be replaced with these fixtures. The user's
 robotics project and any physical controller remain outside this test.
 
@@ -40,6 +40,23 @@ Negative fixture initially failed native parsing because a direct copy retained
 LF-only lines; normalize fixture text to ASCII/CRLF for the Windows RC+ compiler.
 After normalization, compile/upload succeeded21:28:17. USB read failure21:28:21
 occurred BEFORE starting this negative test; it is not counted as passed.
+
+After USB recovery, negative recompilation/upload succeeded21:34:42 and main
+started21:34:58. Native I/O Monitor read byte9=2; Android joint UI before/after
+was identical (35,-15,25,15,20,-35), with no active task. The following GO and
+success99 were not reached. This completes actual Android allocation-guard
+acceptance. I/O Monitor briefly showed Not Responding, then recovered normally.
+
+Restored UsbPersistentInventory in owned RAUsbLab using ASCII/CRLF; native
+compile/upload succeeded21:35:41. No additional route started. Project-source
+change intentionally resets preserved counters on the next Run. Final state:
+RC+ USB connected, no task, Android server active, positive source ready.
+
+USB recovery was necessary: Windows denied unelevated interface restart; a
+scoped RunAs request and native daemon restart were followed by normal Android
+user authorization. First recovered session dropped21:33:48; second recovery
+21:34:11 survived acceptance/restoration. This is recovery evidence, not proof
+of permanent USB stability or a fix for repeated authorization prompts.
 ADB startup guard ba72440 is pushed with77 Python tests passing; repeated USB
 authorization and transport drops remain separate unresolved issues.
 
