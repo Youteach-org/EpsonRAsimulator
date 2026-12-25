@@ -154,9 +154,10 @@ internal object EpsonStructuredSource {
                         budget()
                         when(s) {
                             is Statement.Assign -> {
+                                val expression=s.expression.runtime(functionName,variables)
                                 val value=s.expression.knownValue(variables)
                                 if(value==null) variables.remove(s.name) else assign(s.name,value)
-                                emitAssign(s.name,s.expression.runtime(functionName))
+                                emitAssign(s.name,expression)
                             }
                             is Statement.Call -> output.append("Call ").append(s.name).append('\n')
                             is Statement.Conditional -> {

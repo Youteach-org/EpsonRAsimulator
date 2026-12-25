@@ -14,7 +14,7 @@ internal sealed interface EpsonInputCondition {
 
     fun resolve(variables: Map<String,Double>, scope: String = ""): DigitalInputCondition {
         fun resolved(node: EpsonInputCondition): DigitalInputCondition = when(node) {
-            is Comparison -> DigitalInputCondition.Comparison(node.left.runtime(scope),node.operator,node.right.runtime(scope))
+            is Comparison -> DigitalInputCondition.Comparison(node.left.runtime(scope,variables),node.operator,node.right.runtime(scope,variables))
             is Input -> {
                 val value=node.address.value(variables)
                 require(value.isFinite() && value==floor(value) && value in 0.0..4095.0)
@@ -84,7 +84,10 @@ internal sealed interface EpsonInputCondition {
                     if(c==')') nesting--
                     scan++
                 }
-                if(comparisonAt>=0 && !Regex("(?i)^Sw\\s*\\(").containsMatchIn(source.substring(beginNumeric,comparisonAt).trimStart())) {
+                val legacyInputComparison=comparisonAt>=0 && operator=="=" &&
+                    Regex("(?i)^Sw\\s*\\(").containsMatchIn(source.substring(beginNumeric,comparisonAt).trimStart()) &&
+                    Regex("(?i)^(On|Off)\\b").containsMatchIn(source.substring(comparisonAt+operator.length).trimStart())
+                if(comparisonAt>=0 && !legacyInputComparison) {
                     val left=EpsonNumericExpression.parse(source.substring(beginNumeric,comparisonAt).trim(),names)
                     at=comparisonAt+operator.length
                     val beginRight=at;nesting=0

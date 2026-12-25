@@ -32,7 +32,7 @@ sealed interface DigitalInputCondition {
     fun matches(state: IoState, variables: Map<String,Double> = emptyMap()): Boolean {
         validate()
         fun evaluate(node: DigitalInputCondition): Boolean = when(node) {
-            is Comparison -> node.operator.matches(node.left.value(variables),node.right.value(variables))
+            is Comparison -> node.operator.matches(node.left.value(variables,state),node.right.value(variables,state))
             is Input -> IoRuntime.input(state,node.address)==node.expected
             is Not -> !evaluate(node.operand)
             is And -> {val left=evaluate(node.left);val right=evaluate(node.right);left && right}

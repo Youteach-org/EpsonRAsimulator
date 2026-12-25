@@ -6,9 +6,9 @@ Architecture: extend the bounded numeric AST. Resolve addresses during source lo
 
 Reference: installed Epson cmd_sw.htm/cmd_in.htm. Sw returns0/1; In returns0..255 with bit0 at port*8. Simulator bounds are bits0..4095 and ports0..511, not physical hardware counts. Out, native I/O Monitor batch protocol and dynamic trajectories remain separate. Only isolated RAUsbLab may change. Use normal fast ADB for installation.
 
-- [ ] Android: failing tests for bit order, stored versus fresh reads, invalid/static addresses, numeric branches and rejected live poses/config/loops.
-- [ ] Android: typed input leaves, source lowering and canonical evaluation; focused regression.
-- [ ] Review: semantics, budgets, call-local scopes, Sw/In-prefixed identifiers and fail-closed behavior.
+- [x] Android: failing tests for bit order, stored versus fresh reads, invalid/static addresses, numeric branches and rejected live poses/config/loops.
+- [x] Android: typed input leaves, source lowering and canonical evaluation; focused regression.
+- [x] Review: semantics, budgets, call-local scopes, Sw/In-prefixed identifiers and fail-closed behavior.
 - [ ] Root: station snapshot sample, full regression and APK build.
 - [ ] Root: fast push, digest and install; actual RC+ USB execution on Android, native flags and empty-cell branch.
 - [ ] Root: update handoff/evidence, commit and push.

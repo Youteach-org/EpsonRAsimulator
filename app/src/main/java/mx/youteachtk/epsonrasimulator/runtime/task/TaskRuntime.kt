@@ -572,7 +572,7 @@ class TaskRuntime(
             ) {
                 is SimAction.AssignNumeric -> {
                     require(action.name in task.numericValues || task.numericValues.size<16384) { "Task local limit exceeded" }
-                    val value=action.type.checked(action.expression.value(task.numericValues))
+                    val value=action.type.checked(action.expression.value(task.numericValues,ioState))
                     task.copy(status=TaskStatus.RUNNING, actionIndex=task.actionIndex+1,
                         numericValues=task.numericValues+(action.name to value),
                         waitingReason=null,delayDeadlineMillis=null) to ioState

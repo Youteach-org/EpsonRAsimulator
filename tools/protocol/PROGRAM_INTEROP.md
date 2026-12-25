@@ -1,5 +1,20 @@
 # Native source-program interoperability test
 
+## Numeric input snapshots — implementation increment, 2026-12-24
+
+`Sw(bit)` and `In(byteport)` can appear in numeric assignments and comparisons.
+Sw returns0/1; In reads eight channels as0..255, lowest address as bit0.
+Addresses must resolve to static whole numbers (bits0..4095, ports0..511 in the
+simulator). Each expression reads one canonical I/O snapshot; assigning a value
+stores it until reassignment. Reads cannot supply runtime motion targets,
+configuration, Wait durations or loop bounds.
+
+`examples/UsbInputSnapshot.prg` checks stored versus fresh sensor values across
+two transfers; inputs66..71 must be Off in the prepared cell. Validation and
+hardware status are recorded in
+[the input snapshot report](../../docs/superpowers/reports/2026-12-24-spel-input-values.md).
+This does not add Out or native I/O Monitor batch protocol support.
+
 ## Runtime numeric locals — Android USB verified, 2026-12-24
 
 The bounded increment retains local Integer/Real assignments for execution
@@ -15,7 +30,8 @@ Comparisons support =, <>, <, <=, >, >=. Each inlined function call starts its
 locals at zero (explicit simulator subset policy). Both Boolean operands evaluate;
 arithmetic failure aborts the task, with detailed reason currently internal only.
 Motion/configuration, I/O addresses, Wait values and loop bounds must remain
-statically known. No globals, arrays, dynamic loop VM or numeric Sw reads added.
+statically known. This historical increment did not add globals, arrays, dynamic
+loop VM or numeric Sw reads; the latter are covered by the later section above.
 Acceptance covers this bounded subset, not all SPEL programs. Historical limits
 below describe the preceding completed increment.
 

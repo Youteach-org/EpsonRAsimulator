@@ -3,9 +3,12 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 import java.util.Locale
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskNumericExpression
 
-/** Small bounded arithmetic grammar; never evaluates host code or runtime inputs. */
+/** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
     fun value(variables: Map<String,Double>): Double
+    data class Input(val bytePort: Boolean,val address: EpsonNumericExpression): EpsonNumericExpression {
+        override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Live input cannot be a static operand")
+    }
     data class Number(val number: Double): EpsonNumericExpression {
         override fun value(variables: Map<String,Double>)=number
     }
@@ -19,14 +22,21 @@ internal sealed interface EpsonNumericExpression {
                 .also { require(it.isFinite()) }
         }
     }
-    fun runtime(scope: String): TaskNumericExpression = when(this) {
+    fun runtime(scope: String, variables: Map<String,Double> = emptyMap()): TaskNumericExpression = when(this) {
+        is Input -> {
+            val index=address.value(variables)
+            val maximum=if(bytePort) 511.0 else 4095.0
+            require(index.isFinite() && index==kotlin.math.floor(index) && index in 0.0..maximum) { "Input address must be a static integer in range" }
+            if(bytePort) TaskNumericExpression.InputByte(index.toInt()) else TaskNumericExpression.InputBit(index.toInt())
+        }
         is Number -> TaskNumericExpression.Number(number)
         is Variable -> TaskNumericExpression.Variable(scope+":"+name)
-        is Binary -> TaskNumericExpression.Binary(op,a.runtime(scope),b.runtime(scope))
+        is Binary -> TaskNumericExpression.Binary(op,a.runtime(scope,variables),b.runtime(scope,variables))
     }.also {it.validate()}
 
     fun knownValue(variables: Map<String,Double>): Double? {
         fun known(item: EpsonNumericExpression): Boolean = when(item) {
+            is Input -> false
             is Number -> true
             is Variable -> item.name in variables
             is Binary -> known(item.a) && known(item.b)
@@ -50,7 +60,12 @@ internal sealed interface EpsonNumericExpression {
                 if(number!=null) { at+=number.value.length; return Number(number.value.toDouble().also {require(it.isFinite())}) }
                 val name=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
                 require(name!=null); at+=name.value.length
-                val key=name.value.lowercase(Locale.ROOT); require(key in names)
+                val key=name.value.lowercase(Locale.ROOT)
+                if((key=="sw" || key=="in") && take('(')) {
+                    val address=sum(depth+1);require(take(')'))
+                    return Input(key=="in",address)
+                }
+                require(key in names)
                 return Variable(key)
             }
             fun product(depth: Int): EpsonNumericExpression {
