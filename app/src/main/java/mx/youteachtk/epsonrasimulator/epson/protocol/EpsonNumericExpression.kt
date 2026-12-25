@@ -5,6 +5,16 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskNumericExpression
 
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
+    data class UserCall(val name: String,val arguments: List<EpsonNumericExpression>): EpsonNumericExpression {
+        override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Function call requires runtime execution")
+    }
+    fun hasUserCall(): Boolean = when(this) {
+        is UserCall -> true
+        is Binary -> a.hasUserCall() || b.hasUserCall()
+        is Input -> address.hasUserCall()
+        is Output -> address.hasUserCall()
+        else -> false
+    }
     fun value(variables: Map<String,Double>): Double
     data class Output(val address: EpsonNumericExpression): EpsonNumericExpression {
         override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Live output cannot be a static operand")
@@ -26,6 +36,7 @@ internal sealed interface EpsonNumericExpression {
         }
     }
     fun runtime(scope: String, variables: Map<String,Double> = emptyMap()): TaskNumericExpression = when(this) {
+        is UserCall -> throw IllegalArgumentException("Function calls must be lowered to instructions")
         is Output -> {
             val index=address.value(variables)
             require(index.isFinite() && index==kotlin.math.floor(index) && index in 0.0..511.0) { "Output port must be a static integer in range" }
@@ -44,7 +55,7 @@ internal sealed interface EpsonNumericExpression {
 
     fun knownValue(variables: Map<String,Double>): Double? {
         fun known(item: EpsonNumericExpression): Boolean = when(item) {
-            is Input, is Output -> false
+            is Input, is Output, is UserCall -> false
             is Number -> true
             is Variable -> item.name in variables
             is Binary -> known(item.a) && known(item.b)
@@ -72,6 +83,14 @@ internal sealed interface EpsonNumericExpression {
                 if((key=="sw" || key=="in" || key=="out") && take('(')) {
                     val address=sum(depth+1);require(take(')'))
                     return if(key=="out") Output(address) else Input(key=="in",address)
+                }
+                if(take('(')) {
+                    val arguments=mutableListOf<EpsonNumericExpression>()
+                    if(!take(')')) {
+                        do {require(arguments.size<32);arguments.add(sum(depth+1))} while(take(','))
+                        require(take(')'))
+                    }
+                    return UserCall(key,arguments.toList())
                 }
                 require(key in names)
                 return Variable(key)

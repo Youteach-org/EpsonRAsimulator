@@ -51,10 +51,12 @@ sealed interface TaskNumericExpression {
 }
 
 enum class TaskNumericType {
-    INTEGER, REAL;
+    // DOUBLE preserves intermediate argument values; source declarations remain Integer/Real.
+    INTEGER, REAL, DOUBLE;
     fun checked(value: Double): Double {
         require(value.isFinite()) { "Non-finite numeric assignment" }
         return when(this) {
+            DOUBLE -> value
             INTEGER -> {require(value==kotlin.math.floor(value) && value in -32768.0..32767.0) { "Integer assignment outside signed 16-bit whole-number range" };value}
             REAL -> value.toFloat().also {require(it.isFinite()) { "Real assignment overflow" }}.toDouble()
         }

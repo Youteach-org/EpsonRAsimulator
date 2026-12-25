@@ -30,7 +30,7 @@ internal object TrainingMotionRuntime {
                 }
             }
             if (action is SimAction.MoveJoints) {
-                JointMotion(id, index, start, action.target, action.durationMillis)
+                JointMotion(id, index, start, action.target, action.durationMillis, timing = action.timing)
                 start = action.target
             }
         }
@@ -120,7 +120,7 @@ internal object TrainingMotionRuntime {
             }
         }
         if (task.status == TaskStatus.WAITING && action is SimAction.MoveJoints && next.motion == null) {
-            next = next.copy(motion = JointMotion(owner, task.actionIndex, next.jointState, action.target, action.durationMillis))
+            next = next.copy(motion = JointMotion(owner, task.actionIndex, next.jointState, action.target, action.durationMillis, timing = action.timing))
         }
         return next
     }

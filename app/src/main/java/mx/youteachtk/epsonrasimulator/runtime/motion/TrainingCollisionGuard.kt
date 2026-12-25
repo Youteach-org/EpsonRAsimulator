@@ -25,6 +25,10 @@ internal object TrainingCollisionGuard {
         val jointSamples = mutableMapOf<Double, JointState>()
         fun joints(t: Double): JointState = jointSamples.getOrPut(t) {
             val motion = before.motion
+            if (motion?.timing != null && elapsedMillis != null && before.jointState != after.jointState) {
+                val advance = minOf(elapsedMillis.toDouble() * t, (motion.durationMillis - motion.elapsedMillis).toDouble())
+                return@getOrPut motion.jointsAtMillis(motion.elapsedMillis.toDouble() + advance)
+            }
             val fraction = if (motion == null) t else progress(t, (motion.durationMillis - motion.elapsedMillis).toDouble())
             JointState(before.jointState.values.zip(after.jointState.values).map { (a, b) -> a + (b - a) * fraction })
         }

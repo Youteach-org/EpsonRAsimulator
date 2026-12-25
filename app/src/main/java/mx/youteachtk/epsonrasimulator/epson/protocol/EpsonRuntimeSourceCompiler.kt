@@ -1,0 +1,95 @@
+package mx.youteachtk.epsonrasimulator.epson.protocol
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonStructuredSource.FunctionDefinition
+import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonStructuredSource.Statement
+import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
+import mx.youteachtk.epsonrasimulator.runtime.task.*
+import kotlin.math.ceil
+import kotlin.math.floor
+internal object EpsonRuntimeSourceCompiler {
+ class CompilationBudget {private var visits=0;fun visit() {require(++visits<=16384) { "Function expansion budget exceeded" }}}
+ fun compile(entry:FunctionDefinition,functions:Map<String,FunctionDefinition>,budget:CompilationBudget=CompilationBudget())=Compiler(functions,budget).run(entry)
+ private class Compiler(private val functions:Map<String,FunctionDefinition>,private val budget:CompilationBudget) {
+  private val code=mutableListOf<SimAction>()
+  private var nextId=0
+  private val zero=TaskNumericExpression.Number(0.0)
+  private data class LoopScope(val kind:String,val exits:MutableList<Int> = mutableListOf())
+  private data class Frame(val definition:FunctionDefinition,val scope:String,val stack:Set<String>,val loops:MutableList<LoopScope> = mutableListOf(),val exits:MutableList<Int> = mutableListOf())
+  fun run(entry:FunctionDefinition):List<SimAction> {function(entry,entry.name,List(entry.parameters.size){zero},emptySet());return code.toList()}
+  private fun emit(action:SimAction):Int {require(code.size<4096);code.add(action);return code.lastIndex}
+  private fun patch(index:Int,target:Int) {code[index]=when(val old=code[index]) {is SimAction.BranchTo->old.copy(falseTargetIndex=target);is SimAction.JumpTo->old.copy(targetIndex=target);else->error("Invalid patch")}}
+  private fun type(f:Frame,n:String)=if(f.definition.types.getValue(n)) TaskNumericType.INTEGER else TaskNumericType.REAL
+  private fun variable(f:Frame,n:String)=TaskNumericExpression.Variable("${f.scope}:$n")
+  private fun assign(f:Frame,n:String,v:TaskNumericExpression,t:TaskNumericType=type(f,n),initial:Boolean=false) {emit(SimAction.AssignNumeric("${f.scope}:$n",t,v,initial))}
+  private fun capture(v:TaskNumericExpression,f:Frame):TaskNumericExpression {val n="@temporary${nextId++}";assign(f,n,v,TaskNumericType.DOUBLE);return variable(f,n)}
+  private fun function(d:FunctionDefinition,scope:String,args:List<TaskNumericExpression>,stack:Set<String>):TaskNumericExpression? {
+   budget.visit()
+   require(d.name !in stack && stack.size<32) { "Recursive functions are not supported" };require(args.size==d.parameters.size)
+   val f=Frame(d,scope,stack+d.name)
+   d.types.keys.forEach {assign(f,it,zero,initial=true)}
+   d.parameters.zip(args).forEach {(p,v)->assign(f,p.name,v,p.type)}
+   statements(d.body,f);f.exits.forEach {patch(it,code.size)}
+   return d.returnType?.let {variable(f,d.name)}
+  }
+  private fun call(name:String,args:List<EpsonNumericExpression>,f:Frame,needsValue:Boolean):TaskNumericExpression? {
+   val d=requireNotNull(functions[name]);require(!needsValue || d.returnType!=null) { "Void function cannot return a value" };require(d.parameters.size==args.size)
+   val values=args.map {capture(numeric(it,f),f)}
+   return function(d,"@call${nextId++}",values,f.stack)
+  }
+  private fun numeric(v:EpsonNumericExpression,f:Frame):TaskNumericExpression=when(v) {
+   is EpsonNumericExpression.UserCall -> requireNotNull(call(v.name,v.arguments,f,true))
+   is EpsonNumericExpression.Binary -> {val a=numeric(v.a,f);val saved=if(v.hasUserCall()) capture(a,f) else a;TaskNumericExpression.Binary(v.op,saved,numeric(v.b,f))}
+   else -> v.runtime(f.scope)
+  }
+  private fun comparison(a:TaskNumericExpression,op:NumericComparison,b:TaskNumericExpression)=DigitalInputCondition.Comparison(a,op,b)
+  private fun hasCalls(v:EpsonInputCondition):Boolean=when(v) {
+   is EpsonInputCondition.Comparison -> v.left.hasUserCall() || v.right.hasUserCall()
+   is EpsonInputCondition.Input -> v.address.hasUserCall()
+   is EpsonInputCondition.Not -> hasCalls(v.operand)
+   is EpsonInputCondition.Binary -> hasCalls(v.left) || hasCalls(v.right)
+  }
+  private fun condition(v:EpsonInputCondition,f:Frame):DigitalInputCondition =
+   if(hasCalls(v)) capturedCondition(v,f) else v.resolve(emptyMap(),f.scope)
+  private fun capturedCondition(v:EpsonInputCondition,f:Frame):DigitalInputCondition=when(v) {
+   is EpsonInputCondition.Comparison -> {val a=capture(numeric(v.left,f),f);val b=capture(numeric(v.right,f),f);comparison(a,v.operator,b)}
+   is EpsonInputCondition.Input -> {val input=v.resolve(emptyMap(),f.scope) as DigitalInputCondition.Input;comparison(capture(TaskNumericExpression.InputBit(input.address.value),f),NumericComparison.EQUAL,TaskNumericExpression.Number(if(input.expected) 1.0 else 0.0))}
+   is EpsonInputCondition.Not -> DigitalInputCondition.Not(capturedCondition(v.operand,f))
+   is EpsonInputCondition.Binary -> {val a=capturedCondition(v.left,f);val b=capturedCondition(v.right,f);if(v.and) DigitalInputCondition.And(a,b) else DigitalInputCondition.Or(a,b)}
+  }
+  private fun statements(body:List<Statement>,f:Frame) {
+   for(s in body) {
+    budget.visit()
+    when(s) {
+    is Statement.Assign -> assign(f,s.name,numeric(s.expression,f))
+    is Statement.OutputByte -> {val port=s.port.value(emptyMap());require(port==floor(port) && port in 0.0..511.0);emit(SimAction.SetOutputByte(port.toInt(),numeric(s.expression,f)))}
+    is Statement.Call -> call(s.name,s.arguments,f,false)
+    is Statement.Conditional -> {val branch=emit(SimAction.BranchTo(condition(s.condition,f),0));statements(s.yes,f);val jump=emit(SimAction.JumpTo(0));patch(branch,code.size);statements(s.no,f);patch(jump,code.size)}
+    is Statement.Exit -> {if(s.kind=="function") f.exits.add(emit(SimAction.JumpTo(0))) else {val loop=requireNotNull(f.loops.lastOrNull {it.kind==s.kind});loop.exits.add(emit(SimAction.JumpTo(0)))}}
+    is Statement.DoLoop -> {
+     val loop=LoopScope("do");f.loops.add(loop);val top=code.size
+     val test=s.before?.let {emit(SimAction.BranchTo(condition(it,f),0))};statements(s.body,f)
+     val bottom=s.after?.let {emit(SimAction.BranchTo(condition(it,f),0))};emit(SimAction.JumpTo(top))
+     test?.let {patch(it,code.size)};bottom?.let {patch(it,code.size)};loop.exits.forEach {patch(it,code.size)};f.loops.removeAt(f.loops.lastIndex)
+    }
+    is Statement.Loop -> {
+     val loop=LoopScope("for");f.loops.add(loop);val unique=nextId++;val end="@end$unique";val step="@step$unique";val check="@check$unique"
+     assign(f,s.name,numeric(s.start,f));assign(f,end,numeric(s.end,f),type(f,s.name));assign(f,step,numeric(s.step,f),type(f,s.name))
+     assign(f,check,TaskNumericExpression.Binary('/',zero,variable(f,step)),TaskNumericType.DOUBLE)
+     val top=code.size
+     val positive=DigitalInputCondition.And(comparison(variable(f,step),NumericComparison.GREATER,zero),comparison(variable(f,s.name),NumericComparison.LESS_EQUAL,variable(f,end)))
+     val negative=DigitalInputCondition.And(comparison(variable(f,step),NumericComparison.LESS,zero),comparison(variable(f,s.name),NumericComparison.GREATER_EQUAL,variable(f,end)))
+     val branch=emit(SimAction.BranchTo(DigitalInputCondition.Or(positive,negative),0));statements(s.body,f)
+     assign(f,s.name,TaskNumericExpression.Binary('+',variable(f,s.name),variable(f,step)));emit(SimAction.JumpTo(top));patch(branch,code.size)
+     loop.exits.forEach {patch(it,code.size)};f.loops.removeAt(f.loops.lastIndex)
+    }
+    is Statement.Command -> {
+     val prefix=s.prefix.trim().lowercase(java.util.Locale.ROOT)
+     require(s.values.size==1 && prefix in setOf("on","off","wait","wait sw(")) { "Runtime functions currently support numeric and I/O statements, not motion/configuration" }
+     val value=s.values.single().value(emptyMap())
+     if(prefix=="wait") {require(value.isFinite() && value in 0.0..120.0);emit(SimAction.Delay(ceil(value*1000).toLong()))}
+     else {require(value==floor(value) && value in 0.0..4095.0);val address=DigitalIoAddress(value.toInt());emit(if(prefix=="wait sw(") SimAction.WaitForInput(address,s.suffix.endsWith("On",true)) else SimAction.SetOutput(address,prefix=="on"))}
+    }
+    }
+   }
+  }
+ }
+}

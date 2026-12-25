@@ -6,6 +6,10 @@ import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 import mx.youteachtk.epsonrasimulator.runtime.task.*
 import java.util.Locale
 import kotlin.math.ceil
+import kotlin.math.abs
+import kotlin.math.acos
+import mx.youteachtk.epsonrasimulator.runtime.motion.CartesianMotionTiming
+import mx.youteachtk.epsonrasimulator.runtime.motion.MotionProfileSlice
 import mx.youteachtk.epsonrasimulator.domain.CartesianPose
 import mx.youteachtk.epsonrasimulator.kinematics.*
 
@@ -16,9 +20,9 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
  * Speed/SpeedS, Wait/Wait Sw, bounded runtime If Sw/Else/EndIf, On/Off, Go JA/XY, linear Move, source Pn points
  * uploaded .pts, LoadPoints/Merge, Local frames and TLSet/Tool are supported. XY uses the simulator's Z-up base; explicit
  * tool definitions are program-local TCP frames, not replacement CAD tools.
- * Runtime Do/Loop and non-static For/Next use a cooperative numeric/I/O-only function
- * subset. Such functions reject motion, configuration and calls until deferred planning
- * and call frames are available. Static callers may call these loop helpers.
+ * Runtime Do/Loop, non-static For/Next and scalar ByVal/return functions use bounded
+ * call-site inlining with invocation-time captures and resets. Recursion/ByRef and
+ * motion/configuration in runtime functions remain unsupported pending deferred planning.
  * Every source and both static conditional trajectories are validated before any task starts.
  * Continuations are duplicated per path, bounded to 4096 actions and fewer than 16
  * nested/continuation decision levels; no sensor is sampled while planning. Compiled Epson .obj
@@ -41,8 +45,14 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val tools: Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),
         val points: Map<Int,EpsonPointData>,
         val locals: Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),
-        val linearSpeed: Double = 100.0
+        val linearSpeed: Double = 100.0,
+        val linearAcceleration: Double? = null,
+        val linearDeceleration: Double? = null,
+        val rotationSpeed: Double? = null,
+        val rotationAcceleration: Double? = null,
+        val rotationDeceleration: Double? = null
     )
+    private var requiredArguments: Set<String> = emptySet()
     private var functions: Map<String,List<Step>>? = null
     private var pointTables: Map<String,Map<Int,EpsonPointData>> = emptyMap()
     private var ownedProgram: TaskProgram? = null
@@ -69,6 +79,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     fun open(): Boolean {
         if (runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) return false
         functions=null
+        requiredArguments=emptySet()
         pointTables=emptyMap()
         if (runtime.state.activeRobotId != EpsonRobotCatalog.C4_A601S.id) return false
         return try {
@@ -83,11 +94,13 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     fun closeProject(): Boolean {
         if (runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) return false
         functions=null
+        requiredArguments=emptySet()
         pointTables=emptyMap()
         owner=null
         return true
     }
     fun start(peer: Any, function: String): Boolean {
+        if(function.lowercase(Locale.ROOT) in requiredArguments) return false
         val actions=functions?.get(function.lowercase(Locale.ROOT)) ?: return false
         if(actions.isEmpty()) return false // configuration-only helpers are callable, not runnable entry points
         val state=runtime.state
@@ -109,11 +122,16 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             val points=context.points.toMutableMap()
             val locals=context.locals.toMutableMap()
             var linearSpeed=context.linearSpeed
+            var linearAcceleration=context.linearAcceleration
+            var linearDeceleration=context.linearDeceleration
+            var rotationSpeed=context.rotationSpeed
+            var rotationAcceleration=context.rotationAcceleration
+            var rotationDeceleration=context.rotationDeceleration
             val result=mutableListOf<SimAction>()
             for(step in path) {
                 val action=when(step) {
                     is Step.Conditional -> {
-                        val fork=ResolutionContext(seed,tool,selectedTool,tools.toMap(),points.toMap(),locals.toMap(),linearSpeed)
+                        val fork=ResolutionContext(seed,tool,selectedTool,tools.toMap(),points.toMap(),locals.toMap(),linearSpeed,linearAcceleration,linearDeceleration,rotationSpeed,rotationAcceleration,rotationDeceleration)
                         val yes=resolve(step.yes,fork,baseIndex+result.size+1)
                         val no=resolve(step.no,fork,baseIndex+result.size+yes.size+2)
                         resolvedCount+=2;require(resolvedCount<=4096)
@@ -157,6 +175,9 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                             }
                             is EpsonMotionStatement.SelectTool -> {tool=requireNotNull(tools[s.index]);selectedTool=s.index;continue}
                             is EpsonMotionStatement.LinearSpeed -> {linearSpeed=s.mmPerSecond;continue}
+                            is EpsonMotionStatement.LinearAcceleration -> {linearAcceleration=s.acceleration;linearDeceleration=s.deceleration;continue}
+                            is EpsonMotionStatement.RotationSpeed -> {rotationSpeed=s.degreesPerSecond;continue}
+                            is EpsonMotionStatement.RotationAcceleration -> {rotationAcceleration=s.acceleration;rotationDeceleration=s.deceleration;continue}
                             is EpsonMotionStatement.Move -> {
                                 require(++cartesianCount<=32)
                                 val point=s.pose?.let {EpsonPointData(it)} ?: requireNotNull(if(s.label!=null) points.values.singleOrNull {it.label.equals(s.label,true)} else points[s.point])
@@ -165,11 +186,35 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                                 if(s.linear) {
                                     val start=C4Kinematics.forward(seed.values).baseToTcp*tool
                                     val samples=CartesianLinearPath.plan(seed,tool,target)
-                                    val duration=maxOf(1.0,(target.translation-start.translation).length*1000/linearSpeed)
+                                    val distance=(target.translation-start.translation).length
+                                    val duration=maxOf(1.0,distance*1000/linearSpeed)
+                                    var profile=if(linearAcceleration!=null || s.rot) {
+                                        val relative=start.inverseRigid()*target
+                                        val angle=Math.toDegrees(acos(((relative[0,0]+relative[1,1]+relative[2,2]-1)/2).coerceIn(-1.0,1.0)))
+                                        CartesianMotionTiming.plan(if(distance<1e-6) 0.0 else distance,if(angle<1e-6) 0.0 else angle,
+                                            linearSpeed,linearAcceleration,linearDeceleration,
+                                            if(s.rot) requireNotNull(rotationSpeed) { "Move ROT requires explicit SpeedR" } else 1.0,
+                                            rotationAcceleration,rotationDeceleration,s.rot)
+                                    } else null
+                                    if(profile?.durationMillis==0L) profile=null
+                                    profile?.let { original ->
+                                        var prior=seed;var priorFraction=0.0;var stretch=1.0
+                                        for(sample in samples) {
+                                            for(axis in prior.values.indices) {
+                                                val speed=requireNotNull(EpsonRobotCatalog.C4_A601S.joints[axis].maxSpeedDegPerSec)
+                                                stretch=maxOf(stretch,abs(sample.joints[axis]-prior[axis])/(sample.fraction-priorFraction)*original.maximumFractionPerSecond/speed)
+                                            }
+                                            prior=sample.joints;priorFraction=sample.fraction
+                                        }
+                                        val stretched=ceil(original.durationMillis.toDouble()*stretch)
+                                        require(stretched.isFinite() && stretched<Long.MAX_VALUE.toDouble())
+                                        profile=original.stretchedTo(stretched.toLong())
+                                    }
                                     var previous=0.0
                                     for(sample in samples) {
                                         require(++resolvedCount<=4096)
-                                        result+=SimAction.MoveJoints(sample.joints,ceil(duration*(sample.fraction-previous)).toLong().coerceAtLeast(1),cartesianContinuation=true)
+                                        val timing=profile?.let {MotionProfileSlice(it,previous,sample.fraction)}
+                                        result+=SimAction.MoveJoints(sample.joints,timing?.durationMillis ?: ceil(duration*(sample.fraction-previous)).toLong().coerceAtLeast(1),cartesianContinuation=true,timing=timing)
                                         previous=sample.fraction
                                     }
                                     seed=samples.last().joints
@@ -196,7 +241,15 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             }
             resolve(actions,ResolutionContext(state.jointState,SimulationPoseTransforms.fromPose(tcp),points=pointTables["robot1.pts"].orEmpty())).also {require(it.any {action -> action !is SimAction.AssignNumeric || !action.initializesLocal})}
         } catch(_: IllegalArgumentException) { return false }
-        val scaled=resolved.map { if(it is SimAction.MoveJoints) it.copy(durationMillis=ceil(it.durationMillis*100.0/speedFactor).toLong()) else it }
+        val scaled=try {
+            resolved.map {
+                if(it is SimAction.MoveJoints) {
+                    val duration=ceil(it.durationMillis.toDouble()*100.0/speedFactor)
+                    require(duration.isFinite() && duration>=1.0 && duration<Long.MAX_VALUE.toDouble()) { "Scaled motion duration exceeds clock range" }
+                    it.copy(durationMillis=duration.toLong())
+                } else it
+            }
+        } catch(_:IllegalArgumentException) { return false }
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function)
         return try {
             runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next) else RuntimeCommand.ReloadTerminalTask(existing,next))
@@ -249,6 +302,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val definitions=linkedMapOf<String,MutableList<Instruction>>()
         var instructions=0
         val expanded=EpsonStructuredSource.expand(snapshot)
+        requiredArguments=expanded.requiredArguments
         val sources=expanded.sources.filterKeys { it.endsWith(".prg") }
         require(sources.isNotEmpty())
         for (bytes in sources.values) {

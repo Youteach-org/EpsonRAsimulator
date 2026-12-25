@@ -1,5 +1,21 @@
 # Native source-program interoperability test
 
+## Latest accepted subset — 2026-12-24
+
+Atomic `Out port,value` / `Out(port)` and numeric/I/O `Do/Loop`, runtime
+`For/Next`, `Exit Do/For` are accepted on Android through RC+ USB. Runtime
+conditions and loop bounds can read `Sw`/`In`/`Out`; addresses and wait durations
+remain static. Pause/resume was exercised from the native GUI. The new runtime
+loop path currently rejects motion/configuration; this is not dynamic motion.
+
+Native byte-batch reads are also verified on Android, with exact arrays checked
+against individual bits. Whole-I/O snapshot support is implemented and verified
+against the installed COM client on Windows; full Monitor UI acceptance is pending.
+See [current acceptance evidence](../../docs/superpowers/reports/2026-12-24-runtime-completion.md).
+
+Sections below are historical checkpoints; their narrower unsupported lists
+describe their own increment rather than overriding the latest accepted subset.
+
 ## Numeric input snapshots — Android USB verified, 2026-12-24
 
 `Sw(bit)` and `In(byteport)` can appear in numeric assignments and comparisons.

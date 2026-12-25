@@ -6,7 +6,7 @@ import mx.youteachtk.epsonrasimulator.runtime.task.*
 
 /** Bounded static motion expansion plus cooperative runtime numeric/I/O loop functions. */
 internal object EpsonStructuredSource {
-    private sealed interface Statement {
+    internal sealed interface Statement {
         data class DoLoop(val before: EpsonInputCondition?,val after: EpsonInputCondition?,val body: List<Statement>): Statement
         data class Exit(val kind: String): Statement
         data class Assign(val name: String,val expression: EpsonNumericExpression): Statement
@@ -14,122 +14,57 @@ internal object EpsonStructuredSource {
         data class Loop(val name: String,val start: EpsonNumericExpression,val end: EpsonNumericExpression,
             val step: EpsonNumericExpression,val body: List<Statement>): Statement
         data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String=""): Statement
-        data class Call(val name: String): Statement
+        data class Call(val name: String,val arguments: List<EpsonNumericExpression> = emptyList(),val explicitArguments: Boolean = false): Statement
         data class Conditional(val condition: EpsonInputCondition,
             val yes: List<Statement>, val no: List<Statement>): Statement
     }
     private class NeedsRuntime: RuntimeException()
 
-    /** Runtime loops deliberately accept I/O and numeric statements only until motion is resolved at execution time. */
-    private fun compileRuntime(body: List<Statement>, types: Map<String,Boolean>, scope: String): List<SimAction> {
-        val code=mutableListOf<SimAction>()
-        data class LoopScope(val kind: String,val exits: MutableList<Int> = mutableListOf())
-        val loops=mutableListOf<LoopScope>()
-        fun emit(action: SimAction): Int {require(code.size<4096);code.add(action);return code.lastIndex}
-        fun numeric(value: EpsonNumericExpression)=value.runtime(scope)
-        fun type(name: String)=if(types.getValue(name)) TaskNumericType.INTEGER else TaskNumericType.REAL
-        fun variable(name: String)=TaskNumericExpression.Variable("$scope:$name")
-        fun assign(name: String,expression: TaskNumericExpression,numericType: TaskNumericType = type(name),initial: Boolean=false) {
-            emit(SimAction.AssignNumeric("$scope:$name",numericType,expression,initial))
-        }
-        fun patch(index: Int,target: Int) {code[index]=when(val old=code[index]) {
-            is SimAction.BranchTo -> old.copy(falseTargetIndex=target)
-            is SimAction.JumpTo -> old.copy(targetIndex=target)
-            else -> error("Invalid control-flow patch")
-        }}
-        fun compare(a: TaskNumericExpression,op: NumericComparison,b: TaskNumericExpression)=DigitalInputCondition.Comparison(a,op,b)
-        val zero=TaskNumericExpression.Number(0.0)
-        types.keys.forEach {assign(it,zero,initial=true)}
-        fun compile(statements: List<Statement>) {
-            for(s in statements) when(s) {
-                is Statement.Assign -> assign(s.name,numeric(s.expression))
-                is Statement.OutputByte -> {
-                    val port=s.port.value(emptyMap())
-                    require(port==floor(port) && port in 0.0..511.0) { "Runtime loop output address must be a static constant" }
-                    emit(SimAction.SetOutputByte(port.toInt(),numeric(s.expression)))
-                }
-                is Statement.Conditional -> {
-                    val branch=emit(SimAction.BranchTo(s.condition.resolve(emptyMap(),scope),0))
-                    compile(s.yes)
-                    val jump=emit(SimAction.JumpTo(0));patch(branch,code.size)
-                    compile(s.no);patch(jump,code.size)
-                }
-                is Statement.Exit -> {
-                    val loop=loops.lastOrNull {it.kind==s.kind}
-                    requireNotNull(loop) { "Exit ${s.kind} outside matching loop" }
-                    loop.exits.add(emit(SimAction.JumpTo(0)))
-                }
-                is Statement.DoLoop -> {
-                    val loop=LoopScope("do");loops.add(loop)
-                    val top=code.size
-                    val test=s.before?.let {emit(SimAction.BranchTo(it.resolve(emptyMap(),scope),0))}
-                    compile(s.body)
-                    val bottom=s.after?.let {emit(SimAction.BranchTo(it.resolve(emptyMap(),scope),0))}
-                    emit(SimAction.JumpTo(top))
-                    test?.let {patch(it,code.size)};bottom?.let {patch(it,code.size)}
-                    loop.exits.forEach {patch(it,code.size)};loops.removeAt(loops.lastIndex)
-                }
-                is Statement.Loop -> {
-                    val loop=LoopScope("for");loops.add(loop)
-                    val unique=code.size
-                    val end="@end$unique";val step="@step$unique";val check="@check$unique"
-                    assign(s.name,numeric(s.start))
-                    assign(end,numeric(s.end),type(s.name));assign(step,numeric(s.step),type(s.name))
-                    // 0 / step validates nonzero without overflowing for small nonzero Real steps.
-                    assign(check,TaskNumericExpression.Binary('/',zero,variable(step)),TaskNumericType.REAL)
-                    val top=code.size
-                    val positive=DigitalInputCondition.And(compare(variable(step),NumericComparison.GREATER,zero),compare(variable(s.name),NumericComparison.LESS_EQUAL,variable(end)))
-                    val negative=DigitalInputCondition.And(compare(variable(step),NumericComparison.LESS,zero),compare(variable(s.name),NumericComparison.GREATER_EQUAL,variable(end)))
-                    val branch=emit(SimAction.BranchTo(DigitalInputCondition.Or(positive,negative),0))
-                    compile(s.body)
-                    assign(s.name,TaskNumericExpression.Binary('+',variable(s.name),variable(step)))
-                    emit(SimAction.JumpTo(top));patch(branch,code.size)
-                    loop.exits.forEach {patch(it,code.size)};loops.removeAt(loops.lastIndex)
-                }
-                is Statement.Command -> {
-                    val prefix=s.prefix.trim().lowercase(Locale.ROOT)
-                    require(s.values.size==1 && prefix in setOf("on","off","wait","wait sw(")) {
-                        "Runtime loop functions currently support numeric and I/O statements, not motion/configuration"
-                    }
-                    val value=s.values.single().value(emptyMap())
-                    if(prefix=="wait") {
-                        require(value.isFinite() && value in 0.0..120.0)
-                        emit(SimAction.Delay(kotlin.math.ceil(value*1000).toLong()))
-                    } else {
-                        require(value==floor(value) && value in 0.0..4095.0)
-                        val address=mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress(value.toInt())
-                        emit(if(prefix=="wait sw(") SimAction.WaitForInput(address,s.suffix.endsWith("On",true)) else SimAction.SetOutput(address,prefix=="on"))
-                    }
-                }
-                is Statement.Call -> throw IllegalArgumentException("Calls in runtime loop functions require call frames")
+    internal data class Parameter(val name: String,val type: TaskNumericType)
+    internal data class FunctionDefinition(val name: String,val parameters: List<Parameter>,val returnType: TaskNumericType?,
+        val types: Map<String,Boolean>,val body: List<Statement>)
+    private fun splitExpressions(text: String): List<String> {
+        if(text.isBlank()) return emptyList()
+        require(text.length<=8192)
+        val result=mutableListOf<String>();var depth=0;var start=0
+        text.forEachIndexed { index,c ->
+            when(c) {
+                '(' -> {depth++;require(depth<=32)}
+                ')' -> {depth--;require(depth>=0)}
+                ',' -> if(depth==0) {result.add(text.substring(start,index).trim());start=index+1;require(result.size<32)}
             }
         }
-        compile(body)
-        return code.toList()
+        require(depth==0)
+        result.add(text.substring(start).trim());require(result.none {it.isEmpty()})
+        return result
     }
     private fun regex(pattern: String)=Regex(pattern,RegexOption.IGNORE_CASE)
-    private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)")
+    private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\((.*)\\))?(?:\\s+As\\s+(Integer|Real))?")
     private val declaration=regex("(Integer|Real)\\s+(.+)")
     private val loop=regex("For\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+?)\\s+To\\s+(.+?)(?:\\s+Step\\s+(.+))?")
     private val next=regex("Next(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?")
     private val assignment=regex("([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)")
-    private val call=regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)")
-    private val move=regex("(Go|Move)\\s+(JA|XY)\\s*\\((.*)\\)(?:\\s*/(\\d+))?")
+    private val call=regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\((.*)\\))?")
+    private val move=regex("(Go|Move)\\s+(JA|XY)\\s*\\((.*)\\)(?:\\s*/(\\d+))?(?:\\s+(ROT))?")
     private val pointSet=regex("P(\\d+)\\s*=\\s*XY\\s*\\((.*)\\)(?:\\s*/(\\d+))?")
-    private val pointMove=regex("(Go|Move)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*/(\\d+))?")
+    private val pointMove=regex("(Go|Move)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*/(\\d+))?(?:\\s+(ROT))?")
     private val localSet=regex("Local\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val toolSet=regex("TLSet\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val input=regex("Wait\\s+Sw\\s*\\((.*)\\)\\s*=\\s*(On|Off)")
     private val conditional=regex("If\\s+(.+)\\s+Then")
     private val elseIf=regex("ElseIf\\s+(.+)\\s+Then")
-    private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
+    private val scalar=regex("(Speed|SpeedS|SpeedR|Tool|Wait|On|Off)\\s+(.+)")
+    private val acceleration=regex("(AccelS|AccelR)\\s+(.+)")
     private val doLoop=regex("Do(?:\\s+(While|Until)\\s+(.+))?")
     private val loopEnd=regex("Loop(?:\\s+(While|Until)\\s+(.+))?")
-    private val exitLoop=regex("Exit\\s+(Do|For)")
-    private val outputByte=regex("Out\\s+([^,]+),([^,]+)")
-    data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>,val runtimeFunctions: Map<String,List<SimAction>> = emptyMap())
+    private val exitLoop=regex("Exit\\s+(Do|For|Function)")
+    private val outputByte=regex("Out\\s+(.+)")
+    data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>,val runtimeFunctions: Map<String,List<SimAction>> = emptyMap(),val requiredArguments: Set<String> = emptySet())
     fun expand(snapshot: Map<String,ByteArray>): Expanded {
         val runtimeFunctions=linkedMapOf<String,List<SimAction>>()
+        val definitions=linkedMapOf<String,FunctionDefinition>()
+        val pendingRuntime=linkedSetOf<String>()
+        val callSites=mutableListOf<Pair<String,Int>>()
         val actions=mutableListOf<SimAction>()
         val conditions=mutableListOf<DigitalInputCondition>()
         var visits=0; var linesRead=0
@@ -148,7 +83,17 @@ internal object EpsonStructuredSource {
                 val functionCalls=mutableSetOf<String>()
                 calls[functionName]=functionCalls
                 output.append("Function ").append(header.groupValues[1]).append('\n')
+                val parameters=header.groupValues[2].takeIf {it.isNotBlank()}?.split(',')?.map { raw ->
+                    val p=requireNotNull(regex("(?:ByVal\\s+)?([A-Za-z_][A-Za-z0-9_]{0,63})\\s+As\\s+(Integer|Real)").matchEntire(raw.trim())) {
+                        "Only scalar ByVal Integer/Real parameters are supported"
+                    }
+                    Parameter(p.groupValues[1].lowercase(Locale.ROOT),if(p.groupValues[2].equals("Integer",true)) TaskNumericType.INTEGER else TaskNumericType.REAL)
+                }.orEmpty()
+                require(parameters.size<=32 && parameters.map {it.name}.distinct().size==parameters.size)
+                val returnType=header.groupValues[3].takeIf {it.isNotEmpty()}?.let {if(it.equals("Integer",true)) TaskNumericType.INTEGER else TaskNumericType.REAL}
                 val types=linkedMapOf<String,Boolean>()
+                parameters.forEach {types[it.name]=it.type==TaskNumericType.INTEGER}
+                if(returnType!=null) {require(functionName !in types);types[functionName]=returnType==TaskNumericType.INTEGER}
                 while(at<lines.size) {
                     val decl=declaration.matchEntire(lines[at]) ?: break
                     for(raw in decl.groupValues[2].split(',')) {
@@ -158,7 +103,28 @@ internal object EpsonStructuredSource {
                     }
                     at++
                 }
-                fun expr(text: String)=EpsonNumericExpression.parse(text.trim(),types.keys)
+                fun register(value: EpsonNumericExpression) {
+                    when(value) {
+                        is EpsonNumericExpression.UserCall -> {functionCalls.add(value.name);callSites.add(value.name to value.arguments.size);value.arguments.forEach(::register)}
+                        is EpsonNumericExpression.Binary -> {register(value.a);register(value.b)}
+                        is EpsonNumericExpression.Input -> register(value.address)
+                        is EpsonNumericExpression.Output -> register(value.address)
+                        else -> Unit
+                    }
+                }
+                fun expr(text: String)=EpsonNumericExpression.parse(text.trim(),types.keys).also(::register)
+                fun registerCondition(value: EpsonInputCondition) {
+                    when(value) {
+                        is EpsonInputCondition.Comparison -> {register(value.left);register(value.right)}
+                        is EpsonInputCondition.Input -> register(value.address)
+                        is EpsonInputCondition.Not -> registerCondition(value.operand)
+                        is EpsonInputCondition.Binary -> {registerCondition(value.left);registerCondition(value.right)}
+                    }
+                }
+                fun parseCondition(text: String)=EpsonInputCondition.parse(text,types.keys).also(::registerCondition)
+                fun arguments(text: String): List<EpsonNumericExpression> {
+                    return splitExpressions(text).map(::expr)
+                }
                 fun parseBlock(active: Set<String>, depth: Int = 0): List<Statement> {
                     require(active.size<16 && depth<16)
                     val result=mutableListOf<Statement>()
@@ -169,7 +135,7 @@ internal object EpsonStructuredSource {
                         if(doMatch!=null) {
                             fun predicate(m: MatchResult): EpsonInputCondition? {
                                 if(m.groupValues[1].isEmpty()) return null
-                                val condition=EpsonInputCondition.parse(m.groupValues[2],types.keys)
+                                val condition=parseCondition(m.groupValues[2])
                                 return if(m.groupValues[1].equals("Until",true)) EpsonInputCondition.Not(condition) else condition
                             }
                             val body=parseBlock(active,depth+1)
@@ -184,12 +150,12 @@ internal object EpsonStructuredSource {
                         val branch=conditional.matchEntire(line)
                         if(branch!=null) {
                             val arms=mutableListOf<Pair<EpsonInputCondition,List<Statement>>>()
-                            var condition=EpsonInputCondition.parse(branch.groupValues[1],types.keys)
+                            var condition=parseCondition(branch.groupValues[1])
                             while(true) {
                                 require(depth+arms.size+1<16)
                                 arms.add(condition to parseBlock(active,depth+arms.size+1))
                                 val following=lines.getOrNull(at)?.let {elseIf.matchEntire(it)} ?: break
-                                at++;condition=EpsonInputCondition.parse(following.groupValues[1],types.keys)
+                                at++;condition=parseCondition(following.groupValues[1])
                             }
                             var no=if(lines.getOrNull(at)?.equals("Else",true)==true) {at++;parseBlock(active,depth+arms.size)} else emptyList()
                             require(lines.getOrNull(at)?.equals("EndIf",true)==true);at++
@@ -217,11 +183,13 @@ internal object EpsonStructuredSource {
                         val tool=toolSet.matchEntire(line)
                         val local=localSet.matchEntire(line)
                         val byteOutput=outputByte.matchEntire(line)
+                        val accel=acceleration.matchEntire(line)
                         result.add(when {
-                            byteOutput!=null -> Statement.OutputByte(expr(byteOutput.groupValues[1]),expr(byteOutput.groupValues[2]))
+                            accel!=null -> {val args=arguments(accel.groupValues[2]);require(args.size in 1..2);Statement.Command(accel.groupValues[1]+" ",args)}
+                            byteOutput!=null -> {val args=arguments(byteOutput.groupValues[1]);require(args.size==2);Statement.OutputByte(args[0],args[1])}
                             point!=null || tool!=null || local!=null -> {
                                 val m=point ?: tool ?: local!!
-                                val args=m.groupValues[2].split(',');require(args.size==6)
+                                val args=splitExpressions(m.groupValues[2]);require(args.size==6)
                                 val prefix=if(point!=null) "P${m.groupValues[1]} = XY(" else "${if(local!=null) "Local" else "TLSet"} ${m.groupValues[1]}, XY("
                                 Statement.Command(prefix,args.map(::expr),")"+(point?.groupValues?.get(3)?.takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""))
                             }
@@ -229,7 +197,7 @@ internal object EpsonStructuredSource {
                                 require(EpsonMotionStatement.parse(line) is EpsonMotionStatement.LoadPoints)
                                 Statement.Command(line,emptyList())
                             }
-                            pointTarget!=null -> Statement.Command("${pointTarget.groupValues[1]} ${pointTarget.groupValues[2]}"+(pointTarget.groupValues[3].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""),emptyList())
+                            pointTarget!=null -> Statement.Command("${pointTarget.groupValues[1]} ${pointTarget.groupValues[2]}"+(pointTarget.groupValues[3].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: "")+(if(pointTarget.groupValues[4].isNotEmpty()) " ROT" else ""),emptyList())
                             assign!=null -> {
                                 val name=assign.groupValues[1].lowercase(Locale.ROOT);require(name in types && name !in active)
                                 Statement.Assign(name,expr(assign.groupValues[2]))
@@ -237,13 +205,16 @@ internal object EpsonStructuredSource {
                             called!=null -> {
                                 val name=called.groupValues[1].lowercase(Locale.ROOT)
                                 functionCalls.add(name)
-                                Statement.Call(name)
+                                val args=arguments(called.groupValues[2])
+                                callSites.add(name to args.size)
+                                Statement.Call(name,args,called.groups[2]!=null)
                             }
                             go!=null -> {
+                                require(go.groupValues[5].isEmpty() || go.groupValues[1].equals("Move",true))
                                 require(go.groupValues[1].equals("Go",true) || go.groupValues[2].equals("XY",true))
                                 require(go.groupValues[2].equals("XY",true) || go.groupValues[4].isEmpty())
-                                val args=go.groupValues[3].split(',');require(args.size==6)
-                                Statement.Command("${go.groupValues[1]} ${go.groupValues[2].uppercase(Locale.ROOT)}(",args.map(::expr),")"+(go.groupValues[4].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""))
+                                val args=splitExpressions(go.groupValues[3]);require(args.size==6)
+                                Statement.Command("${go.groupValues[1]} ${go.groupValues[2].uppercase(Locale.ROOT)}(",args.map(::expr),")"+(go.groupValues[4].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: "")+(if(go.groupValues[5].isNotEmpty()) " ROT" else ""))
                             }
                             wait!=null -> Statement.Command("Wait Sw(",listOf(expr(wait.groupValues[1])),") = ${wait.groupValues[2]}")
                             value!=null -> Statement.Command(value.groupValues[1]+" ",listOf(expr(value.groupValues[2])))
@@ -254,6 +225,7 @@ internal object EpsonStructuredSource {
                 }
                 val statements=parseBlock(emptySet())
                 require(lines.getOrNull(at)?.equals("Fend",true)==true);at++
+                definitions[functionName]=FunctionDefinition(functionName,parameters,returnType,types.toMap(),statements)
                 val savedOutput=output.length;val savedActions=actions.size;val savedConditions=conditions.size
                 val variables=types.mapValues {0.0}.toMutableMap()
                 fun type(name: String)=if(types.getValue(name)) TaskNumericType.INTEGER else TaskNumericType.REAL
@@ -320,17 +292,26 @@ internal object EpsonStructuredSource {
                         require(output.length<=1_048_576)
                     }
                 }
+                fun hasCalls(value: EpsonInputCondition): Boolean = when(value) {
+                    is EpsonInputCondition.Comparison -> value.left.hasUserCall() || value.right.hasUserCall()
+                    is EpsonInputCondition.Input -> value.address.hasUserCall()
+                    is EpsonInputCondition.Not -> hasCalls(value.operand)
+                    is EpsonInputCondition.Binary -> hasCalls(value.left) || hasCalls(value.right)
+                }
                 fun containsRuntimeControl(body: List<Statement>): Boolean = body.any {when(it) {
                     is Statement.DoLoop, is Statement.Exit -> true
-                    is Statement.Loop -> containsRuntimeControl(it.body)
-                    is Statement.Conditional -> containsRuntimeControl(it.yes) || containsRuntimeControl(it.no)
-                    else -> false
+                    is Statement.Assign -> it.expression.hasUserCall()
+                    is Statement.OutputByte -> it.port.hasUserCall() || it.expression.hasUserCall()
+                    is Statement.Call -> it.explicitArguments || it.arguments.isNotEmpty()
+                    is Statement.Command -> it.values.any {v -> v.hasUserCall()}
+                    is Statement.Loop -> it.start.hasUserCall() || it.end.hasUserCall() || it.step.hasUserCall() || containsRuntimeControl(it.body)
+                    is Statement.Conditional -> hasCalls(it.condition) || containsRuntimeControl(it.yes) || containsRuntimeControl(it.no)
                 }}
-                try { if(containsRuntimeControl(statements)) throw NeedsRuntime();execute(statements) } catch(_: NeedsRuntime) {
+                try { if(parameters.isNotEmpty() || returnType!=null || containsRuntimeControl(statements)) throw NeedsRuntime();execute(statements) } catch(_: NeedsRuntime) {
                     while(actions.size>savedActions) actions.removeAt(actions.lastIndex)
                     while(conditions.size>savedConditions) conditions.removeAt(conditions.lastIndex)
                     output.setLength(savedOutput)
-                    runtimeFunctions[functionName]=compileRuntime(statements,types,functionName)
+                    pendingRuntime.add(functionName)
                     output.append("@Runtime ").append(functionName).append('\n')
                 }
                 output.append("Fend\n")
@@ -349,6 +330,14 @@ internal object EpsonStructuredSource {
             return value
         }
         calls.keys.forEach {depth(it,emptySet())}
-        return Expanded(expanded,actions.toList(),conditions.toList(),runtimeFunctions.toMap())
+        callSites.forEach { (name,count) -> require(definitions.getValue(name).parameters.size==count) { "Wrong function argument count" } }
+        var runtimeSize=0
+        val compilationBudget=EpsonRuntimeSourceCompiler.CompilationBudget()
+        pendingRuntime.forEach { name ->
+            val code=EpsonRuntimeSourceCompiler.compile(definitions.getValue(name),definitions,compilationBudget)
+            runtimeSize+=code.size;require(runtimeSize<=16384) { "Runtime function compilation budget exceeded" }
+            runtimeFunctions[name]=code
+        }
+        return Expanded(expanded,actions.toList(),conditions.toList(),runtimeFunctions.toMap(),definitions.filterValues {it.parameters.isNotEmpty()}.keys.toSet())
     }
 }

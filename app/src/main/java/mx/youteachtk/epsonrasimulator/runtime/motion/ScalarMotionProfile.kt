@@ -25,10 +25,12 @@ class ScalarMotionProfile private constructor(
         get() = if (distance == 0.0) 0.0 else
             peakSpeed / distance * (totalSeconds / (durationMillis.toDouble() / 1000.0))
 
-    fun fractionAt(elapsedMillis: Long): Double {
-        require(elapsedMillis >= 0) { "Elapsed time must be non-negative" }
+    fun fractionAt(elapsedMillis: Long): Double = fractionAtMillis(elapsedMillis.toDouble())
+
+    fun fractionAtMillis(elapsedMillis: Double): Double {
+        require(elapsedMillis.isFinite() && elapsedMillis >= 0.0) { "Elapsed time must be non-negative" }
         if (elapsedMillis >= durationMillis) return 1.0
-        if (elapsedMillis == 0L) return 0.0
+        if (elapsedMillis == 0.0) return 0.0
         val seconds = elapsedMillis.toDouble() / durationMillis.toDouble() * totalSeconds
         val position = when {
             acceleration == null -> distance * elapsedMillis.toDouble() / durationMillis.toDouble()
@@ -41,6 +43,21 @@ class ScalarMotionProfile private constructor(
             }
         }
         return (position / distance).coerceIn(0.0, 1.0)
+    }
+
+    /** Continuous inverse used for slices; no extra rounding at internal path knots. */
+    fun continuousMillisAtFraction(fraction: Double): Double {
+        require(fraction.isFinite() && fraction in 0.0..1.0)
+        if (fraction == 0.0 || durationMillis == 0L) return 0.0
+        if (fraction == 1.0) return durationMillis.toDouble()
+        val position = fraction * distance
+        val seconds = when {
+            acceleration == null -> fraction * totalSeconds
+            position < accelerationDistance -> sqrt(position / acceleration) * sqrt(2.0)
+            position <= distance - decelerationDistance -> accelerationSeconds + (position - accelerationDistance) / peakSpeed
+            else -> totalSeconds - sqrt((distance - position) / requireNotNull(deceleration)) * sqrt(2.0)
+        }
+        return (seconds / totalSeconds * durationMillis.toDouble()).coerceIn(0.0, durationMillis.toDouble())
     }
 
     /** First whole millisecond at or after a path fraction on the global profile. */

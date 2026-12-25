@@ -83,7 +83,8 @@ sealed interface SimAction {
         val target: JointState,
         val durationMillis: Long,
         override val sourceRange: SourceRange? = null,
-        val cartesianContinuation: Boolean = false
+        val cartesianContinuation: Boolean = false,
+        val timing: mx.youteachtk.epsonrasimulator.runtime.motion.MotionProfileSlice? = null
     ) : SimAction
 
     data class WaitForInput(
