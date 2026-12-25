@@ -2,6 +2,34 @@
 
 ## Active request: finish remaining SPEL/controller capabilities
 
+### Latest checkpoint at 20:10 (supersedes device/process state below)
+
+Commits 59f538e (native StandardIO inventory) and 34c9505 (computed motion and
+typed data foundations) are pushed. Installed `.work/runtime-computed-motion-validated.apk`,
+SHA256 `2E29EDFF248E8156EE272DD4F0A18BDCD415638DC7E654C1D462E876DEA85DE5`.
+Full 1038 tests: 1037 passed, 1 skipped, zero failures/errors. Fast ADB copy of
+56,194,061 bytes took 1.422s overall; remote hash matched; pm install Success.
+
+Actual RC+ USB Android acceptance: UsbComputedMotion compiled/loaded without
+errors at 20:07:11; main ran 20:07:45–20:08:11. Four parameterized all-six-axis
+postures, return, then three runtime-defined Cartesian points completed. Captures
+`.work/computed-motion-0.png` through `-4.png` show movement and final joints
+(20,-20,35,20,25,-15). Native RC+ Monitor now populates correctly: output byte9=52,
+word4=13312; last input bit4095 and output word255 visibly present. Read-only
+monitor acceptance is complete; batch editing/writes are not claimed.
+
+RC+ remains on owned RAUsbLab, USB selected, no task. Android Visual Lab open,
+Demo/Enclosure off, USB server active; ADB online. No recovery watcher is running.
+User asked why no visible motion during code tests; clearly distinguish host
+tests from tablet execution and announce before starting visible hardware tests.
+
+byte_output now owns shared source/runtime files and the sole Gradle lane for
+Global Integer/Real scalars and up-to-3D arrays, paged immutable storage and native
+Run-start reset semantics. Source integration is NOT installed yet. language and
+usb_monitor are available for read-only review; root owns hardware and Git.
+Pending fixtures: UsbGlobalArrayRoute.prg and UsbArrayBoundsGuard.prg (unvalidated).
+Do not modify the user's program or physical robots. Continue this requested scope.
+
 ### Latest checkpoint at19:47 (supersedes device/process state below)
 
 Code4995f73 is pushed. Installed `.work/runtime-functions-motion-validated.apk`,

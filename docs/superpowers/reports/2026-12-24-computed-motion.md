@@ -14,4 +14,19 @@ Unsupported language features remain explicit: recursion, ByRef, general dynamic
 
 Collision review found that the source controller previously rejected ABORT and skipped disconnect cleanup while collisionStop was set. Only the owning peer can now abort/disconnect through StopTask; RESUME and wrong-peer requests remain rejected. The mid-path collision regression first failed at the ABORT assertion before the fix. Android acceptance remains pending with the parent agent.
 
+## Android acceptance
+
+Checkpoint 34c9505 was installed with normal fast ADB push: 56,194,061 bytes,
+1.422s total (1.148s copy, 46.7 MB/s), matching remote SHA256 and pm install
+Success. Evidence `.work/computed-motion-fast-transfer.json`.
+
+Only owned RAUsbLab was changed. RC+ compiled and loaded UsbComputedMotion
+20:07:10–20:07:11 without errors, then ran main 20:07:45–20:08:11 through its USB
+connection to Android. Demo and Enclosure were off; school gripper was mounted.
+Captures `.work/computed-motion-0.png` through `-4.png` show actual joint/scene
+changes, including intermediate (44.9,-7.6,22.6,57.3,49.9,-52.3), and final
+(20,-20,35,20,25,-15). The native RC+ I/O Monitor read output byte9=52 and the
+equivalent word4=13312, confirming the final success instruction executed.
+Screenshots stay private in ignored `.work`; no user programs were modified.
+
 Final verification: Gradle :app:testDebugUnitTest :app:assembleDebug completed successfully (session 96318). XML: 191 suites, 1038 tests, 1037 passed, 1 skipped, 0 failures/errors. EpsonRuntimeMotionTest has all 8 tests passing, including both ABORT and disconnect collision paths. The run includes SpelVariableStoreTest (11), native inventory/config/word I/O and all prior call/loop/profile/collision tests. Frozen APK: .work/runtime-computed-motion-validated.apk. Android acceptance remains pending.

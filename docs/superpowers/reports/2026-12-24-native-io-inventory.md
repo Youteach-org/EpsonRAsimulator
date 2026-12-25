@@ -101,3 +101,13 @@ Native installed COM against actual updated Kotlin classes passed:
 
 Actual RC+ row population remains a separate parent-owned Android/GUI acceptance
 step; this report does not claim it.
+
+## Actual Android/GUI acceptance, 20:08–20:10
+
+The parent installed the 34c9505 APK and connected the owned RC+ lab over USB to
+Android. Monitor now displayed populated input/output grids instead of the
+single placeholder. The completed computed-motion task's output byte9 was 52;
+switching to Word displayed word4=13312. Scrolling confirmed the final output
+word255 and dragging the input scrollbar confirmed bit4095. These are actual
+GUI observations against Android, not a loopback fixture. This accepts standard
+read display/counts; monitor editing/batch writes were not tested or claimed.

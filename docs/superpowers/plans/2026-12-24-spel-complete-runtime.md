@@ -19,16 +19,20 @@ cryptographic protections to obtain compiled-project compatibility.
   Bounded scalar ByVal calls/results/Exit Function are implemented and accepted
   in Android USB; ByRef, recursion and general frames remain open.
 - [ ] Globals/arrays: types, bounds, initialization and lifetime.
-- [ ] Computed motions: runtime coordinates/points, checked IK/tool/Local and ownership.
+- [x] Computed motions: runtime coordinates/point definitions, checked IK/tool/Local
+  and ownership. Accepted on Android via RC+ USB; computed point-number syntax
+  remains unsupported.
 - [ ] Acceleration/CP/SpeedR: actual planner semantics, not syntax-only acceptance.
   AccelS and SpeedR/AccelR with Move ROT are accepted on Android; timing has
   documented chord-rounding discontinuities. CP and Accel% remain open.
 - [ ] Motor/power/configuration: simulated state and verified RC+ UI operations.
 - [ ] Compiled-only: establish documented/non-protected format feasibility;
   receiving .obj must not be confused with executing it.
-- [ ] Native I/O Monitor: verified batch operations and channel counts.
-  Byte batches and whole snapshots are accepted on Android; native GUI inventory
-  still needs StandardIO channel metadata. Word reads verified on Windows.
+- [x] Native I/O Monitor reads: verified batch operations and channel counts.
+  Byte batches and whole snapshots are accepted on Android. StandardIO metadata
+  is implemented and accepted by native Windows COM in commit 59f538e; Android
+  GUI row population is accepted on Android USB: input bit4095/output word255,
+  byte9=52 and word4=13312 verified. Batch editing/writes remain unsupported.
 - [ ] USB recovery: suppress unavailable-backend import churn, retain state/no replay;
   physical cable faults remain distinct from software defects.
 
@@ -36,6 +40,14 @@ Each increment needs regression tests, review, build, fast ADB digest-checked
 installation, actual RC+ USB Android acceptance and evidence saved to GitHub.
 Continue into dependency-ready tasks after each milestone. Hardware work can be
 marked complete only after actual execution.
+
+Current acceptance fixtures for computed motion and shared data:
+`UsbComputedMotion.prg` exercises all six joints in parameterized loop calls and
+runtime Cartesian points; `UsbGlobalArrayRoute.prg` shares a two-dimensional
+joint table and visit counters between functions. `UsbArrayBoundsGuard.prg`
+must abort at a runtime out-of-range index before any subsequent motion or
+success output. ComputedMotion is Android-accepted at 20:08:11; the two global-array
+fixtures remain pending source integration and actual Android execution.
 
 Initial ownership: root source parsing/integration/hardware; byte-output agent
 canonical runtime/ownership; language agent migration design/review; USB agent
