@@ -109,3 +109,15 @@ This bounded repeat passes. It does not erase the earlier measured failure
 or prove that resetting stored authorization repairs USB transaction errors.
 Longer-term stability and grant persistence after a future genuine transport
 failure remain unverified; no permanent USB repair is claimed.
+
+## Subsequent recurrence after the passing sample
+
+At22:01:45.432 native ADB reported read-failed and USB write Input/output error.
+Exporter closed22:01:45.433, device became offline, and RC+ displayed its
+disconnect dialog. Both preceding tasks had already finished; the observer
+had completed at22:00:40. No daemon restart or other recovery intervention
+was running at the failure. The popup was dismissed and RC+ is disconnected
+with no active task. Resetting Android trust did NOT fix the transport failure.
+There was no active ETW capture for this recurrence, so do not transfer the
+previous URB status to this event as if newly measured. Asked for a controlled
+comparison using a known-good data cable; no further revocation is requested.

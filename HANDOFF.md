@@ -1,6 +1,16 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
-## Latest checkpoint 22:01: authorization reset and real USB repeat
+## Latest checkpoint 22:02: post-reset USB recurrence
+
+IMPORTANT: after the passing bounded repeat below, native ADB again logged
+read-failed/write I/O error22:01:45.432; exporter closed22:01:45.433 and device
+is offline. RC+ disconnect popup dismissed; now Sin conexion, no active task.
+Authorization reset did NOT fix transport stability. Both routes completed
+before this later failure. Do not mistake the passing181.563s for permanent
+repair. Asked user whether a known-good alternate data cable is available
+for a controlled comparison; do not repeatedly revoke grants/restart daemons.
+
+## Historical checkpoint 22:01: authorization reset and real USB repeat
 
 User revoked Android USB trust and accepted this computer with always-allow.
 One bounded native daemon restart recovered authorized device; bridge restored
