@@ -176,6 +176,25 @@ records the requested policy, not a measurement of the running backend. No
 daemon is killed to enforce it. Restart the watcher with this required option
 after updating; older invocations without it fail before running any command.
 
+Before each ADB child, the helper checks the default host listener at
+`127.0.0.1:5037` with a bounded TCP connection and sends no payload. When no
+listener exists on Windows, it requires `SHGetFolderPathW(CSIDL_PROFILE)` to
+resolve an existing absolute directory matching `USERPROFILE`; otherwise it
+reports `adb-profile-unavailable` without launching ADB. An existing listener
+allows the normal ADB query even if the client token cannot resolve its profile.
+Listener presence is not a health/authentication guarantee, and can race with
+server exit. This helper targets the default local ADB server.
+
+The Windows ADB profile lookup uses the Windows API, not `HOME` or
+`ANDROID_USER_HOME` ([AOSP implementation](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/adb_utils.cpp)).
+On this host the restricted token returned `0x80070002` and an empty profile,
+consistent with the logged `Cannot mkdir '\.android': Permission denied`.
+Setting environment variables is therefore not a fix. The guard neither
+elevates nor changes permissions, reads/copies keys, or bypasses Android
+authorization. Start ADB separately under the intended existing Windows user
+with a working profile, then let the watcher use that daemon. Repeated Android
+authorization prompts remain a separate diagnosis, not a claimed fix here.
+
 It restores only tcp:11002 -> tcp:10001 and imports only loopback bus 1-1.
 Conflicting forwards are reported and never overwritten (`--no-rebind`).
 Offline/unauthorized/missing devices remain waiting; no explicit ADB kill/restart, USB driver

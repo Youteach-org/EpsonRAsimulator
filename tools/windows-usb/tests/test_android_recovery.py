@@ -5,12 +5,64 @@ import sys
 import unittest
 from unittest.mock import patch
 import os
+import ctypes
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from recover_android_usb import recover, recovery_runner, main
+from recover_android_usb import recover, recovery_runner, main, windows_profile_error
 
 
 class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        # No test may open the real ADB listener or launch a daemon.
+        server = patch('recover_android_usb.adb_server_present', return_value=True)
+        server.start()
+        self.addCleanup(server.stop)
+
+    def test_invalid_windows_profile_without_server_never_starts_adb(self):
+        with patch('recover_android_usb.adb_server_present', return_value=False), patch(
+                'recover_android_usb.windows_profile_error', return_value='Windows profile unavailable'), patch(
+                'recover_android_usb.subprocess.run') as child:
+            result = recover('adb', 'usbip', 'LAB', recovery_runner('adb', 'native'))
+            self.assertEqual('adb-profile-unavailable', result)
+            child.assert_not_called()
+
+    def test_existing_server_is_usable_even_when_profile_lookup_would_fail(self):
+        with patch('recover_android_usb.adb_server_present', return_value=True), patch(
+                'recover_android_usb.windows_profile_error') as profile, patch(
+                'recover_android_usb.subprocess.run', return_value=subprocess.CompletedProcess(
+                    ['adb', 'devices'], 0, 'List of devices attached\n', '')) as child:
+            self.assertEqual('device-missing', recover('adb', 'usbip', 'LAB', recovery_runner('adb', 'native')))
+            profile.assert_not_called()
+            child.assert_called_once()
+
+    def test_valid_profile_allows_absent_server_startup_without_identity_overrides(self):
+        with patch('recover_android_usb.adb_server_present', return_value=False), patch(
+                'recover_android_usb.windows_profile_error', return_value=None), patch(
+                'recover_android_usb.subprocess.run') as child:
+            recovery_runner('adb', 'native')(['adb', 'devices'])
+            environment = child.call_args.kwargs['env']
+            for key in ('USERPROFILE', 'HOME', 'ADB_VENDOR_KEYS', 'ANDROID_USER_HOME'):
+                self.assertEqual(os.environ.get(key), environment.get(key))
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows profile API')
+    def test_failed_profile_api_does_not_fall_back_to_environment(self):
+        with patch.object(ctypes.windll.shell32, 'SHGetFolderPathW', return_value=-2147024894):
+            self.assertIn('0x80070002', windows_profile_error())
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows profile API')
+    def test_profile_must_be_existing_and_match_expected_user(self):
+        with tempfile.TemporaryDirectory() as directory:
+            def lookup(window, folder, token, flags, buffer):
+                buffer.value = directory
+                return 0
+            with patch.object(ctypes.windll.shell32, 'SHGetFolderPathW', side_effect=lookup):
+                with patch.dict(os.environ, {'USERPROFILE': directory}):
+                    self.assertIsNone(windows_profile_error())
+                with patch.dict(os.environ, {'USERPROFILE': directory + '-other'}):
+                    self.assertIn('does not match', windows_profile_error())
+
+
     def test_absent_daemon_query_receives_explicit_native_startup_policy(self):
         calls = []
         def fake_subprocess(args, **kwargs):

@@ -10,12 +10,40 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import socket
 import time
 
 
 def run_command(args):
     return subprocess.run(args, capture_output=True, text=True, errors='replace',
                           timeout=6, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+
+
+def adb_server_present():
+    """Check only the default host listener; send no ADB or robot payload."""
+    try:
+        with socket.create_connection(('127.0.0.1', 5037), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def windows_profile_error():
+    """ADB uses CSIDL_PROFILE, not USERPROFILE/HOME, on Windows."""
+    if os.name != 'nt':
+        return None
+    import ctypes
+    buffer = ctypes.create_unicode_buffer(260)
+    result = ctypes.windll.shell32.SHGetFolderPathW(None, 0x28, None, 0, buffer)
+    if result != 0 or not buffer.value:
+        return 'Windows CSIDL_PROFILE lookup failed (0x%08x)' % (result & 0xffffffff)
+    profile = Path(buffer.value)
+    expected = os.environ.get('USERPROFILE')
+    if not profile.is_absolute() or not profile.is_dir():
+        return 'Windows CSIDL_PROFILE is not an existing absolute directory'
+    if not expected or os.path.normcase(os.path.normpath(expected)) != os.path.normcase(os.path.normpath(str(profile))):
+        return 'Windows CSIDL_PROFILE does not match USERPROFILE'
+    return None
 
 
 def recovery_runner(adb, backend):
@@ -32,6 +60,12 @@ def recovery_runner(adb, backend):
     def run(args):
         if args[0] != adb:
             return run_command(args)
+        # An already-running server owns its identity and remains usable from a
+        # restricted client. Only guard implicit startup when no listener exists.
+        if not adb_server_present():
+            error = windows_profile_error()
+            if error:
+                return subprocess.CompletedProcess(args, 1, '', 'adb-profile-unavailable: ' + error)
         return subprocess.run(args, capture_output=True, text=True, errors='replace',
                               timeout=6, env=environment,
                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
@@ -50,6 +84,8 @@ def recover(adb, usbip, serial, run=run_command):
 def _recover(adb, usbip, serial, run):
     result = run([adb, 'devices'])
     if result.returncode:
+        if result.stderr and result.stderr.startswith('adb-profile-unavailable:'):
+            return 'adb-profile-unavailable'
         return 'adb-query-failed'
     states = [parts[1] for line in result.stdout.splitlines()
               if len(parts := line.split()) >= 2 and parts[0] == serial]
