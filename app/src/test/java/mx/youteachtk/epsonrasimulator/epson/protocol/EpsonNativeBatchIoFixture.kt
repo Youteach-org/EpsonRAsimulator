@@ -19,6 +19,9 @@ object EpsonNativeBatchIoFixture {
         }
         val before = runtime.state
         val io = runtimeIoProtocol(0x1234, runtime)
+        val configuration = EpsonRobotConfigurationProtocol(0x1234) {
+            EpsonRobotConfigurationSnapshot(mx.youteachtk.epsonrasimulator.domain.EpsonRobotCatalog.C4_A601S)
+        }
         val base = EpsonSimulationProtocol(0x1234)
         ServerSocket().use { server ->
             server.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 11101))
@@ -34,7 +37,8 @@ object EpsonNativeBatchIoFixture {
                     val request = EpsonFrameCodec.read(peer.getInputStream(), 65536) ?: break
                     check(++frames <= 256)
                     if (request.opcode in listOf(0xfL, 0x10L)) continue
-                    val reply = io.respond(request) ?: EpsonFrame(request.fieldA, 0x1234, 0x66, 4660, 0, ByteArray(4))
+                    val reply = configuration.respond(request) ?: io.respond(request)
+                        ?: EpsonFrame(request.fieldA, 0x1234, 0x66, 4660, 0, ByteArray(4))
                     output.write(EpsonFrameCodec.encode(reply))
                     output.flush()
                 }

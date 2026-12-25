@@ -110,8 +110,8 @@ class EpsonRobotConfigurationProtocolTest {
         val hardware = protocol.respond(query(0).copy(opcode=0x88))
         assertNotNull("Hardware inventory must be supported", hardware)
         assertEquals(0x89L, hardware!!.opcode)
-        assertEquals(0L, hardware.parameter)
-        assertEquals(0, hardware.declaredLength)
+        assertEquals(1L, hardware.parameter) // One virtual StandardIO bank; no physical expansion boards.
+        assertEquals(4, hardware.declaredLength)
         assertArrayEquals(ByteArray(4), hardware.wireBody)
         val console = protocol.respond(query(0).copy(opcode=0xe8))!!
         assertEquals(0xe9L, console.opcode)

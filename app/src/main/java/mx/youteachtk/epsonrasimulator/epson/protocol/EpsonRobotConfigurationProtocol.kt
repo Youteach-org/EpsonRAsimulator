@@ -2,17 +2,20 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 
 import mx.youteachtk.epsonrasimulator.domain.EpsonRobotCatalog
 import mx.youteachtk.epsonrasimulator.domain.RobotDefinition
+import mx.youteachtk.epsonrasimulator.runtime.io.IoLayout
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-data class EpsonRobotConfigurationSnapshot(
+data class EpsonRobotConfigurationSnapshot @JvmOverloads constructor(
     val robot: RobotDefinition,
     val name: String = "RA simulated robot",
-    val serial: String = "RA-SIM-0001"
+    val serial: String = "RA-SIM-0001",
+    val ioLayout: IoLayout = IoLayout(0..4095, 0..4095)
 ) {
     init {
         require(name.length in 1..32 && name.all { it.code in 32..126 })
         require(serial.length in 1..32 && serial.all { it.code in 32..126 })
+        require(listOf(ioLayout.inputRange, ioLayout.outputRange).all { it.isEmpty() || it.last <= 4095 })
     }
 }
 
@@ -26,11 +29,23 @@ class EpsonRobotConfigurationProtocol(
     init { require(nodeField in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
-        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L,0x371L,0x33fL,0xd5L,0xdfL,0x279L,0xd2L,0x259L)) return null
+        if (request.opcode !in setOf(0xcbL,0xcfL,0x103L,0x88L,0xe8L,0x371L,0x33fL,0xd5L,0xdfL,0x279L,0xd2L,0x259L,0x220L)) return null
         fun reject() = EpsonFrame(request.fieldA,nodeField,0x66,4660,0,ByteArray(4))
         if (request.declaredLength != 0 || request.wireBody.size != 4) return reject()
         val current = snapshot() ?: return reject()
         if (current.robot.id != EpsonRobotCatalog.C4_A601S.id || current.robot.joints.size != 6) return reject()
+        if (request.opcode == 0x220L) {
+            val selector = ByteBuffer.wrap(request.wireBody).order(ByteOrder.LITTLE_ENDIAN).int
+            // Installed native GetIoConfigration: option StandardIO=0, board 1,
+            // direction 0=input / 1=output. Only one virtual standard bank exists.
+            if (request.parameter != 0L || selector !in listOf(0x10000, 0x10001)) return reject()
+            val range = if (selector == 0x10000) current.ioLayout.inputRange else current.ioLayout.outputRange
+            val body = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(if (range.isEmpty()) 0 else range.first)
+                .putInt(if (range.isEmpty()) 0 else range.last - range.first + 1)
+                .putInt(0).array()
+            return EpsonFrame(request.fieldA,nodeField,0x221,0,12,body)
+        }
         if (request.opcode == 0x259L) {
             // SpelGetAccessMnp: robot number, not a capability bitmask.
             if (request.parameter != 0L) return reject()
@@ -86,10 +101,14 @@ class EpsonRobotConfigurationProtocol(
         }
         if (request.opcode == 0x88L || request.opcode == 0xe8L) {
             if (request.parameter != 0L) return reject()
-            // No physical I/O/fieldbus/encoder expansion boards are installed.
-            // Simulated runtime I/O is separate and not exposed by this inventory.
-            if (request.opcode == 0x88L)
-                return EpsonFrame(request.fieldA,nodeField,0x89,0,0,ByteArray(4))
+            if (request.opcode == 0x88L) {
+                if (request.wireBody.any { it != 0.toByte() }) return reject()
+                // Advertise the simulated standard bank so RC+ requests its
+                // canonical ranges. No physical expansion boards are installed.
+                val present = !current.ioLayout.inputRange.isEmpty() || !current.ioLayout.outputRange.isEmpty()
+                return EpsonFrame(request.fieldA,nodeField,0x89,if (present) 1 else 0,
+                    if (present) 4 else 0,ByteArray(4)) // StandardIO enum is 0
+            }
             // Observed Program/PC console descriptor: native API reports PC (0).
             // Other control devices and control-device writes are unsupported.
             return EpsonFrame(request.fieldA,nodeField,0xe9,16,0,ByteArray(4))

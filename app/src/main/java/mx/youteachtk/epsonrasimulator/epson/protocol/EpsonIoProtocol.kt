@@ -9,7 +9,7 @@ data class EpsonIoSnapshot(val inputs: ByteArray, val outputs: ByteArray)
 /** Native single-bit and byte-batch read I/O subset verified with the installed COM client on an
  * isolated, owned loopback endpoint. Call on the canonical runtime owner thread.
  * Null reads / false writes reject rather than acknowledge an unapplied change.
- * Word batches and batch writes remain outside this subset. Whole snapshots
+ * Native word reads use the same byte-batch contract; batch writes remain unsupported. Whole snapshots
  * report standard simulated I/O and an explicitly empty memory-I/O namespace.
  */
 class EpsonIoProtocol(

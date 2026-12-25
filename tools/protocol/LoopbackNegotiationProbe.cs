@@ -73,9 +73,9 @@ class LoopbackNegotiationProbe {
             int hardwareResult = controller.SpelGetHWOptions(out hardwareCount, out hardwareValues);
             var hardware = hardwareValues as int[];
             int controlResult = controller.SpelGetConsoleDev(out controlDevice);
-            bool hardwareControlValid = hardwareResult == 0 && hardwareCount == 0 && hardware != null && hardware.Length == 0 &&
+            bool hardwareControlValid = hardwareResult == 0 && hardwareCount == 1 && hardware != null && hardware.Length == 1 && hardware[0] == 0 &&
                 controlResult == 0 && controlDevice == 0;
-            Console.WriteLine("HARDWARE_CONTROL noPhysicalBoardsAndPc=" + hardwareControlValid);
+            Console.WriteLine("HARDWARE_CONTROL virtualStandardIoAndPc=" + hardwareControlValid);
             string actualMac, typeName;
             int kind;
             int macResult = controller.SpelGetMacAddress2(out actualMac);

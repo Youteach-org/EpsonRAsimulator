@@ -44,9 +44,12 @@ class AppSessionViewModel(
         (epsonPrintGateway.execute(text) as? mx.youteachtk.epsonrasimulator.ui.rcplus.command.RcCommandExecutionResult.Success)
             ?.outputLines?.singleOrNull()
     }
+    // One layout feeds both channel inventory and canonical I/O operations.
+    private val epsonIoLayout = mx.youteachtk.epsonrasimulator.runtime.io.IoLayout(0..4095, 0..4095)
     private val epsonConfiguration = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationProtocol(
         epsonProtocol.greeting().fieldB) {
-        mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationSnapshot(bundle.runtime.activeRobot())
+        mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRobotConfigurationSnapshot(
+            bundle.runtime.activeRobot(), ioLayout = epsonIoLayout)
     }
     private val epsonControllerState = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonControllerStateProtocol(
         epsonProtocol.greeting().fieldB) {
@@ -56,7 +59,7 @@ class AppSessionViewModel(
     private val epsonTasks = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonTaskStatusProtocol(
         epsonProtocol.greeting().fieldB) { bundle.runtime.state.taskState }
     private val epsonIo = mx.youteachtk.epsonrasimulator.epson.protocol.runtimeIoProtocol(
-        epsonProtocol.greeting().fieldB, bundle.runtime)
+        epsonProtocol.greeting().fieldB, bundle.runtime, epsonIoLayout)
     private val epsonMotion = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonJointMotionController(bundle.runtime)
     private val epsonFiles = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProjectFileStore()
     private val epsonSourcePrograms = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSourceProgramController(bundle.runtime,epsonFiles)
