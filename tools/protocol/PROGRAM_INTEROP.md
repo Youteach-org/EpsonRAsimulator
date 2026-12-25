@@ -1,6 +1,6 @@
 # Native source-program interoperability test
 
-## Numeric input snapshots — implementation increment, 2026-12-24
+## Numeric input snapshots — Android USB verified, 2026-12-24
 
 `Sw(bit)` and `In(byteport)` can appear in numeric assignments and comparisons.
 Sw returns0/1; In reads eight channels as0..255, lowest address as bit0.
@@ -13,6 +13,8 @@ configuration, Wait durations or loop bounds.
 two transfers; inputs66..71 must be Off in the prepared cell. Validation and
 hardware status are recorded in
 [the input snapshot report](../../docs/superpowers/reports/2026-12-24-spel-input-values.md).
+RC+ GUI compiled and executed the full task and fresh empty-cell alternative on
+Android; independent native readings confirmed success and error flags.
 This does not add Out or native I/O Monitor batch protocol support.
 
 ## Runtime numeric locals — Android USB verified, 2026-12-24

@@ -27,8 +27,8 @@ The initial four focused tests failed on the preceding implementation. After
 implementation,67 focused tests passed, including eight new numeric-input tests
 and two full-cell snapshot integration tests. Independent review found no
 blocking defects. Full JVM regression discovered946 tests:945 passed,1 skipped,
-0 failures/errors. APK assembly succeeded in1m31s. Actual Android execution
-is in progress; final hardware acceptance is pending.
+0 failures/errors. APK assembly succeeded in1m31s. Android hardware acceptance
+is complete for this bounded increment; results are below.
 
 At18:36 the existing session reported a communication disconnect and ADB offline.
 The watcher was paused, reconnect-offline did not restore detection, and one
@@ -48,3 +48,31 @@ RAUsbLab successfully at18:42:02 and main was started on Android.
 The laboratory Main.prg matches UsbInputSnapshot SHA256
 `c5482984e2c28929cf7df9b498e923bfbbb11f4dcc21d9bf39e0dd1d84bfb04a`.
 Private transfer record: `.work/input-fast-install.json`.
+
+## Android execution and fresh empty-cell alternative
+
+RC+ GUI started main at18:42:40 and reported all tasks stopped at18:43:29.
+Android returned to source occupied/destination empty, with no attached part.
+Independent native reads verified the simulator identity (C4-A601S/RA-SIM-0001)
+and outputs74/76/77=1, outputs0/73/75=0. These success branches require the
+stored In(8) value to remain1 while a later reading is2 and numeric Sw(65)=1,
+followed by a final In(8)=1 on return. The local demo remained READY/action1;
+it did not execute its own program.
+
+After a deliberate GUI disconnect and renewed local USB/IP session (no app
+restart), RC+ rebuilt successfully at18:44:38. With the demo cell removed,
+main started and finished at18:45:09. Joint readouts before and after matched
+(20,-10,30,0,-110,0). Native input64/65 and output0/73/74/76/77 were all0;
+output75 was1. Thus the fresh run followed the missing-part branch and did not
+inherit success from earlier stored readings.
+
+Final resting state is restored: prepared cell at source, no attachment, RC+
+USB connected with no running tasks, ADB online. The native-policy recovery
+watcher was restarted and reported transport-ready at18:45:56. The test does
+not establish permanent USB stability or full SPEL compatibility.
+
+Private evidence includes `.work/input-snapshot-success-probe.txt`,
+`input-snapshot-empty-probe.txt`, `input-empty-before.xml`,
+`input-empty-after.xml`, `input-restored.xml` and `input-values-watch.log`.
+The code milestone is e9e7624. Next separate work: atomic byte output commands
+and native I/O Monitor batch compatibility, retaining gripper ownership checks.

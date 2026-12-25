@@ -1,8 +1,39 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
-## Completed hardware acceptance: runtime numeric variables
+## Current increment: numeric Sw/In values — hardware acceptance complete
 
-Current checkpoint, 2026-12-24 after the numeric acceptance tests: the APK with SHA-256
+Numeric `Sw(bit)` and `In(byteport)` are implemented with static addresses:
+bits0..4095 and byte ports0..511. No `Out` or native batch I/O was added.
+Full JVM suite: 946 tests, 945 passed, 1 skipped, 0 failures. APK build completed
+in 1m31s. Normal fast push transferred 56,274,283 bytes in 1.359s overall
+(51.2 MB/s, 1.048s copy). Installed APK SHA-256:
+`7b3e50f63106f05379e12025deb1adbd3a44fda2376c05f2f0834870f8ecd6a4`.
+The separate `pm install` returned `Success`. Code milestone `e9e7624` is pushed.
+RC+ GUI compiled at 18:42:02; `main` ran 18:42:40–18:43:29 and completed on
+Android with source64=1/destination65=0. Native probe identified C4-A601S /
+RA-SIM-0001 and verified outputs74=76=77=1 and outputs0=73=75=0.
+
+GUI reconnection with an explicit fresh USB/IP session, without app restart,
+rebuilt at 18:44:38. With Demo off and no part, `main` at 18:45:09 ended in the
+same second without motion: joints (20,-10,30,0,-110,0). Native inputs64=65=0,
+outputs0=73=74=76=77=0 and error75=1 verified no inherited success.
+Demo is now restored with source input64=1 and no attachment; RC+ USB is connected
+with no tasks running and ADB online. Native watcher PID20668 is active;
+`.work/input-values-watch.log` recorded `transport-ready` at 18:45:56.
+Atomic byte `Out` and native batch I/O remain future increments.
+
+Plan: [numeric input values](docs/superpowers/plans/2026-12-24-spel-input-values.md).
+Report: [current evidence](docs/superpowers/reports/2026-12-24-spel-input-values.md).
+At 18:36 ADB went offline; the root session recovered it with one native ADB
+daemon restart, and accepted the USB permission prompt that appeared. The owned
+watcher PID16352 was paused during that recovery and later replaced by the
+active native watcher noted above. Normal fast
+transfer remains the default; ACK is manual diagnostic only. No USB cure is
+established. Preserve the user's program and use only RAUsbLab for acceptance.
+
+## Historical completed acceptance: runtime numeric variables
+
+Earlier checkpoint, 2026-12-24 after the numeric acceptance tests: the APK with SHA-256
 `60C37AD001EC2BAC86C5B0A6B8C778B8F717E593757AC9F9F2D0D405B736D004`
 is installed; the separate `pm install -r` returned `Success`. A normal fast
 `adb push` of the same 56,080,602-byte APK subsequently passed in 1.25 seconds

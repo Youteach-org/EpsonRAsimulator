@@ -1,8 +1,39 @@
 # Master Creation Plan
 
-## Completed increment — runtime numeric counters, 2026-12-24
+## Completed acceptance — numeric Sw/In values, 2026-12-24
 
-Current checkpoint after hardware acceptance: APK SHA-256
+Implemented numeric `Sw(bit)` and `In(byteport)` with static bit addresses0..4095
+and byte ports0..511; `Out` and native batch I/O are outside this increment.
+Full JVM result: 946 tests, 945 passed, 1 skipped, 0 failures. APK build took
+1m31s. Fast push transferred 56,274,283 bytes in 1.359s overall (51.2 MB/s,
+1.048s copying). APK SHA-256
+`7b3e50f63106f05379e12025deb1adbd3a44fda2376c05f2f0834870f8ecd6a4`
+is installed with `pm install` reporting `Success`. Code `e9e7624` is pushed.
+RC+ GUI compiled at 18:42:02; `main` ran 18:42:40–18:43:29 and completed with
+Android inputs64=1/65=0. Native probe C4-A601S / RA-SIM-0001 confirmed
+outputs74=76=77=1 and outputs0=73=75=0.
+
+After GUI reconnection and an explicit fresh USB/IP session without app restart,
+RC+ rebuilt at 18:44:38. With Demo off and no part, `main` at 18:45:09 finished
+in the same second without moving joints (20,-10,30,0,-110,0). Native inputs64/65
+and outputs0/73/74/76/77 were zero, error75=1. Hardware acceptance is complete,
+including fresh-run rejection without stale success. Demo is restored, source
+input64=1, no attachment; RC+ USB has no running tasks and ADB is online. Native
+watcher PID20668 is active, `transport-ready` at 18:45:56 in
+`.work/input-values-watch.log`. Next increments: atomic byte `Out` and native
+batch I/O; intermittent USB stability remains unresolved.
+
+See [plan](superpowers/plans/2026-12-24-spel-input-values.md) and
+[evidence](superpowers/reports/2026-12-24-spel-input-values.md).
+ADB went offline at 18:36 and recovered after one native daemon restart by the
+root session; the USB permission prompt appeared and was accepted. The owned
+watcher PID16352 was paused then; the replacement native watcher is now active
+as recorded above. Fast transfer is the default, ACK only a manually
+selected diagnostic. Intermittent USB stability is not declared repaired.
+
+## Historical completed increment — runtime numeric counters, 2026-12-24
+
+Earlier checkpoint after hardware acceptance: APK SHA-256
 `60C37AD001EC2BAC86C5B0A6B8C778B8F717E593757AC9F9F2D0D405B736D004`
 is installed (`pm install -r`: `Success`). Normal fast `adb push` of its
 56,080,602 bytes was verified in 1.25 seconds overall, 55.2 MB/s reported copying,

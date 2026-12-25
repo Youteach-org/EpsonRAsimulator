@@ -1,8 +1,40 @@
 # Continuación Epson RA — 2026-12-21
 
-## Aceptación completada — contadores numéricos, 2026-12-24
+## Aceptación completada — valores numéricos Sw/In, 2026-12-24
 
-Estado actual tras la aceptación del incremento: instalado el APK con SHA-256
+Implementados `Sw(bit)` e `In(byteport)` numéricos con direcciones estáticas:
+bits0..4095 y puertos byte0..511. No incluye `Out` ni E/S nativa por lotes.
+Suite JVM completa: 946 pruebas, 945 aprobadas, 1 omitida, 0 fallos. Compilación
+APK en 1m31s. Transferencia rápida de 56.274.283 bytes en 1,359s totales
+(51,2 MB/s, 1,048s de copia). APK instalado con SHA-256
+`7b3e50f63106f05379e12025deb1adbd3a44fda2376c05f2f0834870f8ecd6a4`;
+`pm install` devolvió `Success`. Código `e9e7624` subido. RC+ GUI compiló a las
+18:42:02; `main` se ejecutó de 18:42:40 a 18:43:29 y terminó con entradas Android
+64=1/65=0. La sonda nativa identificó C4-A601S / RA-SIM-0001 y verificó
+salidas74=76=77=1 y salidas0=73=75=0.
+
+Tras reconectar la GUI y crear una sesión USB/IP nueva explícita, sin reiniciar
+aplicaciones, RC+ reconstruyó a las 18:44:38. Con Demo apagada y sin pieza,
+`main` inició a las 18:45:09 y terminó en el mismo segundo sin mover las
+articulaciones (20,-10,30,0,-110,0). Sonda: entradas64=65=0,
+salidas0=73=74=76=77=0 y error75=1. Aceptación completada, incluida nueva ejecución
+sin heredar éxito. Demo ya restaurada, entrada de origen64=1 y sin pieza adherida; RC+ USB sin
+tareas activas y ADB online. Monitor nativo PID20668 activo; `transport-ready`
+a las 18:45:56 en `.work/input-values-watch.log`. Siguientes incrementos:
+`Out` byte atómico y E/S nativa por lotes. No se declara reparado el USB.
+
+Ver [plan](superpowers/plans/2026-12-24-spel-input-values.md) y
+[evidencia](superpowers/reports/2026-12-24-spel-input-values.md).
+ADB quedó offline a las 18:36 y el agente principal lo recuperó con un reinicio
+del daemon nativo; apareció el permiso USB y se aceptó. El monitor propio
+PID16352 fue pausado entonces y ya fue sustituido por el monitor nativo activo
+indicado arriba. La transferencia rápida sigue como
+predeterminada; ACK solo como diagnóstico elegido manualmente. No declarar
+reparación definitiva del USB. Usar solo RAUsbLab y conservar el programa ajeno.
+
+## Histórico: aceptación completada — contadores numéricos, 2026-12-24
+
+Estado anterior tras la aceptación de contadores: instalado el APK con SHA-256
 `60C37AD001EC2BAC86C5B0A6B8C778B8F717E593757AC9F9F2D0D405B736D004`;
 la instalación separada mediante `pm install -r` devolvió `Success`. Después se
 verificó la transferencia rápida normal de los mismos 56.080.602 bytes mediante
