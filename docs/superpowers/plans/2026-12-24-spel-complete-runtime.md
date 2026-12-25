@@ -16,13 +16,19 @@ cryptographic protections to obtain compiled-project compatibility.
   and budgets; Android USB For/Do and pause/resume accepted. Calls and runtime
   motion inside loops remain in their respective following stages.
 - [ ] Parameters/results: typed call frames, scoped lifetime, arity and depth.
+  Bounded scalar ByVal calls/results/Exit Function are implemented and accepted
+  in Android USB; ByRef, recursion and general frames remain open.
 - [ ] Globals/arrays: types, bounds, initialization and lifetime.
 - [ ] Computed motions: runtime coordinates/points, checked IK/tool/Local and ownership.
 - [ ] Acceleration/CP/SpeedR: actual planner semantics, not syntax-only acceptance.
+  AccelS and SpeedR/AccelR with Move ROT are accepted on Android; timing has
+  documented chord-rounding discontinuities. CP and Accel% remain open.
 - [ ] Motor/power/configuration: simulated state and verified RC+ UI operations.
 - [ ] Compiled-only: establish documented/non-protected format feasibility;
   receiving .obj must not be confused with executing it.
 - [ ] Native I/O Monitor: verified batch operations and channel counts.
+  Byte batches and whole snapshots are accepted on Android; native GUI inventory
+  still needs StandardIO channel metadata. Word reads verified on Windows.
 - [ ] USB recovery: suppress unavailable-backend import churn, retain state/no replay;
   physical cable faults remain distinct from software defects.
 

@@ -2,6 +2,38 @@
 
 ## Active request: finish remaining SPEL/controller capabilities
 
+### Latest checkpoint at19:47 (supersedes device/process state below)
+
+Code4995f73 is pushed. Installed `.work/runtime-functions-motion-validated.apk`,
+SHA2567852DF0EF93F522C968763DEB98D3848214FB70DC90B49085D32DC7944DD4E9A.
+Full1014 tests:1013 passed,1 skipped,0 failures/errors; APK build1m13s.
+Fast transfer56,475,124 bytes took1.265s (0.989s copy,54.5MB/s), hash matched;
+pm install Success. Old watcher20668 was actually still alive and was explicitly
+stopped19:42 after another ADB offline event. Native ADB restarted; user accepted
+authorization; recovery returned transport-ready19:43:01. No watcher active now.
+
+Actual RC+ USB Android acceptance: UsbFunctionCalls compiled19:43:16 and ran
+19:43:55–19:43:57; native whole/batch/bit reads agreed on Output9=52, Input8=1.
+UsbProfiledMotion compiled19:45:38 and ran19:46:19–19:46:29 with Demo/Enclosure
+off and school gripper mounted. Android screenshots show all-zero initial joints,
+intermediate ROT pose, and final (20,-20,35,20,25,-15); Output9=52 verified natively.
+Scalar timing is an approximation with documented chord rounding velocity jumps,
+not calibrated continuous servo acceleration. CP/Accel% remain unsupported.
+
+Whole-I/O reads return4096 inputs/4096 outputs/empty MemIo on Android, but the
+native Monitor GUI still has only a placeholder row: StandardIO metadata is the
+next verified protocol gap (USB agent implementing0x88 inventory/0x220 metadata).
+RC+ is disconnected, no task, Android server USB active, ADB online, no automatic
+wireless fallback. Owned lab Main.prg is the profiled-motion fixture. Latest logs
+`.work/functions-android-all-io.txt` and `.work/profile-android-all-io.txt`.
+Raw screenshots/logs stay private in ignored `.work`.
+
+Active agents: language owns deferred runtime motion/context/segment cursor;
+byte_output owns new bounded typed globals/array data model; usb_monitor owns
+word-read evidence/tests and actual native Monitor configuration. Root owns
+hardware acceptance, independent review and GitHub synchronization. Continue;
+this checkpoint does not complete all requested capabilities.
+
 User explicitly requested all remaining functions. Continue the
 [completion workstream](docs/superpowers/plans/2026-12-24-spel-complete-runtime.md)
 without treating one milestone as the entire request. Atomic byte Out is implemented,

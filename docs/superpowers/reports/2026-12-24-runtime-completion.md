@@ -54,6 +54,15 @@ error75=1 and outputs0/73/74/76/77/78/79/80=0. Joints remained
 `.work/out-empty-after.xml`. Both Out acceptance cases are now complete.
 Underlying intermittent ADB disconnect and the rest of the workstream remain open.
 
+At19:41, after the functions/profile APK had installed successfully, ADB went
+offline again. Process inspection found the old watcher PID20668 still alive,
+contrary to the earlier assumption that it had stopped. It was explicitly stopped
+at19:42; no watcher replacement was started during acceptance. Native ADB restart
+then exposed an Android authorization prompt. After the user accepted, device
+status and updated one-shot recovery returned transport-ready at19:43:01.
+This removes a stale recovery process; it does not prove the underlying USB
+fault is fixed. Earlier successful hardware reads/executions remain valid.
+
 ## Runtime loops and native batch reads on Android
 
 Commits1853a90 (runtime loops), a71d274 (native byte reads) and2d7ea3a
@@ -87,3 +96,32 @@ retained that paused state, then resumed and finished. The independent USB batch
 probe again verified Output9=52 and Input8=1, every byte matching bit reads;
 evidence `.work/runtime-loops-resumed-batch.txt`. Dynamic loop functions still reject motion,
 configuration and Call pending subsequent stages; this is numeric/I/O support.
+
+## Functions, profiled movement and whole I/O on Android
+
+Checkpoint4995f73 passed1014 tests (1013 pass,1 skip,0 failures/errors), APK build
+1m13s. Frozen `.work/runtime-functions-motion-validated.apk` has SHA256
+`7852df0ef93f522c968763deb98d3848214fb70dc90b49085d32dc7944dd4e9a`.
+Fast push56,475,124 bytes took1.265s overall (0.989s copy,54.5MB/s); digest
+matched and pm install returned Success. `.work/functions-motion-fast-transfer.json`.
+
+RC+ compiled UsbFunctionCalls19:43:16 and ran19:43:55–19:43:57. The fixture
+uses an input-derived loop bound, nested value calls, scalar ByVal parameters,
+fresh callee locals and a returned sum checked before success. Independent USB
+whole-I/O/batch/individual-bit reads agreed on Output9=52 and Input8=1; native
+exit0,4096 input bits,4096 output bits,empty memory inventory.
+Evidence `.work/functions-android-all-io.txt` and guarded UsbAllIoStateProbe.cs.
+
+With Demo and Enclosure off, school gripper mounted and initial joints zero,
+RC+ compiled UsbProfiledMotion19:45:38. Main ran19:46:19–19:46:29, including
+Go JA to all-six-axis seed, two30mm linear legs using AccelS, and two10-degree
+orientation legs using SpeedR/AccelR and ROT. Android screenshots captured actual
+joint/scene change during ROT, then final (20,-20,35,20,25,-15). Independent USB
+probe again confirmed Output9=52; inputs64/65=0 with the empty cell.
+Evidence `.work/profile-initial.png`, `.work/profile-moving-a.png`,
+`.work/profile-moving-b.png`, `.work/profile-android-all-io.txt`.
+
+This accepts the documented [timing approximation](2026-12-24-profiled-motion-timing.md),
+including its chord-rounding limitation, not calibrated continuous servo dynamics.
+The actual native Monitor still shows a placeholder row despite successful whole
+snapshot reads. Its missing StandardIO hardware/channel metadata remains open.
