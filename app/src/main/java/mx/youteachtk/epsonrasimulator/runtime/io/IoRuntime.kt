@@ -127,6 +127,24 @@ class IoRuntime(
         ): Boolean =
             state.outputs[address] ?: false
 
+        fun outputByte(state: IoState, port: Int): Int {
+            require(port in 0..511) { "Output byte port outside 0..511" }
+            return (0..7).sumOf { bit ->
+                if (output(state, DigitalIoAddress(port * 8 + bit))) 1 shl bit else 0
+            }
+        }
+
+        fun setOutputByte(state: IoState, port: Int, value: Double): IoState {
+            require(port in 0..511) { "Output byte port outside 0..511" }
+            require(value.isFinite() && value in 0.0..255.0 && value == kotlin.math.floor(value)) {
+                "Output byte value must be an integer in 0..255"
+            }
+            val updates = (0..7).associate { bit ->
+                DigitalIoAddress(port * 8 + bit) to (value.toInt() and (1 shl bit) != 0)
+            }
+            return state.copy(outputs = state.outputs + updates)
+        }
+
         fun setInput(
             state: IoState,
             address: DigitalIoAddress,

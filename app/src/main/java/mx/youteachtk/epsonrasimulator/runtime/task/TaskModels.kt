@@ -92,6 +92,18 @@ sealed interface SimAction {
         override val sourceRange: SourceRange? = null
     ) : SimAction
 
+    /** Atomic eight-bit output write, evaluated against the pre-write snapshot. */
+    data class SetOutputByte(
+        val port: Int,
+        val expression: TaskNumericExpression,
+        override val sourceRange: SourceRange? = null
+    ) : SimAction {
+        init {
+            require(port in 0..511) { "Output byte port outside 0..511" }
+            expression.validate()
+        }
+    }
+
     data class Delay(
         val durationMillis: Long,
         override val sourceRange: SourceRange? = null
@@ -308,7 +320,7 @@ private fun TaskAction.toSimAction(
 
 private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
-        is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
+        is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(
                 index = address.value,

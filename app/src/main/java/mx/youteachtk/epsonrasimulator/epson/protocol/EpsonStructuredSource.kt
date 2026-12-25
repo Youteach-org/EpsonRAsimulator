@@ -8,6 +8,7 @@ import mx.youteachtk.epsonrasimulator.runtime.task.*
 internal object EpsonStructuredSource {
     private sealed interface Statement {
         data class Assign(val name: String,val expression: EpsonNumericExpression): Statement
+        data class OutputByte(val port: EpsonNumericExpression,val expression: EpsonNumericExpression): Statement
         data class Loop(val name: String,val start: EpsonNumericExpression,val end: EpsonNumericExpression,
             val step: EpsonNumericExpression,val body: List<Statement>): Statement
         data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String=""): Statement
@@ -31,6 +32,7 @@ internal object EpsonStructuredSource {
     private val conditional=regex("If\\s+(.+)\\s+Then")
     private val elseIf=regex("ElseIf\\s+(.+)\\s+Then")
     private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
+    private val outputByte=regex("Out\\s+([^,]+),([^,]+)")
     data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>)
     fun expand(snapshot: Map<String,ByteArray>): Expanded {
         val actions=mutableListOf<SimAction>()
@@ -103,7 +105,9 @@ internal object EpsonStructuredSource {
                         val pointTarget=pointMove.matchEntire(line)
                         val tool=toolSet.matchEntire(line)
                         val local=localSet.matchEntire(line)
+                        val byteOutput=outputByte.matchEntire(line)
                         result.add(when {
+                            byteOutput!=null -> Statement.OutputByte(expr(byteOutput.groupValues[1]),expr(byteOutput.groupValues[2]))
                             point!=null || tool!=null || local!=null -> {
                                 val m=point ?: tool ?: local!!
                                 val args=m.groupValues[2].split(',');require(args.size==6)
@@ -153,6 +157,13 @@ internal object EpsonStructuredSource {
                     for(s in body) {
                         budget()
                         when(s) {
+                            is Statement.OutputByte -> {
+                                val port=s.port.value(variables)
+                                require(port.isFinite() && port==floor(port) && port in 0.0..511.0) { "Output port must be a static integer in range" }
+                                require(actions.size<4096)
+                                output.append("@Action ").append(actions.size).append('\n')
+                                actions.add(SimAction.SetOutputByte(port.toInt(),s.expression.runtime(functionName,variables)))
+                            }
                             is Statement.Assign -> {
                                 val expression=s.expression.runtime(functionName,variables)
                                 val value=s.expression.knownValue(variables)

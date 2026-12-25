@@ -26,7 +26,7 @@ class TaskRuntime(
         program: TaskProgram,
         breakpoints: Set<Int> = emptySet()
     ): TaskSnapshot {
-        require(program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.AssignNumeric }) {
+        require(program.actions.none { it is SimAction.SetOutputByte || it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.AssignNumeric }) {
             "Training motion requires the canonical simulation coordinator"
         }
         require(id !in tasks) {
@@ -549,7 +549,7 @@ class TaskRuntime(
                     deadline != null && timeMillis >= deadline
                 }
 
-                is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> true
+                is SimAction.SetOutputByte, is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> true
             }
         }
 
@@ -602,6 +602,12 @@ class TaskRuntime(
                     waitingReason = TaskWaitingReason.Motion,
                     delayDeadlineMillis = null
                 ) to ioState
+                is SimAction.SetOutputByte -> {
+                    val value = action.expression.value(task.numericValues, ioState)
+                    val nextIo = IoRuntime.setOutputByte(ioState, action.port, value)
+                    task.copy(status = TaskStatus.RUNNING, actionIndex = task.actionIndex + 1,
+                        waitingReason = null, delayDeadlineMillis = null) to nextIo
+                }
                 is SimAction.SetOutput -> {
                     val nextIo = IoRuntime.setOutput(
                         ioState,
@@ -668,7 +674,7 @@ class TaskRuntime(
                 }
             } } catch (failure: IllegalArgumentException) {
                 val failedAction=task.program.actions[task.actionIndex]
-                if(failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition) throw failure
+                if(failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
                 task.copy(status=TaskStatus.ABORTED,waitingReason=null,delayDeadlineMillis=null,
                     statusBeforePause=null,failureMessage=failure.message ?: "Numeric execution failed") to ioState
             }
@@ -742,6 +748,11 @@ class TaskRuntime(
                             delayDeadlineMillis = null
                         )
                         break
+                    }
+                    is SimAction.SetOutputByte -> {
+                        val result = executeCanonicalActionOnce(current, currentIo, timeMillis)
+                        current = result.first
+                        currentIo = result.second
                     }
                     is SimAction.SetOutput -> {
                         currentIo = IoRuntime.setOutput(

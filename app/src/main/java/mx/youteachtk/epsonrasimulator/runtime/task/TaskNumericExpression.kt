@@ -4,10 +4,11 @@ import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 import mx.youteachtk.epsonrasimulator.runtime.io.IoRuntime
 import mx.youteachtk.epsonrasimulator.runtime.io.IoState
 
-/** Bounded arithmetic over task locals and one immutable input snapshot. */
+/** Bounded arithmetic over task locals and one immutable I/O snapshot. */
 sealed interface TaskNumericExpression {
     data class InputBit(val address: Int): TaskNumericExpression
     data class InputByte(val port: Int): TaskNumericExpression
+    data class OutputByte(val port: Int): TaskNumericExpression
     data class Number(val number: Double): TaskNumericExpression
     data class Variable(val name: String): TaskNumericExpression
     data class Binary(val op: Char,val left: TaskNumericExpression,val right: TaskNumericExpression): TaskNumericExpression
@@ -21,6 +22,7 @@ sealed interface TaskNumericExpression {
             when(item) {
                 is InputBit -> require(item.address in 0..4095)
                 is InputByte -> require(item.port in 0..511)
+                is OutputByte -> require(item.port in 0..511)
                 is Number -> require(item.number.isFinite())
                 is Variable -> require(item.name.length in 1..130)
                 is Binary -> {require(item.op in "+-*/");pending.add(item.left to depth+1);pending.add(item.right to depth+1)}
@@ -32,6 +34,7 @@ sealed interface TaskNumericExpression {
         fun evaluate(item: TaskNumericExpression): Double = when(item) {
             is InputBit -> if(IoRuntime.input(ioState,DigitalIoAddress(item.address))) 1.0 else 0.0
             is InputByte -> (0..7).sumOf {bit -> if(IoRuntime.input(ioState,DigitalIoAddress(item.port*8+bit))) 1 shl bit else 0}.toDouble()
+            is OutputByte -> IoRuntime.outputByte(ioState, item.port).toDouble()
             is Number -> item.number
             is Variable -> requireNotNull(variables[item.name]) { "Uninitialized numeric local" }
             is Binary -> {

@@ -6,6 +6,9 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskNumericExpression
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
     fun value(variables: Map<String,Double>): Double
+    data class Output(val address: EpsonNumericExpression): EpsonNumericExpression {
+        override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Live output cannot be a static operand")
+    }
     data class Input(val bytePort: Boolean,val address: EpsonNumericExpression): EpsonNumericExpression {
         override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Live input cannot be a static operand")
     }
@@ -23,6 +26,11 @@ internal sealed interface EpsonNumericExpression {
         }
     }
     fun runtime(scope: String, variables: Map<String,Double> = emptyMap()): TaskNumericExpression = when(this) {
+        is Output -> {
+            val index=address.value(variables)
+            require(index.isFinite() && index==kotlin.math.floor(index) && index in 0.0..511.0) { "Output port must be a static integer in range" }
+            TaskNumericExpression.OutputByte(index.toInt())
+        }
         is Input -> {
             val index=address.value(variables)
             val maximum=if(bytePort) 511.0 else 4095.0
@@ -36,7 +44,7 @@ internal sealed interface EpsonNumericExpression {
 
     fun knownValue(variables: Map<String,Double>): Double? {
         fun known(item: EpsonNumericExpression): Boolean = when(item) {
-            is Input -> false
+            is Input, is Output -> false
             is Number -> true
             is Variable -> item.name in variables
             is Binary -> known(item.a) && known(item.b)
@@ -61,9 +69,9 @@ internal sealed interface EpsonNumericExpression {
                 val name=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
                 require(name!=null); at+=name.value.length
                 val key=name.value.lowercase(Locale.ROOT)
-                if((key=="sw" || key=="in") && take('(')) {
+                if((key=="sw" || key=="in" || key=="out") && take('(')) {
                     val address=sum(depth+1);require(take(')'))
-                    return Input(key=="in",address)
+                    return if(key=="out") Output(address) else Input(key=="in",address)
                 }
                 require(key in names)
                 return Variable(key)

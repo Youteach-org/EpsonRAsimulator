@@ -91,7 +91,7 @@ class EpsonNumericInputTest {
     }
 
     @Test fun invalidAndLiveAddressesRejectBeforeAnyEffectsIncludingHiddenOperands() {
-        val addresses=listOf("Sw(-1)","Sw(4096)","Sw(1.5)","In(-1)","In(512)","In(0.5)","Sw(In(0))","In(Sw(1))","Sw(1/0)","In()","Sw(unknown)","Sw(n)","In(n)","Out(0)")
+        val addresses=listOf("Sw(-1)","Sw(4096)","Sw(1.5)","In(-1)","In(512)","In(0.5)","Sw(In(0))","In(Sw(1))","Sw(1/0)","In()","Sw(unknown)","Sw(n)","In(n)")
         for(read in addresses) for(command in listOf("n=$read", "If (Sw(0)=Off) Or ($read=0) Then\nOn 73\nEndIf")) {
             val (runtime,controller)=setup("Integer n\nIf Sw(1)=On Then\nn=1\nElse\nn=2\nEndIf\n$command")
             val before=runtime.state

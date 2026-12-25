@@ -47,7 +47,8 @@ internal object TrainingMotionRuntime {
         } ?: return
         val task = state.taskState.tasks.getValue(id)
         require(task.program.actions.drop(task.actionIndex).none {
-            it is SimAction.SetOutput && it.address == output
+            (it is SimAction.SetOutput && it.address == output) ||
+                (it is SimAction.SetOutputByte && output.value / 8 == it.port)
         }) { "The training task owns the gripper output" }
     }
 
