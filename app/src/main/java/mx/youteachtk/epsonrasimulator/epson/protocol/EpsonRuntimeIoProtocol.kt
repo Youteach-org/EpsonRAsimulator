@@ -5,6 +5,7 @@ import mx.youteachtk.epsonrasimulator.runtime.SharedRuntime
 import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 import mx.youteachtk.epsonrasimulator.runtime.io.IoLayout
 import mx.youteachtk.epsonrasimulator.runtime.io.IoRuntime
+import mx.youteachtk.epsonrasimulator.runtime.io.IoState
 
 /** Adapter onto the same state used by SPEL source actions and the scene.
  * The default matches the existing source subset; it is not a physical I/O count.
@@ -22,21 +23,32 @@ fun runtimeIoProtocol(
         return if (input) IoRuntime.input(runtime.state.ioState, index)
             else IoRuntime.output(runtime.state.ioState, index)
     }
+    fun packBytes(snapshot: IoState, first: Int, count: Int, input: Boolean) = ByteArray(count) { offset ->
+        var value = 0
+        for (bit in 0..7) {
+            val index = DigitalIoAddress(first + offset * 8 + bit)
+            val on = if (input) IoRuntime.input(snapshot, index) else IoRuntime.output(snapshot, index)
+            if (on) value = value or (1 shl bit)
+        }
+        value.toByte()
+    }
     fun readBytes(port: Int, count: Int, input: Boolean): ByteArray? {
         val range = if (input) layout.inputRange else layout.outputRange
         val first = port * 8
         val last = (port + count) * 8 - 1
         if (first !in range || last !in range) return null
+        return packBytes(runtime.state.ioState, first, count, input)
+    }
+    fun readSnapshot(): EpsonIoSnapshot? {
+        val ranges = listOf(layout.inputRange, layout.outputRange)
+        // Native whole-I/O arrays are DWORDs indexed from bit zero. Do not
+        // advertise unavailable prefix bits or round a partial DWORD upward.
+        if (ranges.any { !it.isEmpty() && (it.first != 0 || (it.last + 1) % 32 != 0) }) return null
+        val inputBytes = if (layout.inputRange.isEmpty()) 0 else (layout.inputRange.last + 1) / 8
+        val outputBytes = if (layout.outputRange.isEmpty()) 0 else (layout.outputRange.last + 1) / 8
         val snapshot = runtime.state.ioState
-        return ByteArray(count) { offset ->
-            var value = 0
-            for (bit in 0..7) {
-                val index = DigitalIoAddress(first + offset * 8 + bit)
-                val on = if (input) IoRuntime.input(snapshot, index) else IoRuntime.output(snapshot, index)
-                if (on) value = value or (1 shl bit)
-            }
-            value.toByte()
-        }
+        return EpsonIoSnapshot(packBytes(snapshot, 0, inputBytes, true),
+            packBytes(snapshot, 0, outputBytes, false))
     }
     fun write(address: Int, value: Boolean, input: Boolean): Boolean {
         if (read(address, input) == null) return false
@@ -61,5 +73,5 @@ fun runtimeIoProtocol(
     }
     return EpsonIoProtocol(nodeField, { read(it, true) }, { read(it, false) },
         { address, value -> write(address, value, true) },
-        { address, value -> write(address, value, false) }, ::readBytes)
+        { address, value -> write(address, value, false) }, ::readBytes, ::readSnapshot)
 }
