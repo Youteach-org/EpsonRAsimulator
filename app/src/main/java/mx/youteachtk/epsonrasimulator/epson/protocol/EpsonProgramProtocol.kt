@@ -68,7 +68,7 @@ class EpsonProgramProtocol(private val node: Int, private val programs: EpsonSou
             // RC+ Run window uses SpelRunRemote(0) for main, not SpelStartTask.
             // Other numbered entry points are not mapped by this source subset.
             if (request.parameter != 0L || request.declaredLength != 0) return reject()
-            return if (programs.start(this,"main")) ack() else reject()
+            return if (programs.start(this,"main",resetGlobals=true)) ack() else reject()
         }
         if (request.opcode == 0x1c2L) {
             if (request.parameter != 0L || request.declaredLength !in 2..65) return reject()

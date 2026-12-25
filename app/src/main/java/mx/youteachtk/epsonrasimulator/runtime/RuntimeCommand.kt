@@ -57,9 +57,9 @@ sealed interface RuntimeCommand {
     data object GoHome : RuntimeCommand
     data class SetGripperOpening(val mm: Double, val closed: Boolean? = null) : RuntimeCommand
 
-    data class LoadTask(val program: TaskProgram) : RuntimeCommand
+    data class LoadTask(val program: TaskProgram, val globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore?=null, val globalProjectId:String?=null) : RuntimeCommand
     /** Replace only the exact completed task held by its owner, never an active task. */
-    data class ReloadTerminalTask(val expected: TaskProgram, val replacement: TaskProgram) : RuntimeCommand
+    data class ReloadTerminalTask(val expected: TaskProgram, val replacement: TaskProgram, val globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore?=null, val globalProjectId:String?=null) : RuntimeCommand
     data class StartTask(val id: TaskId) : RuntimeCommand
     data class PauseTask(val id: TaskId) : RuntimeCommand
     data class ResumeTask(val id: TaskId) : RuntimeCommand

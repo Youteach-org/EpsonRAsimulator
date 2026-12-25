@@ -1,6 +1,7 @@
 package mx.youteachtk.epsonrasimulator.epson.protocol
 
 import java.util.Locale
+import mx.youteachtk.epsonrasimulator.runtime.data.*
 import kotlin.math.floor
 import mx.youteachtk.epsonrasimulator.runtime.task.*
 
@@ -9,6 +10,7 @@ internal object EpsonStructuredSource {
     internal sealed interface Statement {
         data class DoLoop(val before: EpsonInputCondition?,val after: EpsonInputCondition?,val body: List<Statement>): Statement
         data class Exit(val kind: String): Statement
+        data class AssignGlobal(val name:String,val indices:List<EpsonNumericExpression>,val expression:EpsonNumericExpression):Statement
         data class Assign(val name: String,val expression: EpsonNumericExpression): Statement
         data class OutputByte(val port: EpsonNumericExpression,val expression: EpsonNumericExpression): Statement
         data class Loop(val name: String,val start: EpsonNumericExpression,val end: EpsonNumericExpression,
@@ -59,8 +61,29 @@ internal object EpsonStructuredSource {
     private val loopEnd=regex("Loop(?:\\s+(While|Until)\\s+(.+))?")
     private val exitLoop=regex("Exit\\s+(Do|For|Function)")
     private val outputByte=regex("Out\\s+(.+)")
-    data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>,val runtimeFunctions: Map<String,List<SimAction>> = emptyMap(),val requiredArguments: Set<String> = emptySet())
+    data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>,val runtimeFunctions: Map<String,List<SimAction>> = emptyMap(),val requiredArguments: Set<String> = emptySet(), val globals:List<SpelVariableDeclaration> = emptyList())
     fun expand(snapshot: Map<String,ByteArray>): Expanded {
+        var sourceLines=0
+        val globals=linkedMapOf<String,SpelVariableDeclaration>()
+        val globalDeclaration=regex("Global\\s+(Integer|Real)\\s+(.+)")
+        for((path,bytes) in snapshot) if(path.endsWith(".prg")) {
+            var inside=false
+            for(raw in bytes.toString(Charsets.US_ASCII).lineSequence()) {
+                val line=raw.substringBefore('\'').trim()
+                if(line.isNotEmpty()) require(++sourceLines<=4096) {"Source line budget exceeded"}
+                if(function.matches(line)) inside=true
+                if(line.equals("Fend",true)) inside=false
+                val match=globalDeclaration.matchEntire(line) ?: continue
+                require(!inside) {"Global declarations must be outside functions"}
+                for(text in splitExpressions(match.groupValues[2])) {
+                    val item=requireNotNull(regex("([A-Za-z_][A-Za-z0-9_]{0,31})(?:\\s*\\((.*)\\))?").matchEntire(text))
+                    val bounds=if(item.groups[2]==null) emptyList() else splitExpressions(item.groupValues[2]).map {require(Regex("[0-9]+").matches(it));it.toInt()}.also {require(it.isNotEmpty())}
+                    val declaration=SpelVariableDeclaration(item.groupValues[1],if(match.groupValues[1].equals("Integer",true)) SpelVariableType.INTEGER else SpelVariableType.REAL,bounds)
+                    require(globals.putIfAbsent(declaration.name.lowercase(Locale.ROOT),declaration)==null) {"Duplicate global"}
+                }
+            }
+        }
+        SpelVariableStore(SpelVariableLifetime.GLOBAL).declare(*globals.values.toTypedArray())
         val runtimeFunctions=linkedMapOf<String,List<SimAction>>()
         val definitions=linkedMapOf<String,FunctionDefinition>()
         val pendingRuntime=linkedSetOf<String>()
@@ -73,13 +96,13 @@ internal object EpsonStructuredSource {
         val expanded=snapshot.mapValues { (path,bytes) ->
             if(!path.endsWith(".prg")) return@mapValues bytes
             require(bytes.all { (it.toInt() and 255) in 32..126 || it.toInt() in listOf(9,10,13) })
-            val lines=bytes.toString(Charsets.US_ASCII).lineSequence().map {it.substringBefore('\'').trim()}.filter {it.isNotEmpty()}.toList()
+            val lines=bytes.toString(Charsets.US_ASCII).lineSequence().map {it.substringBefore('\'').trim()}.filter {it.isNotEmpty() && globalDeclaration.matchEntire(it)==null}.toList()
             linesRead+=lines.size; require(linesRead<=4096)
             var at=0; val output=StringBuilder()
             while(at<lines.size) {
                 val header=requireNotNull(function.matchEntire(lines[at++]))
                 val functionName=header.groupValues[1].lowercase(Locale.ROOT)
-                require(functionName.length<=64 && functionName !in calls && calls.size<128)
+                require(functionName !in globals && functionName.length<=64 && functionName !in calls && calls.size<128)
                 val functionCalls=mutableSetOf<String>()
                 calls[functionName]=functionCalls
                 output.append("Function ").append(header.groupValues[1]).append('\n')
@@ -105,6 +128,8 @@ internal object EpsonStructuredSource {
                 }
                 fun register(value: EpsonNumericExpression) {
                     when(value) {
+                        is EpsonNumericExpression.Indexed -> {val d=requireNotNull(globals[value.name]);require(value.name !in types && d.upperBounds.size==value.indices.size && value.indices.isNotEmpty());value.indices.forEach(::register)}
+                        is EpsonNumericExpression.Variable -> if(value.name !in types) require(globals.getValue(value.name).upperBounds.isEmpty())
                         is EpsonNumericExpression.UserCall -> {functionCalls.add(value.name);callSites.add(value.name to value.arguments.size);value.arguments.forEach(::register)}
                         is EpsonNumericExpression.Binary -> {register(value.a);register(value.b)}
                         is EpsonNumericExpression.Input -> register(value.address)
@@ -112,7 +137,7 @@ internal object EpsonStructuredSource {
                         else -> Unit
                     }
                 }
-                fun expr(text: String)=EpsonNumericExpression.parse(text.trim(),types.keys).also(::register)
+                fun expr(text: String)=EpsonNumericExpression.parse(text.trim(),types.keys+globals.keys).also(::register)
                 fun registerCondition(value: EpsonInputCondition) {
                     when(value) {
                         is EpsonInputCondition.Comparison -> {register(value.left);register(value.right)}
@@ -121,7 +146,7 @@ internal object EpsonStructuredSource {
                         is EpsonInputCondition.Binary -> {registerCondition(value.left);registerCondition(value.right)}
                     }
                 }
-                fun parseCondition(text: String)=EpsonInputCondition.parse(text,types.keys).also(::registerCondition)
+                fun parseCondition(text: String)=EpsonInputCondition.parse(text,types.keys+globals.keys).also(::registerCondition)
                 fun arguments(text: String): List<EpsonNumericExpression> {
                     return splitExpressions(text).map(::expr)
                 }
@@ -172,6 +197,13 @@ internal object EpsonStructuredSource {
                             val end=requireNotNull(lines.getOrNull(at)?.let {next.matchEntire(it)})
                             require(end.groupValues[1].isEmpty() || end.groupValues[1].equals(name,true));at++
                             result.add(Statement.Loop(name,first,last,step,body));continue
+                        }
+                        val globalAssign=regex("([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\((.*)\\))?\\s*=\\s*(.+)").matchEntire(line)
+                        if(globalAssign!=null && globalAssign.groupValues[1].lowercase(Locale.ROOT) in globals && globalAssign.groupValues[1].lowercase(Locale.ROOT) !in types) {
+                            val name=globalAssign.groupValues[1].lowercase(Locale.ROOT)
+                            val indices=if(globalAssign.groups[2]==null) emptyList() else arguments(globalAssign.groupValues[2])
+                            require(indices.size==globals.getValue(name).upperBounds.size && (globalAssign.groups[2]==null)==indices.isEmpty())
+                            result.add(Statement.AssignGlobal(name,indices,expr(globalAssign.groupValues[3])));continue
                         }
                         val assign=assignment.matchEntire(line)
                         val called=call.matchEntire(line)
@@ -249,6 +281,7 @@ internal object EpsonStructuredSource {
                                 output.append("@Action ").append(actions.size).append('\n')
                                 actions.add(SimAction.SetOutputByte(port.toInt(),s.expression.runtime(functionName,variables)))
                             }
+                            is Statement.AssignGlobal -> throw NeedsRuntime()
                             is Statement.Assign -> {
                                 val expression=s.expression.runtime(functionName,variables)
                                 val value=s.expression.knownValue(variables)
@@ -299,7 +332,7 @@ internal object EpsonStructuredSource {
                     is EpsonInputCondition.Binary -> hasCalls(value.left) || hasCalls(value.right)
                 }
                 fun containsRuntimeControl(body: List<Statement>): Boolean = body.any {when(it) {
-                    is Statement.DoLoop, is Statement.Exit -> true
+                    is Statement.AssignGlobal, is Statement.DoLoop, is Statement.Exit -> true
                     is Statement.Assign -> it.expression.hasUserCall()
                     is Statement.OutputByte -> it.port.hasUserCall() || it.expression.hasUserCall()
                     is Statement.Call -> it.explicitArguments || it.arguments.isNotEmpty()
@@ -307,7 +340,7 @@ internal object EpsonStructuredSource {
                     is Statement.Loop -> it.start.hasUserCall() || it.end.hasUserCall() || it.step.hasUserCall() || containsRuntimeControl(it.body)
                     is Statement.Conditional -> hasCalls(it.condition) || containsRuntimeControl(it.yes) || containsRuntimeControl(it.no)
                 }}
-                try { if(parameters.isNotEmpty() || returnType!=null || containsRuntimeControl(statements)) throw NeedsRuntime();execute(statements) } catch(_: NeedsRuntime) {
+                try { if(globals.isNotEmpty() || parameters.isNotEmpty() || returnType!=null || containsRuntimeControl(statements)) throw NeedsRuntime();execute(statements) } catch(_: NeedsRuntime) {
                     while(actions.size>savedActions) actions.removeAt(actions.lastIndex)
                     while(conditions.size>savedConditions) conditions.removeAt(conditions.lastIndex)
                     output.setLength(savedOutput)
@@ -336,7 +369,7 @@ internal object EpsonStructuredSource {
         var runtimeSize=0
         val compilationBudget=EpsonRuntimeSourceCompiler.CompilationBudget()
         pendingRuntime.forEach { name ->
-            val code=EpsonRuntimeSourceCompiler.compile(definitions.getValue(name),definitions,compilationBudget)
+            val code=EpsonRuntimeSourceCompiler.compile(definitions.getValue(name),definitions,compilationBudget,globals.keys)
             runtimeSize+=code.size;require(runtimeSize<=16384) { "Runtime function compilation budget exceeded" }
             runtimeFunctions[name]=code
         }
@@ -350,6 +383,6 @@ internal object EpsonStructuredSource {
             }
             output.toString().toByteArray(Charsets.US_ASCII)
         }
-        return Expanded(rewritten,actions.toList(),conditions.toList(),runtimeFunctions.toMap(),definitions.filterValues {it.parameters.isNotEmpty()}.keys.toSet())
+        return Expanded(rewritten,actions.toList(),conditions.toList(),runtimeFunctions.toMap(),definitions.filterValues {it.parameters.isNotEmpty()}.keys.toSet(),globals.values.toList())
     }
 }

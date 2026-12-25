@@ -35,6 +35,7 @@ class SpelVariableStore private constructor(
     private val slots:Map<String,Slot>
 ) {
     constructor(lifetime:SpelVariableLifetime):this(lifetime,emptyMap())
+    companion object { val EMPTY_GLOBAL=SpelVariableStore(SpelVariableLifetime.GLOBAL) }
 
     private class Shape(val bounds:List<Int>,val count:Int) {
         fun offset(indices:List<Int>):Int {
@@ -59,7 +60,7 @@ class SpelVariableStore private constructor(
             }
         }
     }
-    private data class Slot(val declaration:SpelVariableDeclaration,val shape:Shape,val values:List<SpelValue>)
+    private data class Slot(val declaration:SpelVariableDeclaration,val shape:Shape,val values:SpelValuePages)
     private data class PreparedWrite(val key:String,val offset:Int,val value:SpelValue)
 
     fun declaration(name:String):SpelVariableDeclaration=slot(name).declaration
@@ -90,7 +91,7 @@ class SpelVariableStore private constructor(
         val next=slots.toMutableMap()
         for((declaration,shape) in prepared) {
             val initial=declaration.type.initialValue
-            next[declaration.key]=Slot(declaration,shape,List(shape.count) {initial})
+            next[declaration.key]=Slot(declaration,shape,SpelValuePages.filled(shape.count,initial))
         }
         return SpelVariableStore(lifetime,next.toMap())
     }
@@ -106,10 +107,10 @@ class SpelVariableStore private constructor(
             val entry=requireNotNull(slots[key]) {"Undeclared variable: ${write.name}"}
             PreparedWrite(key,entry.shape.offset(write.indices),entry.declaration.type.checked(write.value))
         }
-        val changes=mutableMapOf<String,MutableList<SpelValue>>()
-        for(write in prepared) changes.getOrPut(write.key) {slots.getValue(write.key).values.toMutableList()}[write.offset]=write.value
+        val changes=mutableMapOf<String,MutableMap<Int,SpelValue>>()
+        for(write in prepared) changes.getOrPut(write.key) {mutableMapOf()}[write.offset]=write.value
         val next=slots.toMutableMap()
-        for((key,values) in changes) next[key]=slots.getValue(key).copy(values=values.toList())
+        for((key,values) in changes) next[key]=slots.getValue(key).copy(values=slots.getValue(key).values.withWrites(values))
         return SpelVariableStore(lifetime,next.toMap())
     }
 
@@ -118,7 +119,7 @@ class SpelVariableStore private constructor(
         if(!lifetime.clearsFor(event)) return this
         return SpelVariableStore(lifetime,slots.mapValues {(_,entry)->
             val initial=entry.declaration.type.initialValue
-            entry.copy(values=List(entry.shape.count) {initial})
+            entry.copy(values=SpelValuePages.filled(entry.shape.count,initial))
         })
     }
 

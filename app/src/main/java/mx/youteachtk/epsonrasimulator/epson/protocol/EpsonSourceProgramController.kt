@@ -5,6 +5,7 @@ import mx.youteachtk.epsonrasimulator.runtime.*
 import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 import mx.youteachtk.epsonrasimulator.runtime.task.*
 import java.util.Locale
+import mx.youteachtk.epsonrasimulator.runtime.data.*
 import kotlin.math.ceil
 import kotlin.math.abs
 import kotlin.math.acos
@@ -53,6 +54,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val rotationAcceleration: Double? = null,
         val rotationDeceleration: Double? = null
     )
+    private var globalDeclarations:List<SpelVariableDeclaration> = emptyList()
+    private var globalProjectId:String = ""
     private var requiredArguments: Set<String> = emptySet()
     private var functions: Map<String,List<Step>>? = null
     private var pointTables: Map<String,Map<Int,EpsonPointData>> = emptyMap()
@@ -87,6 +90,14 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             val snapshot=files.snapshot()
             val tables=snapshot.filterKeys {it.endsWith(".pts")}.mapValues {EpsonPointTable.parse(it.value)}
             val compiled=compile(snapshot)
+            globalProjectId=java.security.MessageDigest.getInstance("SHA-256").run {
+                snapshot.toSortedMap().forEach {(path,bytes)->
+                    val name=path.toByteArray(Charsets.UTF_8)
+                    update(java.nio.ByteBuffer.allocate(4).putInt(name.size).array());update(name)
+                    update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array());update(bytes)
+                }
+                digest().joinToString("") {"%02x".format(it.toInt() and 255)}
+            }
             pointTables=tables;functions=compiled;true
         } catch (_: IllegalArgumentException) { false }
     }
@@ -100,7 +111,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         owner=null
         return true
     }
-    fun start(peer: Any, function: String): Boolean {
+    fun start(peer: Any, function: String, resetGlobals:Boolean=false): Boolean {
         if(function.lowercase(Locale.ROOT) in requiredArguments) return false
         val actions=functions?.get(function.lowercase(Locale.ROOT)) ?: return false
         if(actions.isEmpty()) return false // configuration-only helpers are callable, not runnable entry points
@@ -223,7 +234,9 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val environment=TaskMotionEnvironment(tool=SimulationPoseTransforms.fromPose(tcp),points=tables["robot1.pts"].orEmpty(),pointTables=tables,nativeSpeedFactor=speedFactor)
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function,initialMotionEnvironment=environment)
         return try {
-            runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next) else RuntimeCommand.ReloadTerminalTask(existing,next))
+            val globals=if(resetGlobals || state.taskState.globalProjectId!=globalProjectId)
+                SpelVariableStore(SpelVariableLifetime.GLOBAL).declare(*globalDeclarations.toTypedArray()) else state.taskState.globalVariables
+            runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next,globals,globalProjectId) else RuntimeCommand.ReloadTerminalTask(existing,next,globals,globalProjectId))
             ownedProgram=runtime.state.taskState.tasks.getValue(id).program
             owner=peer
             runtime.dispatch(RuntimeCommand.StartTask(id))
@@ -273,6 +286,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
         val definitions=linkedMapOf<String,MutableList<Instruction>>()
         var instructions=0
         val expanded=EpsonStructuredSource.expand(snapshot)
+        globalDeclarations=expanded.globals
         requiredArguments=expanded.requiredArguments
         val sources=expanded.sources.filterKeys { it.endsWith(".prg") }
         require(sources.isNotEmpty())

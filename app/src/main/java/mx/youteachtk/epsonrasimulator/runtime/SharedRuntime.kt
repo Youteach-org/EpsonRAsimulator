@@ -299,23 +299,26 @@ class SharedRuntime(
                     )
                 )
 
-            is RuntimeCommand.LoadTask ->
-                current.withSimulation(
-                    SimulationCoordinator.loadTask(
-                        current.simulationDomain(),
-                        command.program
-                    )
-                )
-
+            is RuntimeCommand.LoadTask -> {
+                require(command.globals==null || current.taskState.tasks.values.none {it.status !in setOf(TaskStatus.READY,TaskStatus.FINISHED,TaskStatus.ABORTED)}) {"Cannot replace globals while tasks are active"}
+                val loaded=current.withSimulation(SimulationCoordinator.loadTask(current.simulationDomain(),command.program))
+                if(command.globals==null) loaded else {
+                    require(command.globals.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.GLOBAL)
+                    loaded.copy(taskState=loaded.taskState.copy(globalVariables=command.globals,globalProjectId=command.globalProjectId))
+                }
+            }
             is RuntimeCommand.ReloadTerminalTask -> {
+                require(command.globals==null || current.taskState.tasks.values.none {it.status !in setOf(TaskStatus.READY,TaskStatus.FINISHED,TaskStatus.ABORTED)}) {"Cannot replace globals while tasks are active"}
                 val id = command.expected.id
                 val task = requireNotNull(current.taskState.tasks[id])
                 require(task.program === command.expected && command.replacement.id == id)
                 require(task.status in setOf(TaskStatus.FINISHED, TaskStatus.ABORTED) && current.motionOwner != id)
-                val unloaded = current.taskState.copy(order = current.taskState.order.filter { it != id },
-                    tasks = current.taskState.tasks - id)
-                current.copy(taskState = TaskRuntime.load(unloaded, command.replacement)
-                    .copy(order = current.taskState.order))
+                val unloaded = current.taskState.copy(order = current.taskState.order.filter { it != id },tasks = current.taskState.tasks - id)
+                val loaded=TaskRuntime.load(unloaded,command.replacement).copy(order=current.taskState.order)
+                if(command.globals==null) current.copy(taskState=loaded) else {
+                    require(command.globals.lifetime==mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableLifetime.GLOBAL)
+                    current.copy(taskState=loaded.copy(globalVariables=command.globals,globalProjectId=command.globalProjectId))
+                }
             }
 
             is RuntimeCommand.StartTask ->

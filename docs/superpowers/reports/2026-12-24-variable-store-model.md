@@ -1,6 +1,6 @@
-# Typed variable storage and arrays: model checkpoint
+# Typed variable storage and global array integration
 
-**Status: standalone model only. This change does not enable Global, Preserve, array declarations, indexed expressions, or new scalar types in uploaded SPEL source.** It also does not add disk persistence, module-variable routing, Redim, or UBound syntax.
+**Implemented source subset:** project-wide `Global Integer` and `Global Real` scalars and arrays with one to three dimensions, inclusive zero-based bounds, runtime indices, assignments, conditions, byte output, calls, and calculated motion operands. Module globals, local arrays, Preserve syntax/durable persistence, Redim, UBound and other typed source declarations remain unsupported. The broader type model described below is not a claim that those types are accepted in source.
 
 ## Verified language evidence
 
@@ -59,4 +59,19 @@ CONTROLLER_RESTART models a logical lifecycle transition only. No process restar
 
 ## Verification
 
-`SpelVariableStoreTest` contains eleven focused cases covering inclusive three-dimensional addressing, scalar versus zero-bound arrays, atomic invalid batches, aggregate budgets, overflow-safe allocation, all integer range endpoints, exact Double bridging, Real rounding, strict Boolean/string typing, defensive shape copying, case-insensitive names, and lifecycle resets. Missing-API RED was observed before implementation. GREEN verification is coordinated through the shared build lane.
+`SpelVariableStoreTest` contains eleven focused cases covering inclusive three-dimensional addressing, scalar versus zero-bound arrays, atomic invalid batches, aggregate budgets, overflow-safe allocation, all integer range endpoints, exact Double bridging, Real rounding, strict Boolean/string typing, defensive shape copying, case-insensitive names, and lifecycle resets. Missing-API RED was observed before implementation. The model eleven tests and three paging tests passed. Source acceptance was first observed RED before wiring; the initial integrated full suite passed. Review regressions reproduced mutable-list aliasing and tab-header Global placement before fixes. Final full-suite/APK build succeeded: 1058 tests, 1057 passed, one skipped, zero failures/errors. This includes eleven source cases, four canonical-global cases, three paging cases and two exact guarded USB examples. `git diff --check` passed.
+
+
+## Executable first-cut integration
+
+The canonical `TaskRuntimeState.globalVariables` owns the project store. Task load/start, evaluation, single step, conditions, byte output, motion configuration and deferred planning all use this store; values are not copied into per-task locals. Two waiting tasks demonstrate that later reads see earlier writes while retained snapshots remain unchanged.
+
+`Global Integer` uses signed 16-bit whole values; `Global Real` normalizes to Float32. Source declaration dimensions are constant non-negative upper bounds; indices are finite whole numbers checked at execution time. Up to three dimensions and the existing aggregate numeric-cell budget are enforced before allocation. Source declarations count toward the existing 4096-line source budget. Function-local Global declarations are rejected using the same whitespace grammar as function headers. Loading canonical actions recursively snapshots numeric expressions, conditions and subscript lists.
+
+The verified native Run opcode 0x193 explicitly resets ordinary globals when starting main. Named TaskStart 0x1c2 retains them. Closing/reopening unchanged source does not reset them. An exact length-delimited project-content identity is computed with the established SHA-256 library; it is a compact identity, not a cryptographic security mechanism. A changed project gets a new schema on its next valid start. Open/compile is read-only with respect to runtime state. Global installation accompanies successful task load/reload and is rejected while other tasks are active. Preserve and durable process lifetime are not implemented.
+
+Indices and expression operands are captured left-to-right across function calls. Array target indices are captured before RHS function calls; bounds/type validation and publication happen at the final write. **Atomicity covers that individual store write, not a whole source statement including earlier function calls.** If an RHS function changes an output and the eventual target index is invalid, its prior output effect remains; the write aborts and following instructions do not execute. This deterministic subset policy is tested, but the corresponding Epson side-effect evaluation order has not yet been independently verified.
+
+`SpelValuePages` stores immutable 256-cell pages. An update copies only touched pages plus the page-index list (391 references for the largest 100000-cell array), rather than cloning 100000 cells per assignment. Structural-sharing tests check page identity, immutable publication, invalid batches and retained snapshots. The namespace map itself still has copy-on-write cost proportional to the number of separately declared variables; source-line and declaration budgets bound it.
+
+Host acceptance uses the exact `UsbGlobalArrayRoute.prg` and `UsbArrayBoundsGuard.prg` fixtures. The positive fixture shares global route arrays through two helpers, visits four calculated joint poses and returns to its first pose with output byte9=52. The negative fixture leaves byte9=2, aborts an out-of-range write and never executes its following motion. Both run with the school gripper mounted and collision protection enabled, starting at zero joints with an otherwise empty workcell. Android/RC+ validation is tracked separately by the root agent.

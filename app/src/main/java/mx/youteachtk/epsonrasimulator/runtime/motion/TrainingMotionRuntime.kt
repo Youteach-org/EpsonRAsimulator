@@ -120,7 +120,7 @@ internal object TrainingMotionRuntime {
         }
         if(task.status==TaskStatus.WAITING && action is SimAction.ExecuteMotion && action.command.isMotion && task.pendingMotionPlan==null) {
             val planned=try {
-                val plan=RuntimeMotionPlanner.plan(action.command,task.motionEnvironment,task.numericValues,next.ioState,next.jointState)
+                val plan=RuntimeMotionPlanner.plan(action.command,task.motionEnvironment,task.numericValues,next.ioState,next.jointState,next.taskState.globalVariables)
                 var seed=next.jointState
                 plan.forEach {segment -> JointMotion(owner,task.actionIndex,seed,segment.target,segment.durationMillis,timing=segment.timing);seed=segment.target}
                 plan

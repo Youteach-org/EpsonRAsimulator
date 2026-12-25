@@ -10,8 +10,8 @@ import kotlin.math.*
 object RuntimeMotionPlanner {
  private fun index(v:Double,max:Int):Int {require(v.isFinite() && v==floor(v) && v in 0.0..max.toDouble());return v.toInt()}
  private fun pose(v:List<Double>):CartesianPose {require(v.size==6 && v.all {it.isFinite()});require(v.take(3).all {abs(it)<=2000} && v.drop(3).all {abs(it)<=360});return CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3])}
- fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState):TaskMotionEnvironment {
-  require(!c.isMotion);val v=c.operands.map {it.value(variables,io)}
+ fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL):TaskMotionEnvironment {
+  require(!c.isMotion);val v=c.operands.map {it.value(variables,io,globals)}
   return when(c.operation) {
    TaskMotionOperation.DEFINE_POINT -> e.copy(points=e.points+(c.index!! to TaskMotionPoint(pose(v),c.local ?: 0,e.points[c.index]?.label.orEmpty())))
    TaskMotionOperation.DEFINE_TOOL -> {val tool=SimulationPoseTransforms.fromPose(pose(v));e.copy(tools=e.tools+(c.index!! to tool),tool=if(e.selectedTool==c.index) tool else e.tool)}
@@ -27,8 +27,8 @@ object RuntimeMotionPlanner {
   }
  }
  fun scale(action:SimAction.MoveJoints,factor:Int):SimAction.MoveJoints {require(factor in 1..100);val duration=ceil(action.durationMillis.toDouble()*100.0/factor);require(duration.isFinite() && duration>=1.0 && duration<Long.MAX_VALUE.toDouble()) { "Scaled motion duration exceeds clock range" };return action.copy(durationMillis=duration.toLong())}
- fun plan(c:TaskMotionCommand,e:TaskMotionEnvironment,variables:Map<String,Double>,io:IoState,seed:JointState):List<SimAction.MoveJoints> {
-  require(c.isMotion);val v=c.operands.map {it.value(variables,io)};val duration=ceil(2000.0*100.0/e.speedPercent).toLong()
+ fun plan(c:TaskMotionCommand,e:TaskMotionEnvironment,variables:Map<String,Double>,io:IoState,seed:JointState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL):List<SimAction.MoveJoints> {
+  require(c.isMotion);val v=c.operands.map {it.value(variables,io,globals)};val duration=ceil(2000.0*100.0/e.speedPercent).toLong()
   val result=if(c.operation==TaskMotionOperation.GO_JOINTS) listOf(SimAction.MoveJoints(JointState(v.toList()).also {require(v.size==6 && v.indices.all {i->v[i].isFinite() && EpsonRobotCatalog.C4_A601S.joints[i].contains(v[i])})},duration)) else {
    val point=when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v));else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
    val frame=requireNotNull(e.locals[c.local ?: point.local]);val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)

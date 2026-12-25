@@ -5,10 +5,14 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskNumericExpression
 
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
+    data class Indexed(val name:String,val indices:List<EpsonNumericExpression>):EpsonNumericExpression {
+        override fun value(variables:Map<String,Double>):Double=throw IllegalArgumentException("Global array requires runtime execution")
+    }
     data class UserCall(val name: String,val arguments: List<EpsonNumericExpression>): EpsonNumericExpression {
         override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Function call requires runtime execution")
     }
     fun hasUserCall(): Boolean = when(this) {
+        is Indexed -> indices.any {it.hasUserCall()}
         is UserCall -> true
         is Binary -> a.hasUserCall() || b.hasUserCall()
         is Input -> address.hasUserCall()
@@ -35,7 +39,8 @@ internal sealed interface EpsonNumericExpression {
                 .also { require(it.isFinite()) }
         }
     }
-    fun runtime(scope: String, variables: Map<String,Double> = emptyMap()): TaskNumericExpression = when(this) {
+    fun runtime(scope: String, variables: Map<String,Double> = emptyMap(), globals:Set<String> = emptySet()): TaskNumericExpression = when(this) {
+        is Indexed -> {require(name in globals);TaskNumericExpression.GlobalElement(name,indices.map {it.runtime(scope,variables,globals)})}
         is UserCall -> throw IllegalArgumentException("Function calls must be lowered to instructions")
         is Output -> {
             val index=address.value(variables)
@@ -49,13 +54,13 @@ internal sealed interface EpsonNumericExpression {
             if(bytePort) TaskNumericExpression.InputByte(index.toInt()) else TaskNumericExpression.InputBit(index.toInt())
         }
         is Number -> TaskNumericExpression.Number(number)
-        is Variable -> TaskNumericExpression.Variable(scope+":"+name)
-        is Binary -> TaskNumericExpression.Binary(op,a.runtime(scope,variables),b.runtime(scope,variables))
+        is Variable -> if(name in globals) TaskNumericExpression.GlobalElement(name) else TaskNumericExpression.Variable(scope+":"+name)
+        is Binary -> TaskNumericExpression.Binary(op,a.runtime(scope,variables,globals),b.runtime(scope,variables,globals))
     }.also {it.validate()}
 
     fun knownValue(variables: Map<String,Double>): Double? {
         fun known(item: EpsonNumericExpression): Boolean = when(item) {
-            is Input, is Output, is UserCall -> false
+            is Indexed, is Input, is Output, is UserCall -> false
             is Number -> true
             is Variable -> item.name in variables
             is Binary -> known(item.a) && known(item.b)
@@ -90,7 +95,7 @@ internal sealed interface EpsonNumericExpression {
                         do {require(arguments.size<32);arguments.add(sum(depth+1))} while(take(','))
                         require(take(')'))
                     }
-                    return UserCall(key,arguments.toList())
+                    return if(key in names) Indexed(key,arguments.toList()) else UserCall(key,arguments.toList())
                 }
                 require(key in names)
                 return Variable(key)

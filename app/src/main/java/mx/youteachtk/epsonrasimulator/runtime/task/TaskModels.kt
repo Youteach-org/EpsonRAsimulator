@@ -42,6 +42,11 @@ sealed interface SimAction {
         init { condition.validate() }
     }
 
+    data class AssignGlobal(val name:String,val indices:List<TaskNumericExpression>,val expression:TaskNumericExpression,
+        override val sourceRange:SourceRange?=null):SimAction {
+        init {TaskNumericExpression.GlobalElement(name,indices).validate();expression.validate()}
+    }
+
     data class AssignNumeric(
         val name: String,
         val type: TaskNumericType,
@@ -270,7 +275,9 @@ data class SimTaskState(
 
 data class TaskRuntimeState(
     val order: List<TaskId> = emptyList(),
-    val tasks: Map<TaskId, SimTaskState> = emptyMap()
+    val tasks: Map<TaskId, SimTaskState> = emptyMap(),
+    val globalVariables:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,
+    val globalProjectId:String?=null
 ) {
     init {
         require(order.distinct().size == order.size) {
@@ -343,7 +350,7 @@ private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
         is SimAction.ExecuteMotion -> throw IllegalArgumentException("Runtime motion requires the canonical coordinator")
         is SimAction.JumpTo, is SimAction.BranchTo -> throw IllegalArgumentException("Canonical control flow has no legacy equivalent")
-        is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
+        is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(
                 index = address.value,

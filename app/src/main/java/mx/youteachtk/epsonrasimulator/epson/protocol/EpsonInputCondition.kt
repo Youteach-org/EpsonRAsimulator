@@ -12,9 +12,9 @@ internal sealed interface EpsonInputCondition {
     data class Not(val operand: EpsonInputCondition): EpsonInputCondition
     data class Binary(val and: Boolean,val left: EpsonInputCondition,val right: EpsonInputCondition): EpsonInputCondition
 
-    fun resolve(variables: Map<String,Double>, scope: String = ""): DigitalInputCondition {
+    fun resolve(variables: Map<String,Double>, scope: String = "", globals:Set<String> = emptySet()): DigitalInputCondition {
         fun resolved(node: EpsonInputCondition): DigitalInputCondition = when(node) {
-            is Comparison -> DigitalInputCondition.Comparison(node.left.runtime(scope,variables),node.operator,node.right.runtime(scope,variables))
+            is Comparison -> DigitalInputCondition.Comparison(node.left.runtime(scope,variables,globals),node.operator,node.right.runtime(scope,variables,globals))
             is Input -> {
                 val value=node.address.value(variables)
                 require(value.isFinite() && value==floor(value) && value in 0.0..4095.0)

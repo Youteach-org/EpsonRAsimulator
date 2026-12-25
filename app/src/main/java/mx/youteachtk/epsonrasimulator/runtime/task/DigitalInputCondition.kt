@@ -29,10 +29,10 @@ sealed interface DigitalInputCondition {
         }
     }
 
-    fun matches(state: IoState, variables: Map<String,Double> = emptyMap()): Boolean {
+    fun matches(state: IoState, variables: Map<String,Double> = emptyMap(), globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL): Boolean {
         validate()
         fun evaluate(node: DigitalInputCondition): Boolean = when(node) {
-            is Comparison -> node.operator.matches(node.left.value(variables,state),node.right.value(variables,state))
+            is Comparison -> node.operator.matches(node.left.value(variables,state,globals),node.right.value(variables,state,globals))
             is Input -> IoRuntime.input(state,node.address)==node.expected
             is Not -> !evaluate(node.operand)
             is And -> {val left=evaluate(node.left);val right=evaluate(node.right);left && right}
@@ -40,4 +40,16 @@ sealed interface DigitalInputCondition {
         }
         return evaluate(this)
     }
+}
+
+internal fun DigitalInputCondition.snapshot():DigitalInputCondition {
+    validate()
+    fun copy(node:DigitalInputCondition):DigitalInputCondition=when(node) {
+        is DigitalInputCondition.Comparison -> node.copy(left=node.left.snapshot(),right=node.right.snapshot())
+        is DigitalInputCondition.Not -> node.copy(operand=copy(node.operand))
+        is DigitalInputCondition.And -> node.copy(left=copy(node.left),right=copy(node.right))
+        is DigitalInputCondition.Or -> node.copy(left=copy(node.left),right=copy(node.right))
+        is DigitalInputCondition.Input -> node
+    }
+    return copy(this)
 }
