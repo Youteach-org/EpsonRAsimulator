@@ -34,6 +34,12 @@ data class DebugSourceLocation(
 sealed interface SimAction {
     val sourceRange: SourceRange?
 
+    data class JumpTo(val targetIndex: Int, override val sourceRange: SourceRange? = null): SimAction
+    data class BranchTo(val condition: DigitalInputCondition, val falseTargetIndex: Int,
+        override val sourceRange: SourceRange? = null): SimAction {
+        init { condition.validate() }
+    }
+
     data class AssignNumeric(
         val name: String,
         val type: TaskNumericType,
@@ -160,6 +166,12 @@ data class TaskProgram(
             "Legacy debug locations must align with actions"
         }
         actions.forEachIndexed { index, action ->
+            val target = when(action) {
+                is SimAction.JumpTo -> action.targetIndex
+                is SimAction.BranchTo -> action.falseTargetIndex
+                else -> null
+            }
+            if(target != null) require(target in 0..actions.size) { "Branch target outside program" }
             val skip = when (action) {
                 is SimAction.BranchInput -> action.skipCount
                 is SimAction.BranchCondition -> action.skipCount
@@ -320,6 +332,7 @@ private fun TaskAction.toSimAction(
 
 private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
+        is SimAction.JumpTo, is SimAction.BranchTo -> throw IllegalArgumentException("Canonical control flow has no legacy equivalent")
         is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(

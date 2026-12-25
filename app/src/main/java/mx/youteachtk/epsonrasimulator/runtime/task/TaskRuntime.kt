@@ -26,7 +26,7 @@ class TaskRuntime(
         program: TaskProgram,
         breakpoints: Set<Int> = emptySet()
     ): TaskSnapshot {
-        require(program.actions.none { it is SimAction.SetOutputByte || it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.AssignNumeric }) {
+        require(program.actions.none { it is SimAction.JumpTo || it is SimAction.BranchTo || it is SimAction.SetOutputByte || it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.AssignNumeric }) {
             "Training motion requires the canonical simulation coordinator"
         }
         require(id !in tasks) {
@@ -278,7 +278,8 @@ class TaskRuntime(
         fun evaluate(
             state: TaskRuntimeState,
             ioState: IoState,
-            timeMillis: Long
+            timeMillis: Long,
+            budget: TaskExecutionBudget = TaskExecutionBudget()
         ): TaskEvaluationResult {
             require(timeMillis >= 0L) {
                 "Simulation time must be non-negative"
@@ -292,7 +293,8 @@ class TaskRuntime(
                 val result = evaluateCanonicalTask(
                     task = task,
                     ioState = nextIo,
-                    timeMillis = timeMillis
+                    timeMillis = timeMillis,
+                    budget = budget
                 )
                 nextState = replaceCanonicalTask(
                     nextState,
@@ -549,7 +551,7 @@ class TaskRuntime(
                     deadline != null && timeMillis >= deadline
                 }
 
-                is SimAction.SetOutputByte, is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> true
+                is SimAction.JumpTo, is SimAction.BranchTo, is SimAction.SetOutputByte, is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> true
             }
         }
 
@@ -570,6 +572,8 @@ class TaskRuntime(
             return try { when (
                 val action = task.program.actions[task.actionIndex]
             ) {
+                is SimAction.JumpTo -> task.copy(status=TaskStatus.RUNNING, actionIndex=action.targetIndex, waitingReason=null,delayDeadlineMillis=null) to ioState
+                is SimAction.BranchTo -> task.copy(status=TaskStatus.RUNNING, actionIndex=if(action.condition.matches(ioState,task.numericValues)) task.actionIndex+1 else action.falseTargetIndex,waitingReason=null,delayDeadlineMillis=null) to ioState
                 is SimAction.AssignNumeric -> {
                     require(action.name in task.numericValues || task.numericValues.size<16384) { "Task local limit exceeded" }
                     val value=action.type.checked(action.expression.value(task.numericValues,ioState))
@@ -674,7 +678,7 @@ class TaskRuntime(
                 }
             } } catch (failure: IllegalArgumentException) {
                 val failedAction=task.program.actions[task.actionIndex]
-                if(failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
+                if(failedAction !is SimAction.BranchTo && failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
                 task.copy(status=TaskStatus.ABORTED,waitingReason=null,delayDeadlineMillis=null,
                     statusBeforePause=null,failureMessage=failure.message ?: "Numeric execution failed") to ioState
             }
@@ -684,7 +688,8 @@ class TaskRuntime(
         private fun evaluateCanonicalTask(
             task: SimTaskState,
             ioState: IoState,
-            timeMillis: Long
+            timeMillis: Long,
+            budget: TaskExecutionBudget
         ): Pair<SimTaskState, IoState> {
             if (
                 task.status != TaskStatus.RUNNING &&
@@ -721,6 +726,8 @@ class TaskRuntime(
                     break
                 }
 
+                if (!budget.consume(current.program.id)) break
+
                 if (current.suppressBreakpointOnce != null) {
                     current = current.copy(suppressBreakpointOnce = null)
                 }
@@ -729,7 +736,7 @@ class TaskRuntime(
                     val action =
                         current.program.actions[current.actionIndex]
                 ) {
-                    is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> {
+                    is SimAction.JumpTo, is SimAction.BranchTo, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.AssignNumeric -> {
                         val result = executeCanonicalActionOnce(current, currentIo, timeMillis)
                         current = result.first
                     }
@@ -865,5 +872,16 @@ class TaskRuntime(
                 order = state.order,
                 tasks = state.tasks + (id to task)
             )
+    }
+}
+
+/** Evaluation-local cooperative fuel; shared through motion reconciliation, never stored in domain state. */
+class TaskExecutionBudget {
+    private val used = mutableMapOf<TaskId,Int>()
+    fun consume(id: TaskId): Boolean {
+        val count=used[id] ?: 0
+        if(count>=256) return false
+        used[id]=count+1
+        return true
     }
 }

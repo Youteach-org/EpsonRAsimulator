@@ -12,11 +12,14 @@ import mx.youteachtk.epsonrasimulator.kinematics.*
 enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
 
 /** Independent, deliberately bounded source subset. All calls run on the runtime owner thread.
- * Local numeric variables, arithmetic, bounded For/Next, no-argument Call,
+ * Local numeric variables, arithmetic, bounded static For/Next, no-argument Call,
  * Speed/SpeedS, Wait/Wait Sw, bounded runtime If Sw/Else/EndIf, On/Off, Go JA/XY, linear Move, source Pn points
  * uploaded .pts, LoadPoints/Merge, Local frames and TLSet/Tool are supported. XY uses the simulator's Z-up base; explicit
  * tool definitions are program-local TCP frames, not replacement CAD tools.
- * Every source and both conditional trajectories are validated before any task starts.
+ * Runtime Do/Loop and non-static For/Next use a cooperative numeric/I/O-only function
+ * subset. Such functions reject motion, configuration and calls until deferred planning
+ * and call frames are available. Static callers may call these loop helpers.
+ * Every source and both static conditional trajectories are validated before any task starts.
  * Continuations are duplicated per path, bounded to 4096 actions and fewer than 16
  * nested/continuation decision levels; no sensor is sampled while planning. Compiled Epson .obj
  * files are never interpreted; source must be present. Unknown syntax fails closed.
@@ -24,6 +27,7 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
 class EpsonSourceProgramController(private val runtime: SharedRuntime, private val files: EpsonProjectFileStore) {
     private val id=TaskId("epson-source-program")
     private sealed interface Step {
+        data class ActionBlock(val actions: List<SimAction>): Step
         data class Action(val action: SimAction): Step
         data class Cartesian(val coordinates: List<Double>,val durationMillis: Long): Step
         data class Motion(val statement:EpsonMotionStatement,val durationMillis:Long):Step
@@ -97,7 +101,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             var cartesianCount=0
             var resolvedCount=0
             val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
-            fun resolve(path: List<Step>, context: ResolutionContext): List<SimAction> {
+            fun resolve(path: List<Step>, context: ResolutionContext, baseIndex: Int = 0): List<SimAction> {
             var seed=context.seed
             var tool=context.tool
             var selectedTool=context.selectedTool
@@ -110,8 +114,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 val action=when(step) {
                     is Step.Conditional -> {
                         val fork=ResolutionContext(seed,tool,selectedTool,tools.toMap(),points.toMap(),locals.toMap(),linearSpeed)
-                        val yes=resolve(step.yes,fork)
-                        val no=resolve(step.no,fork)
+                        val yes=resolve(step.yes,fork,baseIndex+result.size+1)
+                        val no=resolve(step.no,fork,baseIndex+result.size+yes.size+2)
                         resolvedCount+=2;require(resolvedCount<=4096)
                         result+=if(step.condition is DigitalInputCondition.Input)
                             SimAction.BranchInput(step.condition.address,step.condition.expected,yes.size+1)
@@ -120,6 +124,18 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                         result+=SimAction.Jump(no.size)
                         result+=no
                         return result
+                    }
+                    is Step.ActionBlock -> {
+                        val offset=baseIndex+result.size
+                        for(item in step.actions) {
+                            require(++resolvedCount<=4096)
+                            result+=when(item) {
+                                is SimAction.JumpTo -> item.copy(targetIndex=item.targetIndex+offset)
+                                is SimAction.BranchTo -> item.copy(falseTargetIndex=item.falseTargetIndex+offset)
+                                else -> item
+                            }
+                        }
+                        continue
                     }
                     is Step.Action -> step.action
                     is Step.Motion -> {
@@ -219,6 +235,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     }
 
     private sealed interface Instruction {
+        data class ActionBlock(val actions: List<SimAction>): Instruction
         data class Action(val action: SimAction): Instruction
         data class Call(val name: String): Instruction
         data class Speed(val percent: Int): Instruction
@@ -250,6 +267,9 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 if (line.equals("Fend",true)) { require(current != null); current=null; continue }
                 val target=requireNotNull(current)
                 require(++instructions <= 4096)
+                if(line.startsWith("@Runtime ")) {
+                    target.add(Instruction.ActionBlock(expanded.runtimeFunctions.getValue(line.removePrefix("@Runtime "))));continue
+                }
                 if(line.startsWith("@Action ")) {
                     target.add(Instruction.Action(expanded.actions[line.removePrefix("@Action ").toInt()]));continue
                 }
@@ -344,6 +364,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                     return result
                 }
                 when(instruction) {
+                    is Instruction.ActionBlock -> {require(++stepCount<=4096);result.add(Step.ActionBlock(instruction.actions))}
                     is Instruction.Speed -> speed=instruction.percent
                     is Instruction.Action -> {
                         require(++stepCount<=4096)

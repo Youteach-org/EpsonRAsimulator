@@ -4,9 +4,11 @@ import java.util.Locale
 import kotlin.math.floor
 import mx.youteachtk.epsonrasimulator.runtime.task.*
 
-/** Bounded static motion expansion plus typed runtime numeric locals and conditions. */
+/** Bounded static motion expansion plus cooperative runtime numeric/I/O loop functions. */
 internal object EpsonStructuredSource {
     private sealed interface Statement {
+        data class DoLoop(val before: EpsonInputCondition?,val after: EpsonInputCondition?,val body: List<Statement>): Statement
+        data class Exit(val kind: String): Statement
         data class Assign(val name: String,val expression: EpsonNumericExpression): Statement
         data class OutputByte(val port: EpsonNumericExpression,val expression: EpsonNumericExpression): Statement
         data class Loop(val name: String,val start: EpsonNumericExpression,val end: EpsonNumericExpression,
@@ -15,6 +17,95 @@ internal object EpsonStructuredSource {
         data class Call(val name: String): Statement
         data class Conditional(val condition: EpsonInputCondition,
             val yes: List<Statement>, val no: List<Statement>): Statement
+    }
+    private class NeedsRuntime: RuntimeException()
+
+    /** Runtime loops deliberately accept I/O and numeric statements only until motion is resolved at execution time. */
+    private fun compileRuntime(body: List<Statement>, types: Map<String,Boolean>, scope: String): List<SimAction> {
+        val code=mutableListOf<SimAction>()
+        data class LoopScope(val kind: String,val exits: MutableList<Int> = mutableListOf())
+        val loops=mutableListOf<LoopScope>()
+        fun emit(action: SimAction): Int {require(code.size<4096);code.add(action);return code.lastIndex}
+        fun numeric(value: EpsonNumericExpression)=value.runtime(scope)
+        fun type(name: String)=if(types.getValue(name)) TaskNumericType.INTEGER else TaskNumericType.REAL
+        fun variable(name: String)=TaskNumericExpression.Variable("$scope:$name")
+        fun assign(name: String,expression: TaskNumericExpression,numericType: TaskNumericType = type(name),initial: Boolean=false) {
+            emit(SimAction.AssignNumeric("$scope:$name",numericType,expression,initial))
+        }
+        fun patch(index: Int,target: Int) {code[index]=when(val old=code[index]) {
+            is SimAction.BranchTo -> old.copy(falseTargetIndex=target)
+            is SimAction.JumpTo -> old.copy(targetIndex=target)
+            else -> error("Invalid control-flow patch")
+        }}
+        fun compare(a: TaskNumericExpression,op: NumericComparison,b: TaskNumericExpression)=DigitalInputCondition.Comparison(a,op,b)
+        val zero=TaskNumericExpression.Number(0.0)
+        types.keys.forEach {assign(it,zero,initial=true)}
+        fun compile(statements: List<Statement>) {
+            for(s in statements) when(s) {
+                is Statement.Assign -> assign(s.name,numeric(s.expression))
+                is Statement.OutputByte -> {
+                    val port=s.port.value(emptyMap())
+                    require(port==floor(port) && port in 0.0..511.0) { "Runtime loop output address must be a static constant" }
+                    emit(SimAction.SetOutputByte(port.toInt(),numeric(s.expression)))
+                }
+                is Statement.Conditional -> {
+                    val branch=emit(SimAction.BranchTo(s.condition.resolve(emptyMap(),scope),0))
+                    compile(s.yes)
+                    val jump=emit(SimAction.JumpTo(0));patch(branch,code.size)
+                    compile(s.no);patch(jump,code.size)
+                }
+                is Statement.Exit -> {
+                    val loop=loops.lastOrNull {it.kind==s.kind}
+                    requireNotNull(loop) { "Exit ${s.kind} outside matching loop" }
+                    loop.exits.add(emit(SimAction.JumpTo(0)))
+                }
+                is Statement.DoLoop -> {
+                    val loop=LoopScope("do");loops.add(loop)
+                    val top=code.size
+                    val test=s.before?.let {emit(SimAction.BranchTo(it.resolve(emptyMap(),scope),0))}
+                    compile(s.body)
+                    val bottom=s.after?.let {emit(SimAction.BranchTo(it.resolve(emptyMap(),scope),0))}
+                    emit(SimAction.JumpTo(top))
+                    test?.let {patch(it,code.size)};bottom?.let {patch(it,code.size)}
+                    loop.exits.forEach {patch(it,code.size)};loops.removeAt(loops.lastIndex)
+                }
+                is Statement.Loop -> {
+                    val loop=LoopScope("for");loops.add(loop)
+                    val unique=code.size
+                    val end="@end$unique";val step="@step$unique";val check="@check$unique"
+                    assign(s.name,numeric(s.start))
+                    assign(end,numeric(s.end),type(s.name));assign(step,numeric(s.step),type(s.name))
+                    // 0 / step validates nonzero without overflowing for small nonzero Real steps.
+                    assign(check,TaskNumericExpression.Binary('/',zero,variable(step)),TaskNumericType.REAL)
+                    val top=code.size
+                    val positive=DigitalInputCondition.And(compare(variable(step),NumericComparison.GREATER,zero),compare(variable(s.name),NumericComparison.LESS_EQUAL,variable(end)))
+                    val negative=DigitalInputCondition.And(compare(variable(step),NumericComparison.LESS,zero),compare(variable(s.name),NumericComparison.GREATER_EQUAL,variable(end)))
+                    val branch=emit(SimAction.BranchTo(DigitalInputCondition.Or(positive,negative),0))
+                    compile(s.body)
+                    assign(s.name,TaskNumericExpression.Binary('+',variable(s.name),variable(step)))
+                    emit(SimAction.JumpTo(top));patch(branch,code.size)
+                    loop.exits.forEach {patch(it,code.size)};loops.removeAt(loops.lastIndex)
+                }
+                is Statement.Command -> {
+                    val prefix=s.prefix.trim().lowercase(Locale.ROOT)
+                    require(s.values.size==1 && prefix in setOf("on","off","wait","wait sw(")) {
+                        "Runtime loop functions currently support numeric and I/O statements, not motion/configuration"
+                    }
+                    val value=s.values.single().value(emptyMap())
+                    if(prefix=="wait") {
+                        require(value.isFinite() && value in 0.0..120.0)
+                        emit(SimAction.Delay(kotlin.math.ceil(value*1000).toLong()))
+                    } else {
+                        require(value==floor(value) && value in 0.0..4095.0)
+                        val address=mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress(value.toInt())
+                        emit(if(prefix=="wait sw(") SimAction.WaitForInput(address,s.suffix.endsWith("On",true)) else SimAction.SetOutput(address,prefix=="on"))
+                    }
+                }
+                is Statement.Call -> throw IllegalArgumentException("Calls in runtime loop functions require call frames")
+            }
+        }
+        compile(body)
+        return code.toList()
     }
     private fun regex(pattern: String)=Regex(pattern,RegexOption.IGNORE_CASE)
     private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)")
@@ -32,9 +123,13 @@ internal object EpsonStructuredSource {
     private val conditional=regex("If\\s+(.+)\\s+Then")
     private val elseIf=regex("ElseIf\\s+(.+)\\s+Then")
     private val scalar=regex("(Speed|SpeedS|Tool|Wait|On|Off)\\s+(.+)")
+    private val doLoop=regex("Do(?:\\s+(While|Until)\\s+(.+))?")
+    private val loopEnd=regex("Loop(?:\\s+(While|Until)\\s+(.+))?")
+    private val exitLoop=regex("Exit\\s+(Do|For)")
     private val outputByte=regex("Out\\s+([^,]+),([^,]+)")
-    data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>)
+    data class Expanded(val sources: Map<String,ByteArray>,val actions: List<SimAction>,val conditions: List<DigitalInputCondition>,val runtimeFunctions: Map<String,List<SimAction>> = emptyMap())
     fun expand(snapshot: Map<String,ByteArray>): Expanded {
+        val runtimeFunctions=linkedMapOf<String,List<SimAction>>()
         val actions=mutableListOf<SimAction>()
         val conditions=mutableListOf<DigitalInputCondition>()
         var visits=0; var linesRead=0
@@ -68,8 +163,24 @@ internal object EpsonStructuredSource {
                     require(active.size<16 && depth<16)
                     val result=mutableListOf<Statement>()
                     while(at<lines.size && !lines[at].equals("Fend",true) && next.matchEntire(lines[at])==null &&
-                        !lines[at].equals("Else",true) && !lines[at].equals("EndIf",true) && elseIf.matchEntire(lines[at])==null) {
+                        loopEnd.matchEntire(lines[at])==null && !lines[at].equals("Else",true) && !lines[at].equals("EndIf",true) && elseIf.matchEntire(lines[at])==null) {
                         val line=lines[at++]
+                        val doMatch=doLoop.matchEntire(line)
+                        if(doMatch!=null) {
+                            fun predicate(m: MatchResult): EpsonInputCondition? {
+                                if(m.groupValues[1].isEmpty()) return null
+                                val condition=EpsonInputCondition.parse(m.groupValues[2],types.keys)
+                                return if(m.groupValues[1].equals("Until",true)) EpsonInputCondition.Not(condition) else condition
+                            }
+                            val body=parseBlock(active,depth+1)
+                            val end=requireNotNull(lines.getOrNull(at)?.let {loopEnd.matchEntire(it)})
+                            at++
+                            val before=predicate(doMatch);val after=predicate(end)
+                            require(before==null || after==null) { "Do loop cannot have both pre and post conditions" }
+                            result.add(Statement.DoLoop(before,after,body));continue
+                        }
+                        val exit=exitLoop.matchEntire(line)
+                        if(exit!=null) {result.add(Statement.Exit(exit.groupValues[1].lowercase(Locale.ROOT)));continue}
                         val branch=conditional.matchEntire(line)
                         if(branch!=null) {
                             val arms=mutableListOf<Pair<EpsonInputCondition,List<Statement>>>()
@@ -88,7 +199,7 @@ internal object EpsonStructuredSource {
                         val forMatch=loop.matchEntire(line)
                         if(forMatch!=null) {
                             val name=forMatch.groupValues[1].lowercase(Locale.ROOT)
-                            require(types[name]==true && name !in active)
+                            require(name in types && name !in active)
                             val first=expr(forMatch.groupValues[2]); val last=expr(forMatch.groupValues[3])
                             val step=expr(forMatch.groupValues[4].ifEmpty {"1"})
                             val body=parseBlock(active+name,depth+1)
@@ -143,6 +254,7 @@ internal object EpsonStructuredSource {
                 }
                 val statements=parseBlock(emptySet())
                 require(lines.getOrNull(at)?.equals("Fend",true)==true);at++
+                val savedOutput=output.length;val savedActions=actions.size;val savedConditions=conditions.size
                 val variables=types.mapValues {0.0}.toMutableMap()
                 fun type(name: String)=if(types.getValue(name)) TaskNumericType.INTEGER else TaskNumericType.REAL
                 fun assign(name: String,value: Double) {variables[name]=type(name).checked(value)}
@@ -157,6 +269,7 @@ internal object EpsonStructuredSource {
                     for(s in body) {
                         budget()
                         when(s) {
+                            is Statement.DoLoop, is Statement.Exit -> throw NeedsRuntime()
                             is Statement.OutputByte -> {
                                 val port=s.port.value(variables)
                                 require(port.isFinite() && port==floor(port) && port in 0.0..511.0) { "Output port must be a static integer in range" }
@@ -187,8 +300,11 @@ internal object EpsonStructuredSource {
                                 output.append("EndIf\n")
                             }
                             is Statement.Loop -> {
-                                assign(s.name,s.start.value(variables))
-                                val end=s.end.value(variables);val step=s.step.value(variables)
+                                if(types[s.name]!=true) throw NeedsRuntime()
+                                val start=s.start.knownValue(variables) ?: throw NeedsRuntime()
+                                val end=s.end.knownValue(variables) ?: throw NeedsRuntime()
+                                val step=s.step.knownValue(variables) ?: throw NeedsRuntime()
+                                assign(s.name,start)
                                 require(step!=0.0 && step==floor(step) && end==floor(end) && end in -32768.0..32767.0)
                                 while(if(step>0) variables.getValue(s.name)<=end else variables.getValue(s.name)>=end) {
                                     budget();emitAssign(s.name,TaskNumericExpression.Number(variables.getValue(s.name)));execute(s.body);assign(s.name,variables.getValue(s.name)+step)
@@ -204,7 +320,20 @@ internal object EpsonStructuredSource {
                         require(output.length<=1_048_576)
                     }
                 }
-                execute(statements);output.append("Fend\n")
+                fun containsRuntimeControl(body: List<Statement>): Boolean = body.any {when(it) {
+                    is Statement.DoLoop, is Statement.Exit -> true
+                    is Statement.Loop -> containsRuntimeControl(it.body)
+                    is Statement.Conditional -> containsRuntimeControl(it.yes) || containsRuntimeControl(it.no)
+                    else -> false
+                }}
+                try { if(containsRuntimeControl(statements)) throw NeedsRuntime();execute(statements) } catch(_: NeedsRuntime) {
+                    while(actions.size>savedActions) actions.removeAt(actions.lastIndex)
+                    while(conditions.size>savedConditions) conditions.removeAt(conditions.lastIndex)
+                    output.setLength(savedOutput)
+                    runtimeFunctions[functionName]=compileRuntime(statements,types,functionName)
+                    output.append("@Runtime ").append(functionName).append('\n')
+                }
+                output.append("Fend\n")
             }
             output.toString().toByteArray(Charsets.US_ASCII)
         }
@@ -220,6 +349,6 @@ internal object EpsonStructuredSource {
             return value
         }
         calls.keys.forEach {depth(it,emptySet())}
-        return Expanded(expanded,actions.toList(),conditions.toList())
+        return Expanded(expanded,actions.toList(),conditions.toList(),runtimeFunctions.toMap())
     }
 }

@@ -46,7 +46,7 @@ internal object TrainingMotionRuntime {
             state.toolState.definitions.getValue(it).gripper?.closeOutput
         } ?: return
         val task = state.taskState.tasks.getValue(id)
-        require(task.program.actions.drop(task.actionIndex).none {
+        require(task.program.actions.none {
             (it is SimAction.SetOutput && it.address == output) ||
                 (it is SimAction.SetOutputByte && output.value / 8 == it.port)
         }) { "The training task owns the gripper output" }
@@ -87,9 +87,9 @@ internal object TrainingMotionRuntime {
         return next
     }
 
-    tailrec fun evaluate(state: SimulationDomainState): SimulationDomainState {
+    tailrec fun evaluate(state: SimulationDomainState, budget: TaskExecutionBudget = TaskExecutionBudget()): SimulationDomainState {
         validateActiveOutputs(state)
-        val result = TaskRuntime.evaluate(state.taskState, state.ioState, state.clockState.timeMillis)
+        val result = TaskRuntime.evaluate(state.taskState, state.ioState, state.clockState.timeMillis, budget)
         var next = state.copy(taskState = result.taskState, ioState = result.ioState)
         val owner = next.motionOwner ?: return next
         val task = next.taskState.tasks.getValue(owner)
@@ -116,7 +116,7 @@ internal object TrainingMotionRuntime {
                     } else TaskStatus.RUNNING,
                     waitingReason = null, delayDeadlineMillis = null
                 )
-                return evaluate(next.copy(taskState = next.taskState.copy(tasks = next.taskState.tasks + (owner to completed))))
+                return evaluate(next.copy(taskState = next.taskState.copy(tasks = next.taskState.tasks + (owner to completed))), budget)
             }
         }
         if (task.status == TaskStatus.WAITING && action is SimAction.MoveJoints && next.motion == null) {
