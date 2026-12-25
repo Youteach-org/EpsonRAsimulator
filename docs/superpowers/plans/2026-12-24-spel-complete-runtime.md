@@ -10,9 +10,11 @@ Computed moves must validate each target and IK before accepting movement.
 Unknown native operations must not return fabricated success. Never bypass
 cryptographic protections to obtain compiled-project compatibility.
 
-- [ ] Byte output: Out(port) read and atomic Out port,value; gripper ownership,
+- [x] Byte output: Out(port) read and atomic Out port,value; gripper ownership,
   static bounded ports, runtime payload and invalid-write rollback.
-- [ ] Dynamic loops: runtime conditions, pause/cancellation fairness and budgets.
+- [x] Dynamic numeric/I/O loops: runtime conditions, pause/cancellation fairness
+  and budgets; Android USB For/Do and pause/resume accepted. Calls and runtime
+  motion inside loops remain in their respective following stages.
 - [ ] Parameters/results: typed call frames, scoped lifetime, arity and depth.
 - [ ] Globals/arrays: types, bounds, initialization and lifetime.
 - [ ] Computed motions: runtime coordinates/points, checked IK/tool/Local and ownership.

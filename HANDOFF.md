@@ -1,6 +1,34 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
-## Current increment: numeric Sw/In values — hardware acceptance complete
+## Active request: finish remaining SPEL/controller capabilities
+
+User explicitly requested all remaining functions. Continue the
+[completion workstream](docs/superpowers/plans/2026-12-24-spel-complete-runtime.md)
+without treating one milestone as the entire request. Atomic byte Out is implemented,
+pushed as57e97e6 and accepted on Android for both successful pickup/return and
+empty-cell rejection. Runtime loops/frames/data/motion follow the
+[VM design](docs/superpowers/specs/2026-12-24-runtime-vm-design.md).
+USB listener gating/backoff is committed as7a0361e (72 Python tests passed,
+actual Android passive listener inventory and recovery verified). Underlying ADB
+drop is not fixed. Normal fast ADB only; never modify user programs or physical robots.
+
+Out APK fast push took1.328s total. Out success ran19:05:02–19:05:52. After user
+reconnection, RC+ rebuilt19:12:41 and empty-cell main ran19:13:28–19:13:29:
+inputs64=65=0, error75=1, outputs0/73/74/76/77=0; no pickup motion.
+Current installed APK `.work/runtime-loops-validated.apk`, SHA256
+`70512aa6e95e7b29cc8ca9b4b7925b6115a3373e9e218e003790cf362a356726`:
+984 tests,983 passed,1 skipped,0 failures; build1m23s. Fast push1.312s,
+remote hash matched and pm install Success. Commits a71d274/1853a90/2d7ea3a pushed.
+RC+ compiled runtime For/Do fixture and ran19:19:41–19:19:51. Extended40-cycle
+fixture ran19:20:56–19:21:46 including actual GUI pause/resume. Both completed
+with Output9=52 verified independently via native USB batch reads. Six two-byte
+ranges matched quiescent individual bits; native exit0. Complete native Monitor
+UI remains pending. RC+ disconnected, no task; ADB online; watcher stopped;
+Demo prepared at source, never started. Calls, real motion profile integration,
+and motor-state foundations are under active parallel development, not installed.
+See [current evidence](docs/superpowers/reports/2026-12-24-runtime-completion.md).
+
+## Historical increment: numeric Sw/In values — hardware acceptance complete
 
 Numeric `Sw(bit)` and `In(byteport)` are implemented with static addresses:
 bits0..4095 and byte ports0..511. No `Out` or native batch I/O was added.

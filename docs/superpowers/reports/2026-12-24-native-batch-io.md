@@ -95,3 +95,11 @@ actual Kotlin runtime: native exit0, fixture exit0, exact expected byte arrays,
 and `RUNTIME_BATCH_READS_NO_MUTATION=true`. Evidence:
 `.work/native-batch-jvm-green.json`. This is Windows COM-to-Kotlin acceptance;
 Android USB and the complete native Monitor UI remain separate checks.
+
+Android USB acceptance subsequently passed with APK70512aa6 on24December:
+`UsbBatchIoStateProbe` read six two-byte ranges (IN/OUT ports0,8,9), checked
+each byte against quiescent single-bit reads and exited0. Output9=52 matched
+the completed runtime-loop task; Input8=1 matched the prepared source cell.
+Evidence `.work/runtime-loops-android-batch.txt`. The RC+ GUI was disconnected
+before this read-only probe, and only the owned USB/IP controller was present.
+Complete native Monitor channel inventory/UI remains unverified.
