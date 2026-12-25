@@ -11,6 +11,7 @@ import logging
 from pathlib import Path
 import struct
 import sys
+import time
 
 LOG = logging.getLogger('rasim.usbip')
 BUSID = b'1-1'.ljust(32, b'\0')
@@ -102,6 +103,23 @@ class Session:
         # USB/IP exports an already configured device (record value = 1).
         self.config=1
         self.transferred=False
+        self.started_at=time.monotonic()
+        self.last_complete_read={'backend-android':self.started_at,'usbip-client':self.started_at}
+
+    async def read_exactly(self,reader,size,side,stage):
+        try:
+            data=await reader.readexactly(size)
+        except asyncio.IncompleteReadError as error:
+            now=time.monotonic()
+            # Counts and monotonic timing only: never log payloads, addresses,
+            # serial numbers, or exception text containing partial input.
+            LOG.info('USB stream EOF side=%s stage=%s expected=%d partial=%d '
+                     'session_seconds=%.3f last_complete_read_age_seconds=%.3f',
+                     side,stage,error.expected,len(error.partial),now-self.started_at,
+                     now-self.last_complete_read[side])
+            raise
+        self.last_complete_read[side]=time.monotonic()
+        return data
 
     async def run(self):
         tasks=[asyncio.create_task(self.commands()),asyncio.create_task(self.responses())]
@@ -131,12 +149,12 @@ class Session:
             # TCP/ADB reads have no message boundaries. The Epson USB reader
             # consumes a complete controller frame per ROBT envelope; wrapping
             # arbitrary read() chunks can split its header or combine replies.
-            header=await self.backend_reader.readexactly(16)
+            header=await self.read_exactly(self.backend_reader,16,'backend-android','frame-header')
             length=struct.unpack_from('<I',header,12)[0]
             body_size=max(4,length)
             if body_size>MAX_TRANSFER-16:
                 raise ValueError('Controller frame exceeds ROBT receive limit')
-            data=header+await self.backend_reader.readexactly(body_size)
+            data=header+await self.read_exactly(self.backend_reader,body_size,'backend-android','frame-body')
             self.input.extend(b'ROBT'+struct.pack('<I',len(data))+data)
             await self.pump()
 
@@ -174,7 +192,7 @@ class Session:
 
     async def commands(self):
         while True:
-            header=await self.reader.readexactly(48)
+            header=await self.read_exactly(self.reader,48,'usbip-client','command-header')
             command,seq,devid,direction,ep=struct.unpack('!IIIII',header[:20])
             if devid!=0x10001 or direction not in (0,1): raise ValueError('Invalid USB device/direction')
             if command==2:
@@ -185,7 +203,7 @@ class Session:
             _,size,_,packets,_=struct.unpack('!Iiiii',header[20:40])
             if not 0<=size<=MAX_TRANSFER or packets not in (-1,0): raise ValueError('Invalid transfer size/type')
             if seq in self.pending: raise ValueError('Duplicate outstanding sequence')
-            data=await asyncio.wait_for(self.reader.readexactly(size),5) if direction==0 and size else b''
+            data=await asyncio.wait_for(self.read_exactly(self.reader,size,'usbip-client','command-body'),5) if direction==0 and size else b''
             if ep==0:
                 status,result=self.control(header[40:],direction,size)
                 await self.reply(seq,status,result,actual=len(result) if direction else (size if status==0 else 0))

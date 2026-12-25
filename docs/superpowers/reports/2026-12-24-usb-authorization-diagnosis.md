@@ -121,3 +121,22 @@ with no active task. Resetting Android trust did NOT fix the transport failure.
 There was no active ETW capture for this recurrence, so do not transfer the
 previous URB status to this event as if newly measured. Asked for a controlled
 comparison using a known-good data cable; no further revocation is requested.
+
+## Recovery and EOF localization
+
+User rejected attributing the failure to the cable. No such cause is established.
+One native daemon recovery returned authorized device without another prompt:
+the renewed grant survived this real transport failure. Android remained open
+with the final pose and listener active. Its live connection panel showed
+6598 received /5989 sent frames and no session error; the retained log ended
+with repeated0x21e/0x21f I/O queries followed by ordinary peer disconnection.
+There was no recorded read-timeout or asynchronous-queue error. The300000ms
+setting is socket read inactivity, not an absolute session lifetime.
+
+Added exporter EOF diagnostics to distinguish backend-android from usbip-client,
+frame/header stage, expected/partial byte counts, session duration and age of
+last complete read on that side. No contents, identifiers or addresses are
+logged. Existing exception, framing, timeout and cancellation behavior remains.
+Five focused tests and all85 Windows bridge tests pass. Activated the new
+exporter only while RC+ was disconnected/no task; recovered transport22:05:49.
+No Android APK or timeout configuration changed.
