@@ -2,6 +2,40 @@
 
 ## Active request: finish remaining SPEL/controller capabilities
 
+### Latest checkpoint at 20:32 (supersedes state below)
+
+Implementation commit 6d4e6bd is pushed. Installed `.work/globals-arrays-validated.apk`,
+SHA256 F4EBF1A2063A45C4C5715584632F9C152A37D3278077AC4E9F82DD24058757FF.
+Full suite: 1058 tests, 1057 passed, one skipped, zero failures/errors.
+Fast authorized ADB transfer: 56,621,901 bytes, 1.328s overall; remote hash matched,
+pm install Success. Global Integer/Real scalars and 1–3 dimensional arrays are
+now installed and accepted through actual RC+ USB Android execution.
+
+UsbGlobalArrayRoute compiled/loaded at 20:25:10, ran 20:28:14–20:28:58 including
+manual Pause/Continue. Two Android UI dumps during pause had identical joints
+(22.1,-19.0,34.0,23.1,27.1,-18.1). Continued route returned to
+(20,-20,35,20,25,-15). Native RC+ Monitor confirmed output byte9=52 and word4=13312.
+UsbArrayBoundsGuard compiled 20:30:04, started 20:30:28 and stopped before its GO:
+Android pose unchanged, native Monitor byte9=2, no task active. Monitor briefly
+showed Not Responding, then recovered without intervention; no USB session drop
+was recorded during these successful tests. Restored GlobalArrayRoute to owned
+RAUsbLab/Main.prg and compiled/loaded successfully at 20:31:24; did not rerun.
+
+First global-route attempt at 20:22 was interrupted by USB reset, not counted as
+passing. adbd reported Connection reset by peer, DISCONNECTED then CONFIGURED;
+charging remained reported. Evidence does not isolate cable/port/driver cause.
+One-shot bridge recovery and RC+ USB reconnection worked without restarting apps;
+pose retained and interrupted task did not replay. USB stability is NOT declared fixed.
+Current state: USB selected, no task, Android Visual Lab server active, ADB online,
+Demo/Enclosure off, school gripper mounted. No recovery watcher running.
+
+Scope complete: computed motion plus bounded numeric globals/arrays and actual
+positive/negative Android acceptance. Still unsupported: Preserve/durable data,
+Module globals, local arrays, Redim/UBound, broader source types, ByRef/recursion,
+CP/Accel%, and other open controller-plan items. Next work: choose the next bounded
+SPEL/controller increment from the plan; do not claim all SPEL implemented.
+User program untouched; only owned RAUsbLab used. Raw evidence stays in `.work`.
+
 ### Latest checkpoint at 20:10 (supersedes device/process state below)
 
 Commits 59f538e (native StandardIO inventory) and 34c9505 (computed motion and

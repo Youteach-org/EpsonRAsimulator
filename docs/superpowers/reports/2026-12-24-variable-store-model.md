@@ -75,3 +75,25 @@ Indices and expression operands are captured left-to-right across function calls
 `SpelValuePages` stores immutable 256-cell pages. An update copies only touched pages plus the page-index list (391 references for the largest 100000-cell array), rather than cloning 100000 cells per assignment. Structural-sharing tests check page identity, immutable publication, invalid batches and retained snapshots. The namespace map itself still has copy-on-write cost proportional to the number of separately declared variables; source-line and declaration budgets bound it.
 
 Host acceptance uses the exact `UsbGlobalArrayRoute.prg` and `UsbArrayBoundsGuard.prg` fixtures. The positive fixture shares global route arrays through two helpers, visits four calculated joint poses and returns to its first pose with output byte9=52. The negative fixture leaves byte9=2, aborts an out-of-range write and never executes its following motion. Both run with the school gripper mounted and collision protection enabled, starting at zero joints with an otherwise empty workcell. Android/RC+ validation is tracked separately by the root agent.
+
+
+## Actual Android acceptance, 20:32
+
+Implementation 6d4e6bd APK installed using fast ADB (1.328s overall, remote hash
+matched). RC+ compiled/loaded the positive fixture over USB. Run 20:28:14-20:28:58
+included Pause/Continue. Two Android observations retained identical joints
+(22.1,-19.0,34.0,23.1,27.1,-18.1), then returned to (20,-20,35,20,25,-15).
+Native RC+ Monitor verified byte9=52 and word4=13312. This fixture initializes
+counters explicitly; native Run reset is covered by host tests rather than
+independently isolated by this hardware fixture.
+
+Negative fixture compiled 20:30:04, ran 20:30:28: byte9=2, unchanged Android pose,
+no following GO and no active task. Monitor briefly displayed Not Responding,
+then recovered without intervention. Positive fixture restored and successfully
+compiled/loaded at 20:31:24, not rerun. Only owned RAUsbLab was modified.
+
+An earlier attempt at 20:22 was interrupted by USB reset and is not counted as
+passing. adbd logged Connection reset by peer, DISCONNECTED then CONFIGURED;
+charging remained reported. Evidence cannot distinguish cable/port/driver cause.
+Bridge recovery and RC+ reconnect preserved pose without app restart or task
+replay. Overall USB stability remains open despite the subsequent passing run.

@@ -18,7 +18,11 @@ cryptographic protections to obtain compiled-project compatibility.
 - [ ] Parameters/results: typed call frames, scoped lifetime, arity and depth.
   Bounded scalar ByVal calls/results/Exit Function are implemented and accepted
   in Android USB; ByRef, recursion and general frames remain open.
-- [ ] Globals/arrays: types, bounds, initialization and lifetime.
+- [ ] Full globals/arrays: broader types, persistence and dynamic allocation.
+  Bounded Global Integer/Real scalars and 1-3D static arrays are implemented, with
+  canonical storage, runtime bounds and native Run initialization. Both Android
+  fixtures passed via RC+ USB, including Pause/Continue. Preserve, Module/local
+  arrays, Redim/UBound and broader source types remain open.
 - [x] Computed motions: runtime coordinates/point definitions, checked IK/tool/Local
   and ownership. Accepted on Android via RC+ USB; computed point-number syntax
   remains unsupported.
@@ -46,8 +50,9 @@ Current acceptance fixtures for computed motion and shared data:
 runtime Cartesian points; `UsbGlobalArrayRoute.prg` shares a two-dimensional
 joint table and visit counters between functions. `UsbArrayBoundsGuard.prg`
 must abort at a runtime out-of-range index before any subsequent motion or
-success output. ComputedMotion is Android-accepted at 20:08:11; the two global-array
-fixtures remain pending source integration and actual Android execution.
+success output. ComputedMotion is Android-accepted at 20:08:11; both global-array
+fixtures are implemented and Android-accepted at 20:30:28. Positive fixture
+restored and compiled at 20:31:24. Earlier USB reset excluded from passing runs.
 
 Initial ownership: root source parsing/integration/hardware; byte-output agent
 canonical runtime/ownership; language agent migration design/review; USB agent
