@@ -67,3 +67,45 @@ watchdogs/finally; no persistent event channels were enabled. First trace
 21:46:33-21:49:06 contained no level1-3 events, and USBHUB3 contained inventory
 events only. No drop occurred inside that trace, so it identifies no failure
 cause. Raw traces, USB identifiers and device logs are not committed.
+
+## Second ETW capture: failure localized below ADB
+
+Capture21:49:43-21:52:43 contains UCX Event27 at21:51:29.9932044 on the
+Android device's BULK-IN endpoint0x85. USBHUB3 inventory and UCX endpoint
+inventory identify that device independently of the virtual Epson adapter.
+The completed transfer reports NTSTATUS0xC0000001 and URB status0xC0000011,
+`USBD_STATUS_XACT_ERROR` (installed Windows SDK usb.h definition).
+The virtual Epson removal follows at21:51:29.99638; it is a consequence,
+not the initiating physical-device error. No preceding Android D0/suspend
+transition was established. This localizes the failure to a USB transaction;
+it does not identify cable, port, firmware or driver as the specific cause.
+The temporary capture stopped successfully21:52:43.965. No persistent tracing,
+driver replacement or power-policy change was made.
+
+User explicitly revoked Android USB grants and accepted this computer again
+with always-allow. Initial host state was offline; one `reconnect offline`
+returned device-missing, followed by one native same-user daemon restart
+returning authorized device state. Bridge restored21:56:36 without another
+permission request. This is recovery after the user-performed trust reset,
+not proof that USB transaction failures or repeated prompts are eliminated.
+
+## Post-reset hardware repeat
+
+Native RC+ compile/upload21:57:53 passed. Run21:58:21-21:58:43 moved Android
+and completed at joints(35,-15,25,15,20,-35), native I/O byte9=63.
+Second native compile/upload21:59:43 passed. Run22:00:06-22:00:27 moved Android
+and completed at joints(-25,-25,45,-20,35,25), native I/O byte9=64.
+The retained counter advanced across both the previous transport loss and
+recompilation. Intermediate and final Android UI dumps were acquired live.
+
+The passive measurement21:57:38-22:00:40 passed181.563seconds with the same
+backend connection, authorized device and awake Android on every sample.
+No daemon restart, watchdog recovery, app restart or new consent occurred
+during these two compile/run cycles. The native I/O Monitor again briefly
+showed Not Responding during loading; do not claim that UI latency is fixed.
+Only the owned RAUsbLab fixture was used, with no user program changes.
+
+This bounded repeat passes. It does not erase the earlier measured failure
+or prove that resetting stored authorization repairs USB transaction errors.
+Longer-term stability and grant persistence after a future genuine transport
+failure remain unverified; no permanent USB repair is claimed.

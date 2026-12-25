@@ -1,6 +1,32 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
-## Latest checkpoint 21:36: Preserve increment complete
+## Latest checkpoint 22:01: authorization reset and real USB repeat
+
+User revoked Android USB trust and accepted this computer with always-allow.
+One bounded native daemon restart recovered authorized device; bridge restored
+21:56:36. RC+ compile/upload21:57:53 and21:59:43 both passed. Actual Android
+runs21:58:21-43 and22:00:06-27 completed, byte9=63 then64, final joints
+(-25,-25,45,-20,35,25). Passive sampling passed181.563seconds, unchanged backend,
+awake/authorized throughout, no daemon restart/recovery/new prompt during it.
+Positive fixture remains restored. No task active; RC+ USB connected at check.
+
+Earlier sustained run FAILED21:51:29. ETW identifies Android BULK-IN endpoint
+0x85 USBD_STATUS_XACT_ERROR before the virtual Epson withdrawal. This proves
+a USB transaction failure, NOT which cable/port/firmware/driver caused it.
+No preceding Samsung suspend was established; no power policy/driver changed.
+Both temporary ETW captures stopped. Raw traces and identifiers stay ignored.
+
+56ecbf8 already pushed: passive observer avoids invoking ADB when its daemon
+is absent (documented probe/exit race),80 Windows tests passed. This fixes a
+diagnostic side effect, NOT the root cause of all drops. See the USB authorization
+diagnosis report for failed and passing intervals. Do not declare USB stability
+or authorization recurrence permanently fixed from this bounded passing repeat.
+No new APK required; Preserve implementation remains fully hardware accepted.
+Next: verify durable consent after a future genuine transport failure and isolate
+the transaction error with a controlled cable/port comparison if it recurs.
+Do not loop daemon resets, replace host keys, bypass consent or auto-fallback.
+
+## Historical checkpoint 21:36: Preserve increment complete
 
 Negative allocation test now PASSED on actual RC+ USB Android. After recovery,
 native recompilation/upload completed21:34:42. Started main21:34:58; task stopped
