@@ -12,7 +12,20 @@ import re
 import subprocess
 import time
 
-from recover_android_usb import run_command
+from recover_android_usb import adb_server_present, run_command
+
+
+def observation_runner(adb):
+    """Reject an absent daemon instead of knowingly triggering implicit startup.
+
+    This preflight cannot eliminate a daemon exit between the probe and the CLI
+    call. Do not run recovery/restart tools during a measured session.
+    """
+    def run(args):
+        if args[0] == adb and not adb_server_present():
+            raise ValueError('adb-server-missing')
+        return run_command(args)
+    return run
 
 
 def parse_power(text):
@@ -75,13 +88,15 @@ def main():
         parser.error('seconds must be 1..86400 and interval 1..60')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     baseline = None
+    adb = str(args.adb.resolve())
+    run = observation_runner(adb)
     started = time.monotonic()
     # Refuse to overwrite an earlier evidence file.
     with args.output.open('x', encoding='utf-8') as output:
         while True:
             row = {'time': datetime.now().astimezone().isoformat()}
             try:
-                current = sample(str(args.adb.resolve()), args.serial)
+                current = sample(adb, args.serial, run)
                 problem = validate(current, baseline)
                 row.update(current)
             except subprocess.TimeoutExpired:

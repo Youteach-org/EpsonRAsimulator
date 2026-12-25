@@ -246,3 +246,9 @@ may run alongside it, but a changed backend still fails the stability criterion.
 No socket probe is sent to the single-client simulator server. Evidence stays in
 ignored .work and an existing output is never overwritten. A pass covers sampled
 observations, not sub-interval outages or all physical/driver failure scenarios.
+
+The observer now checks the default Windows ADB listener before every ADB command
+and reports `adb-server-missing` without launching the client if absent. This
+avoids knowingly starting a replacement daemon during a supposedly read-only
+test. A daemon exit between the preflight and CLI invocation remains a race;
+do not run recovery or restart tools concurrently with the measurement.
