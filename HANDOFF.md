@@ -1,6 +1,34 @@
 # Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
 
-## In progress: runtime numeric variables
+## Completed hardware acceptance: runtime numeric variables
+
+Current checkpoint, 2026-12-24 after the numeric acceptance tests: the APK with SHA-256
+`60C37AD001EC2BAC86C5B0A6B8C778B8F717E593757AC9F9F2D0D405B736D004`
+is installed; the separate `pm install -r` returned `Success`. A normal fast
+`adb push` of the same 56,080,602-byte APK subsequently passed in 1.25 seconds
+overall (55.2 MB/s, 0.969 seconds copying), with exact remote digest verification.
+Normal fast transfer is the default at the user's explicit request. ACK transfer
+is manual diagnostic only, never an automatic fallback after another failure.
+The cable had been reconnected and the watcher was paused; no permanent USB
+repair is established by this successful transfer.
+
+Numeric-increment hardware acceptance is complete. RC+ GUI rebuilt isolated
+RAUsbLab without errors over USB at 18:25:21; counter `main` finished at 18:26:42.
+Android showed source → destination → carrying → source. Native probe `read_ok`
+identified simulator C4-A601S / RA-SIM-0001 and confirmed inputs64=1,65=0 and
+outputs0=0,73=0,74=1,75=0,76=1,77=1.
+
+After a GUI disconnect and an explicit fresh USB/IP session, without restarting
+the apps, RC+ rebuilt without errors at 18:27:40. With Demo off and the cell
+absent, another `main` finished quickly without moving: joints remained
+(20,-10,30,0,-110,0). Native readings confirmed inputs64=65=0,
+outputs0=73=74=76=77=0 and output75=1. Counters did not inherit the previous
+successful run. Only RAUsbLab was changed; the user's program remains untouched.
+Demo is restored, source occupied and no part attached. RC+ is connected over
+USB with no task running; ADB is online. Intermittent USB
+stability is still not definitively resolved.
+
+### Historical checkpoints before successful installation
 
 Latest follow-up: user reconnected and restarted Android, yet ADB stayed absent.
 Scoped elevated ADB-interface restart succeeded; ADB36 NATIVE and37 LIBADBUSB

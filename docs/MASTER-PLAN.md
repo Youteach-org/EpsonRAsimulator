@@ -1,6 +1,30 @@
 # Master Creation Plan
 
-## Next increment — runtime numeric counters, 2026-12-24
+## Completed increment — runtime numeric counters, 2026-12-24
+
+Current checkpoint after hardware acceptance: APK SHA-256
+`60C37AD001EC2BAC86C5B0A6B8C778B8F717E593757AC9F9F2D0D405B736D004`
+is installed (`pm install -r`: `Success`). Normal fast `adb push` of its
+56,080,602 bytes was verified in 1.25 seconds overall, 55.2 MB/s reported copying,
+with an exact remote digest match. Fast transfer is the default by explicit user
+preference; ACK is manual diagnostic only and must not be selected automatically
+after future failures. Cable reconnection and a paused watcher remain confounding
+conditions, so USB stability is not declared repaired.
+
+Numeric-increment hardware acceptance is complete. RC+ rebuilt RAUsbLab over USB
+without errors at 18:25:21 and `main` completed at 18:26:42. Android showed source
+→ destination → carrying → source. Native probe `read_ok` identified C4-A601S /
+RA-SIM-0001, inputs64=1,65=0 and outputs0=0,73=0,74=1,75=0,76=1,77=1.
+
+GUI disconnection and an explicit fresh USB/IP session, without app restarts,
+allowed another error-free rebuild at 18:27:40. With Demo off and no cell,
+`main` completed quickly; joints stayed (20,-10,30,0,-110,0). Native inputs64/65
+and outputs0/73/74/76/77 were all zero, with error75=1. This verifies that a new
+run does not inherit previous counter success. Demo is restored with source
+occupied; RC+ is connected over USB with no task running. User program unchanged;
+intermittent USB stability remains unresolved independently of this acceptance.
+
+### Earlier checkpoint, before installation succeeded
 
 Implemented task-local Integer/Real assignments and numeric If comparisons,
 preserving static motion prevalidation. Full JVM935 passed/1 skipped; Python70

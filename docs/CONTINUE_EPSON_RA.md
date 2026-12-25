@@ -1,6 +1,33 @@
 # Continuación Epson RA — 2026-12-21
 
-## En curso — contadores numéricos, 2026-12-24
+## Aceptación completada — contadores numéricos, 2026-12-24
+
+Estado actual tras la aceptación del incremento: instalado el APK con SHA-256
+`60C37AD001EC2BAC86C5B0A6B8C778B8F717E593757AC9F9F2D0D405B736D004`;
+la instalación separada mediante `pm install -r` devolvió `Success`. Después se
+verificó la transferencia rápida normal de los mismos 56.080.602 bytes mediante
+`adb push`: 1,25 s totales, 55,2 MB/s de copia y SHA-256 remoto idéntico.
+Por petición explícita del usuario, el método rápido es el predeterminado.
+ACK queda solo como diagnóstico manual; no elegirlo automáticamente tras otra
+falla. El cable se había reconectado y el monitor estaba pausado, por lo que
+esta transferencia no demuestra una reparación definitiva del USB.
+
+Aceptación hardware del incremento numérico completada: RC+ GUI reconstruyó
+RAUsbLab sin errores por USB a las 18:25:21 y `main` terminó a las 18:26:42.
+Android mostró origen → destino → pieza transportada → origen. La sonda nativa
+`read_ok` identificó C4-A601S / RA-SIM-0001 y confirmó entradas64=1,65=0 y
+salidas0=0,73=0,74=1,75=0,76=1,77=1.
+
+Tras desconectar la GUI y crear una nueva sesión USB/IP explícita, sin reiniciar
+aplicaciones, RC+ reconstruyó sin errores a las 18:27:40. Con Demo apagada y sin
+celda, otra ejecución de `main` terminó rápidamente sin mover las articulaciones
+(20,-10,30,0,-110,0). La sonda confirmó entradas64=65=0,
+salidas0=73=74=76=77=0 y error75=1: los contadores no heredaron el éxito anterior.
+Demo quedó restaurada, con pieza en origen y ninguna sujeta. RC+ está conectado
+por USB sin tareas en ejecución; ADB está en línea. Programa del usuario
+intacto. La estabilidad USB intermitente sigue sin resolverse definitivamente.
+
+### Estado histórico anterior a la instalación correcta
 
 Código c6a0035 subido: Integer/Real locales en ejecución, comparaciones y tarea
 UsbSensorCounter. 935 pruebas JVM aprobadas/1 omitida;70 Python aprobadas.

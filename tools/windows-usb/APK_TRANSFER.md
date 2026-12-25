@@ -1,8 +1,21 @@
-# Acknowledged APK transfer through an existing ADB shell
+# APK transfer: normal ADB first, acknowledged diagnostic only
 
-`transfer_android_apk.py` copies one APK to Android when a working small-command
-ADB shell is available but a normal large push/install transfer stalls. Select
-this method explicitly. It never installs the APK, restarts ADB, changes the ADB
+Normal fast `adb push` is the default method. The user explicitly rejected the
+slow acknowledged transfer as routine operation. A future transfer failure must
+not automatically select the ACK helper; investigate the failure and use that
+helper only when explicitly selected for a manual diagnostic.
+
+On 2026-12-24, a subsequent normal push of the same 56,080,602-byte APK succeeded
+in 1.25 seconds overall (ADB reported 0.969 seconds copying at 55.2 MB/s). The
+root session separately verified the exact remote SHA-256 against the local APK
+and confirmed ADB remained online. Private push evidence is
+`.work/runtime-fast-push.json`. The cable had been reconnected and the recovery
+watcher remained paused, so this success does not establish the cause of the
+earlier failures or prove lasting USB stability.
+
+`transfer_android_apk.py` remains an optional manual diagnostic for a working
+small-command ADB shell when investigating failed large transfers. It never
+installs the APK, restarts ADB, changes the ADB
 backend, modifies drivers, switches transports, or retries failed blocks.
 
 ```powershell
@@ -65,3 +78,15 @@ and exited successfully in 0.672s. The fixture was not installed. This establish
 a bounded real transfer, not full-APK installation or connection stability. An
 earlier separate prototype transferred the complete 55.9MB APK with matching
 SHA-256 in approximately503s; that result is not attributed to the generic helper.
+
+Later on 2026-12-24, this generic helper transferred the complete 56,080,602-byte
+APK in 770.625 seconds, within its 900-second total deadline. Its final `verified`
+record confirmed the matching full SHA-256 and reported `installed: false`.
+The root session then separately ran `pm install -r` against that verified remote
+file and received exit code 0 with `Success`. This establishes one complete real
+APK transfer and subsequent installation using the helper, not merely the earlier
+small fixture. The recovery watcher was deliberately paused during the transfer;
+the tablet had returned online after the user's cable check. Those conditions
+prevent attributing success solely to block acknowledgements. This is a verified
+transfer workaround, not proof that the underlying USB interruption is repaired
+or that an RC+ session remains uninterrupted.

@@ -1,5 +1,22 @@
 # USB interruption layers and exporter cleanup — 2026-12-24
 
+## Current transfer policy and fast-path verification
+
+Normal fast `adb push` remains the default. The user explicitly rejected the
+slow ACK method for normal operation; retain it only as a manually selected
+diagnostic, never an automatic fallback after a future failure.
+
+After the acknowledged-transfer experiment, the root session repeated a normal
+push of the same 56,080,602-byte APK. It exited 0 in 1.25 seconds overall; ADB
+reported 0.969 seconds copying at 55.2 MB/s. The root session then independently
+confirmed the exact remote SHA-256 matched the local APK and that ADB remained
+online. The push record is `.work/runtime-fast-push.json`; its timing/exit result
+alone is not the hash verification. The cable had been reconnected and the
+watcher was still paused. This verifies the fast path on that attempt, without
+isolating the cause of earlier failures or establishing a permanent USB cure.
+The historical ACK results below remain diagnostic evidence, not the normal
+transfer workflow.
+
 ## Observed Android/host interruption
 
 Read-only queries were bounded to six seconds. No ADB restart, USB import change,
@@ -229,3 +246,26 @@ transfer mechanism is justified before that existing bounded option is tested.
 
 Private evidence: `.work/runtime-native-watch.log`, `.work/runtime-usb.err.log`
 and the host ADB log. No private device identifiers are reproduced here.
+
+## Full acknowledged transfer and separate installation
+
+After the user's cable check, the root session observed the tablet online at
+18:06 and explicitly selected the generic acknowledged transfer helper. Its
+local `.work/runtime-ack-transfer.log` reached `state: verified` for all
+56,080,602 bytes in 770.625 seconds, within the 900-second total deadline.
+The full digest was
+`60c37ad001ec2bac86c5b0a6b8c778b8f717e593757ac9f9f2d0d405b736d004`;
+the helper required matching remote and local digests and successful ADB shell
+exit before this result. The record correctly retained `installed: false`.
+The root session subsequently reported a separate `pm install -r` of the
+verified digest-named file completing with exit code 0 and `Success`.
+
+Monitoring here read only the local transfer log and performed no ADB, device
+or process-control actions. The root session deliberately paused its recovery
+watcher around 18:08 because the Android listener was stopped; that watcher log
+therefore was not a continuous availability measurement. Cable handling and
+paused recovery are additional conditions, so this result does not isolate
+acknowledgement pacing as the sole cause of success. It establishes a complete
+real transfer and separate successful installation using the generic helper,
+not a root-cause USB repair or uninterrupted RC+ acceptance. RC+ verification
+remains the root session's separate test.

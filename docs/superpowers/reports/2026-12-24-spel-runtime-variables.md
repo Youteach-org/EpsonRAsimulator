@@ -2,8 +2,9 @@
 
 ## Status
 
-Implementation and software validation complete; new APK Android acceptance
-remains pending after USB failed during installation.
+Implementation, software validation and bounded Android hardware acceptance
+complete. The new APK compiled and executed from RC+ over USB. Intermittent USB
+loss is not claimed permanently fixed. Earlier failed attempts remain below as history.
 Only Epson RA Simulator and isolated RAUsbLab are in scope.
 
 ## Baseline and USB diagnostic
@@ -97,7 +98,7 @@ restart did not restore it. Windows PnP restart of only the selected ADB interfa
 was denied by Windows. User reconnection was requested; do not mark Android
 acceptance complete until the final APK is verified installed and run.
 
-Next transfer uses the existing bounded acknowledged-block APK uploader and its
+At that point, the planned next transfer used the bounded acknowledged-block APK uploader and its
 digest verification, followed by separate package installation. This is a
 transfer mitigation under test, not a demonstrated repair of USB signal loss.
 
@@ -118,3 +119,41 @@ why the device disappeared, but ADB cannot install the APK while it is absent.
 User was asked to check the data cable; ACK transfer and Android acceptance have
 still not run. The privileged helper and raw device identifiers remain private
 in ignored `.work`, not distributed in the repository.
+
+## Final installation, fast transfer and Android acceptance
+
+After the user's cable check restored enumeration, the acknowledged transfer
+completed with exact size/digest in770.625s; separate `pm install -r` returned
+`Success`. The user rejected this slow method for routine use. A subsequent
+normal `adb push` transferred the same56,080,602-byte APK in1.25s total
+(copy0.969s,55.2MB/s), with matching Android SHA256 and ADB still online.
+Normal fast ADB is again the default; ACK is manual diagnostics only, never an
+automatic fallback. Cable handling and the temporarily paused watcher are
+confounding factors, so this success does not prove a permanent transport cure.
+
+RC+ GUI rebuilt isolated RAUsbLab at18:25:21 with `Compilación completa, sin
+errores`, using USB and the installed Android server. `UsbSensorCounter.prg`
+executed from GUI main and finished at18:26:42. Android UI observations showed
+source occupied, destination occupied, carried part on return, then source
+occupied again. The local demo never started. The independent native readonly
+probe verified simulator identity and these final results:
+
+| Case | Inputs64/65 | Outputs0/73/74/75/76/77 |
+|---|---|---|
+| Two sensor-confirmed transfers | 1/0 | 0/0/1/0/1/1 |
+| Fresh run with cell absent | 0/0 | 0/0/0/1/0/0 |
+
+For the second case, GUI disconnected and the local USB/IP session was explicitly
+renewed; applications were not restarted. GUI rebuilt successfully at18:27:40.
+Removing the prepared demo cell and running main again finished at18:28:23.
+Joint readouts remained(20,-10,30,0,-110,0); the error branch set75 without any
+transfer success outputs. This exercises a fresh sensor-dependent numeric
+decision after reconnection rather than retaining the previous run's success.
+The cell was restored afterward; no automatic replay or wireless fallback occurred.
+
+Private evidence: `runtime-fast-push.json`, `runtime-running.xml`,
+`runtime-running-2.xml`, `runtime-final.xml`, `runtime-returned.xml`,
+`runtime-counter-probe.txt`, `runtime-empty.xml`, `runtime-empty-after.xml`,
+and `runtime-counter-empty-probe.txt` under ignored `.work`.
+This acceptance covers the bounded numeric subset and deliberate session renewal;
+it does not certify general SPEL compatibility or recovery from every cable fault.

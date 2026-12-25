@@ -1,11 +1,13 @@
 # Native source-program interoperability test
 
-## Runtime numeric locals — software verified, Android pending, 2026-12-24
+## Runtime numeric locals — Android USB verified, 2026-12-24
 
 The bounded increment retains local Integer/Real assignments for execution
 and permits numeric comparisons inside If/ElseIf. `examples/UsbSensorCounter.prg`
 uses two fixed loop iterations and sensor-verified counters to choose and confirm
-station transfers. Software tests passed; installation lost USB before completion.
+station transfers. Software tests passed; the final APK was installed and RC+
+compiled/executed both the two-transfer cycle and a fresh missing-part case in
+Android over USB. Final success/error outputs were independently read back.
 Android acceptance is tracked in
 [the numeric report](../../docs/superpowers/reports/2026-12-24-spel-runtime-variables.md).
 Integer remains signed16 and integral; Real uses finite Float32 assignment.
@@ -14,7 +16,7 @@ locals at zero (explicit simulator subset policy). Both Boolean operands evaluat
 arithmetic failure aborts the task, with detailed reason currently internal only.
 Motion/configuration, I/O addresses, Wait values and loop bounds must remain
 statically known. No globals, arrays, dynamic loop VM or numeric Sw reads added.
-Do not infer Android acceptance from the example's presence. Historical limits
+Acceptance covers this bounded subset, not all SPEL programs. Historical limits
 below describe the preceding completed increment.
 
 ## Compound input conditions — implementation increment 2026-12-24

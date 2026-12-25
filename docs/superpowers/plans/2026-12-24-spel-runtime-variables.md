@@ -32,9 +32,9 @@ isolated Epson RC+ RAUsbLab. No user program or physical controller access.
   integration tests including divergent values, fresh-run reset and stop/pause.
 - [x] Windows agent: bounded integrity-checked diagnostic for intermittent ADB
   bulk transfer; test tooling and measure hardware outcomes without claiming cure.
-- [ ] Root: full regression/build, signed APK install, RC+ GUI compile/execute on
+- [x] Root: full regression/build, signed APK install, RC+ GUI compile/execute on
   Android, inspect counter decision outputs and reconnection behavior.
-- [ ] Root: record exact supported subset, evidence and unresolved limits in
+- [x] Root: record exact supported subset, evidence and unresolved limits in
   HANDOFF/master plan; commit and push each significant milestone.
 
 ## Acceptance
