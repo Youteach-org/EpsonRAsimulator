@@ -12,7 +12,10 @@ numeric function calls. Legacy static LoadPoints validation is retained.
 
 The new [labelled rack route](examples/UsbSavedLabelRoute.prg) visits three
 stations with six-axis joint changes, returns home, and has a separate restore
-entry point. Main expects I/O bytes60/4/103, restore61/4/103.
+entry point. Actual RC+ GUI USB builds and Android executions passed on
+2026-12-30: main completed23:25:53 with I/O bytes9/10/11=60/4/103;
+restore completed23:29:23 after closing/reopening the app with61/4/103.
+Changing tablet joints and the unchanged saved-file hash were verified.
 [Acceptance and scope](../../docs/superpowers/reports/2026-12-30-saved-points-acceptance.md)
 records the actual software/hardware gates; no full SPEL parity is implied.
 

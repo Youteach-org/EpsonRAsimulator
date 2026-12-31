@@ -40,4 +40,51 @@ Full :app:testDebugUnitTest :app:assembleDebug passed in 1m27s: 1229 discovered,
 review regressions reproduced and corrected. APK SHA256:
 C380A1FD4938FA4A4571ECB7AF5ED3BEACB0060BA0929587E2B0D82A7E3A7A69.
 Fast USB push:56,213,193 bytes in0.948s (56.6MB/s); device hash matched;
-pm install returned Success. Runtime hardware acceptance is still pending.
+pm install returned Success. Implementation commit: d2eeae4.
+
+## Actual RC+ to Android acceptance
+
+On 2026-12-30 (UTC-6), the actual RC+ 7.5.3 GUI selected USB and the owned
+RAUsbLab project. Only its Main.prg was replaced with UsbSavedLabelRoute.prg;
+the user's original projects were not changed. The owned ASCII/CRLF fixture
+SHA256 was52B97A18DD14741DACA1F1442F061541DEEAB0A866BA9E9DB80861551765A69A.
+
+Rebuild completed23:24:56 with no errors. Main ran23:25:34-23:25:53.
+Android joint labels changed through the West/East/Upper stations and returned
+to(25,-25,40,40,-30,-25). Actual RC+ I/O Monitor showed bytes9/10/11=60/4/103.
+This exercised computed SavePoints/LoadPoints filenames, PLabel assignment,
+PLabel$ reads and PNumber lookups, including nested lookup expressions.
+
+Disconnected RC+ intentionally, force-stopped and reopened only the Android
+app, opened Visual Lab and started its USB server. No data wipe, tablet reboot,
+reinstall or repeat of main occurred. The private saved snapshot still existed.
+USB recovered23:28:09; GUI Rebuild completed23:28:32 without errors.
+Selected restore explicitly and ran23:29:08-23:29:23. This entry point contains
+LoadPoints but no SavePoints. The project upload does not contain saved_labels.pts.
+Android again moved through the stations and returned to the same final joints.
+Actual native I/O Monitor confirmed bytes9/10/11=61/4/103 after completion.
+
+Representative live Android samples (J1..J6, degrees; timestamp is sample start):
+
+| Route | Time | Joints |
+| --- | --- | --- |
+| main | 23:25:41 | -9.9, -26.7, 43.7, 0.0, -40.1, -16.1 |
+| main | 23:25:45 | 21.2, -29.4, 48.6, 92.1, -32.1, 43.3 |
+| main | 23:25:48 | 0.5, -39.0, 57.5, 86.3, -24.2, 75.5 |
+| main | 23:25:52 | 25, -25, 40, 40, -30, -25 |
+| restore | 23:29:11 | -16.6, -27.5, 44.6, -9.3, -39.4, -4.2 |
+| restore | 23:29:15 | 19.8, -30.1, 47.1, 92.8, -31.7, 47.2 |
+| restore | 23:29:19 | 0.5, -39.0, 57.5, 85.4, -24.3, 75.1 |
+| restore | 23:29:22 | 25, -25, 40, 40, -30, -25 |
+
+The1386-byte app-private snapshot SHA256 before/after restore was identical:
+7d0691ec86145a6003cf02d150acbda769fe4a3da9f27f7d721046cc10e81d43.
+Android rotation settings remained accelerometer_rotation=0,user_rotation=1.
+The safe launcher was used; no adb monkey or orientation override was issued.
+No new exporter EOF occurred during either build/run. EOF events around the
+intentional stop/restart are expected and are not evidence of an unplanned drop.
+These short functional runs do not establish indefinite USB reliability.
+
+End state: no running task, Android USB server active, RC+ USB selected with the
+result monitor open. No wireless fallback, physical robot or user program was
+used. Raw device UI dumps and local exporter logs remain ignored in .work.
