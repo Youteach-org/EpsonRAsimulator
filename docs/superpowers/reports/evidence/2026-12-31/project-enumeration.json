@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-31",
+  "scope": "owned simulator JVM and isolated native Virtual reference",
+  "request": {
+    "opcode": "0x236",
+    "parameter": 1,
+    "payload": "project folder NUL, filter NUL"
+  },
+  "response": {
+    "opcode": "0x237",
+    "parameter": "filename count",
+    "payload": "consecutive simple filenames, each NUL terminated"
+  },
+  "reference": {
+    "guard": "Virtual",
+    "queries": [
+      { "filter": "*.*", "result": 0, "count": 56, "arrayLength": 56 },
+      { "filter": "*.pts", "result": 0, "count": 43, "arrayLength": 43 },
+      { "filter": "__codex_missing_enum__.*", "result": 0, "count": 0, "arrayLength": 0 }
+    ],
+    "relayErrors": 0,
+    "ownedProcessesCleanedUp": true,
+    "portsReleased": [11002, 11003]
+  },
+  "regression": {
+    "class": "EpsonFileTransferProtocolTest",
+    "red": { "tests": 9, "failures": 3 },
+    "green": { "tests": 9, "failures": 0, "errors": 0, "skipped": 0 },
+    "diffCheckPassed": true
+  },
+  "nativeClientAgainstJvm": {
+    "fixture": "EpsonPointDownloadFixture",
+    "guards": ["owned model", "owned serial", "Virtual type", "fixture project name and GUID"],
+    "ports": [11001, 11003],
+    "queries": [
+      { "filter": "*.*", "result": 0, "count": 5, "arrayLength": 5, "exact": true, "requestLength": 29, "responseLength": 77 },
+      { "filter": "*.PTS", "result": 0, "count": 2, "arrayLength": 2, "exact": true, "requestLength": 31, "responseLength": 30 },
+      { "filter": "__missing_enum__.*", "result": 0, "count": 0, "arrayLength": 0, "exact": true, "requestLength": 44, "responseLength": 0 }
+    ],
+    "subsequentExportLengths": [98367, 98367, 93633],
+    "allExportsByteExact": true,
+    "nativeExitCode": 0,
+    "fixtureSuccess": true,
+    "relayErrors": 0,
+    "portsReleased": [11001, 11003],
+    "androidPort11002Untouched": true
+  },
+  "limitations": [
+    "Actual RC+ GUI reconnection acceptance remains separate.",
+    "No conclusion about the earlier offline point-editor unresponsiveness."
+  ]
+}

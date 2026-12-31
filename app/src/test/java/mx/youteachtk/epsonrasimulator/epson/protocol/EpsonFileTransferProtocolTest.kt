@@ -6,6 +6,67 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonFileTransferProtocolTest {
+    @Test fun nativeProjectEnumerationListsCommittedFilesAcrossReconnect() {
+        val store=EpsonProjectFileStore();val owner=Any();check(store.acquire(owner))
+        for(name in listOf("lab.sprj","main.prg","main.obj","lab.obj","robot1.pts","plus+name.pts"))
+            check(store.commit(owner,name,byteArrayOf(1),persistPoints=false))
+        store.release(owner)
+        val session=EpsonFileTransferProtocol(123,store)
+        session.respond(frame(0x97,1,path("staged.prg")))
+        session.respond(frame(0x14,bytes=header("staged.prg",1)))
+        val query=frame(0x236,1,enumQuery("*.*"))
+        val reply=session.respond(query)
+        assertNotNull("RC+ project synchronization needs SpelEnumFiles before object comparison",reply)
+        assertEquals(0x237L,reply!!.opcode);assertEquals(6L,reply.parameter)
+        assertEquals(123,reply.fieldB)
+        assertArrayEquals("lab.obj\u0000lab.sprj\u0000main.obj\u0000main.prg\u0000plus+name.pts\u0000robot1.pts\u0000".toByteArray(),reply.payload)
+        session.close()
+        val reconnected=EpsonFileTransferProtocol(124,store)
+        val points=reconnected.respond(frame(0x236,1,enumQuery("*.PTS")))!!
+        assertEquals(2L,points.parameter)
+        assertArrayEquals("plus+name.pts\u0000robot1.pts\u0000".toByteArray(),points.payload)
+        val absent=reconnected.respond(frame(0x236,1,enumQuery("missing*.*")))!!
+        assertEquals(0x237L,absent.opcode);assertEquals(0L,absent.parameter)
+        assertEquals(0,absent.declaredLength);assertArrayEquals(ByteArray(4),absent.wireBody)
+    }
+
+    @Test fun enumerationIncludesRuntimeSavesAndDropsOldProjectFiles() {
+        val store=EpsonProjectFileStore();val owner=Any();check(store.acquire(owner))
+        check(store.commit(owner,"a.sprj",byteArrayOf(1)))
+        check(store.commit(owner,"old.prg",byteArrayOf(2)));store.release(owner)
+        store.savePoints("saved.pts",EpsonPointTable.encode(emptyMap()))
+        val session=EpsonFileTransferProtocol(1,store)
+        assertArrayEquals("saved.pts\u0000".toByteArray(),session.respond(frame(0x236,1,enumQuery("*.pts")))!!.payload)
+        check(store.acquire(owner));check(store.commit(owner,"b.sprj",byteArrayOf(3)));store.release(owner)
+        val switched=session.respond(frame(0x236,1,enumQuery("*.*")))!!
+        assertEquals(1L,switched.parameter);assertArrayEquals("b.sprj\u0000".toByteArray(),switched.payload)
+    }
+
+    @Test fun enumerationRejectsMalformedOrEscapingQueriesWithoutInterruptingUpload() {
+        val store=EpsonProjectFileStore();val session=EpsonFileTransferProtocol(1,store)
+        session.respond(frame(0x97,1,path("main.prg")))
+        session.respond(frame(0x14,bytes=header("main.prg",1)))
+        val valid=frame(0x236,1,enumQuery("*.*"))
+        val invalid=listOf(valid.copy(parameter=0),valid.copy(declaredLength=valid.declaredLength-1),
+            frame(0x236,1,"C:\\private\u0000*.*\u0000".toByteArray()),
+            frame(0x236,1,enumQuery("../*")),frame(0x236,1,enumQuery("..\\*")),
+            frame(0x236,1,enumQuery("")),frame(0x236,1,enumQuery("*".repeat(129))),
+            frame(0x236,1,enumQuery("*.*")+byteArrayOf(0)),
+            frame(0x236,1,enumQuery("*.*").dropLast(1).toByteArray()))
+        for(query in invalid) {
+            val rejected=session.respond(query)
+            assertNotNull(rejected);assertEquals(0x66L,rejected!!.opcode);assertEquals(4660L,rejected.parameter)
+            assertEquals(0x236,ByteBuffer.wrap(rejected.wireBody).order(ByteOrder.LITTLE_ENDIAN).int)
+        }
+        assertEquals(0x16L,session.respond(frame(0x15,0x10001,byteArrayOf(7)))!!.opcode)
+        assertEquals(0x65L,session.respond(frame(0x17))!!.opcode)
+        assertArrayEquals(byteArrayOf(7),store.snapshot().getValue("main.prg"))
+        session.close()
+        assertEquals(4660L,session.respond(valid)!!.parameter)
+    }
+
+    private fun enumQuery(filter:String)="\\Mounted Volume\\Project\\\u0000$filter\u0000".toByteArray(Charsets.US_ASCII)
+
     @Test fun fileInformationSurvivesReleaseAndReconnectWithUploadedMetadata() {
         val store=EpsonProjectFileStore()
         val session=EpsonFileTransferProtocol(123,store)

@@ -31,6 +31,10 @@ class EpsonProjectFileStore(private val savedRepository:SavedPointRepository?=nu
     @Synchronized fun activeProjectIdentity():String? = projectIdentity
     @Synchronized fun activeProjectGeneration():Long = projectGeneration
     @Synchronized fun snapshot(): Map<String,ByteArray> {restoreSavedPoints();return (savedPoints+files).mapValues { it.value.copyOf() }}
+    @Synchronized internal fun fileNames():List<String> {
+        restoreSavedPoints()
+        return (savedPoints.keys+files.keys).sorted()
+    }
     /** SavePoints is synchronous with the runtime's continuation barrier. */
     @Synchronized internal fun savePoints(name:String,bytes:ByteArray) {
         require(writer==null) {"Project upload is active"}
@@ -156,6 +160,26 @@ class EpsonFileTransferProtocol(
     init { require(node in 0..65535) }
 
     fun respond(request: EpsonFrame): EpsonFrame? {
+        if(request.opcode==0x236L) {
+            fun error()=EpsonFrame(request.fieldA,node,0x66,4660,0,
+                ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(0x236).array())
+            val prefix="\\Mounted Volume\\Project\\"
+            if(closed || request.parameter!=1L || request.declaredLength !in prefix.length+3..prefix.length+130 ||
+                request.wireBody.size!=maxOf(4,request.declaredLength)) return error()
+            val bytes=request.payload
+            val separator=bytes.indexOf(0)
+            if(separator!=prefix.length || bytes.last()!=0.toByte() ||
+                !bytes.copyOfRange(0,separator).toString(Charsets.US_ASCII).equals(prefix,ignoreCase=true)) return error()
+            val filterBytes=bytes.copyOfRange(separator+1,bytes.lastIndex)
+            if(filterBytes.any {(it.toInt() and 255) !in 32..126}) return error()
+            val filter=filterBytes.toString(Charsets.US_ASCII).lowercase(Locale.ROOT)
+            if(!Regex("[A-Za-z0-9_. +*\\-]{1,128}").matches(filter) || ".." in filter) return error()
+            val names=try {store.fileNames().filter {matchesFileFilter(it.lowercase(Locale.ROOT),filter)}}
+                catch(_:java.io.IOException) {return error()} catch(_:IllegalArgumentException) {return error()}
+            // Native SpelEnumFiles: count in parameter, consecutive NUL-terminated names.
+            val body=names.joinToString("") {"$it\u0000"}.toByteArray(Charsets.US_ASCII)
+            return EpsonFrame(request.fieldA,node,0x237,names.size.toLong(),body.size,body.copyOf(maxOf(4,body.size)))
+        }
         if (request.opcode == 0x8cL) {
             fun error(code: Long) = EpsonFrame(request.fieldA,node,0x66,code,0,
                 ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(0x8c).array())
@@ -270,6 +294,21 @@ class EpsonFileTransferProtocol(
         store.release(this)
     }
     override fun close() { closed=true; discard() }
+
+    private fun matchesFileFilter(name:String,filter:String):Boolean {
+        val pattern=if(filter=="*.*") "*" else filter
+        var index=0;var at=0;var star=-1;var retry=0
+        while(index<name.length) {
+            when {
+                at<pattern.length && pattern[at]==name[index] -> {index++;at++}
+                at<pattern.length && pattern[at]=='*' -> {star=at++;retry=index}
+                star>=0 -> {at=star+1;index=++retry}
+                else -> return false
+            }
+        }
+        while(at<pattern.length && pattern[at]=='*') at++
+        return at==pattern.length
+    }
 
     private fun controllerPath(bytes: ByteArray, allowPadding: Boolean = false): String? {
         val end=bytes.indexOf(0)
