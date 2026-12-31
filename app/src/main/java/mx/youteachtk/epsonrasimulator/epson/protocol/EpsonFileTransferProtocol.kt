@@ -211,7 +211,9 @@ class EpsonFileTransferProtocol(
                     downloadProjectGeneration=store.activeProjectGeneration()
                     return reply(0x98)
                 }
-                if (request.parameter != 1L) return reject()
+                // RC+ Save All uses 0x10001; ordinary project imports use 1.
+                // Both retain the same path validation and exclusive upload ownership.
+                if (request.parameter !in setOf(1L,0x10001L)) return reject()
                 val name = controllerPath(request.payload) ?: return reject()
                 if (!store.acquire(this)) return reject()
                 selected=name

@@ -6,6 +6,46 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class EpsonFileTransferProtocolTest {
+    @Test fun editorSaveAllPrepareKeepsExclusiveOwnershipUntilRelease() {
+        val store=EpsonProjectFileStore();val owner=Any();check(store.acquire(owner))
+        check(store.commit(owner,"robot1.pts",byteArrayOf(1)));store.release(owner)
+        val first=EpsonFileTransferProtocol(1,store)
+        val second=EpsonFileTransferProtocol(2,store)
+        try {
+            assertEquals(0x98L,first.respond(frame(0x97,0x10001,path("robot1.pts")))!!.opcode)
+            assertEquals(0x65L,first.respond(frame(0x14,bytes=header("robot1.pts",1)))!!.opcode)
+            for(mode in listOf(1L,0x10001L))
+                assertEquals(4660L,second.respond(frame(0x97,mode,path("robot1.pts")))!!.parameter)
+            assertEquals(4660L,second.respond(frame(0x14,bytes=header("robot1.pts",1)))!!.parameter)
+            assertArrayEquals(byteArrayOf(1),store.snapshot().getValue("robot1.pts"))
+            assertEquals(0x16L,first.respond(frame(0x15,0x10001,byteArrayOf(7)))!!.opcode)
+            assertEquals(0x65L,first.respond(frame(0x17))!!.opcode)
+            assertArrayEquals(byteArrayOf(7),store.snapshot().getValue("robot1.pts"))
+            assertEquals(4660L,second.respond(frame(0x97,0x10001,path("robot1.pts")))!!.parameter)
+            assertEquals(0x98L,first.respond(frame(0x97,5))!!.opcode)
+            assertEquals(0x98L,second.respond(frame(0x97,0x10001,path("robot1.pts")))!!.opcode)
+        } finally {first.close();second.close()}
+    }
+
+    @Test fun unknownPrepareFlagsAndUnsafeEditorPathsAreRejected() {
+        val store=EpsonProjectFileStore()
+        val session=EpsonFileTransferProtocol(1,store)
+        try {
+            for(mode in listOf(0L,3L,4L,0x10000L,0x10002L,0x10005L,0x20001L,0xffff0001L)) {
+                assertEquals(4660L,session.respond(frame(0x97,mode,path("robot1.pts")))!!.parameter)
+            }
+            for(name in listOf("../robot1.pts","..\\robot1.pts","C:robot1.pts","folder/robot1.pts")) {
+                assertEquals(4660L,session.respond(frame(0x97,0x10001,path(name)))!!.parameter)
+            }
+            val validPath=path("robot1.pts")
+            for(bytes in listOf(validPath.dropLast(1).toByteArray(),validPath+byteArrayOf(0)))
+                assertEquals(4660L,session.respond(frame(0x97,0x10001,bytes))!!.parameter)
+            assertTrue(store.snapshot().isEmpty())
+            assertEquals(0x98L,session.respond(frame(0x97,0x10001,validPath))!!.opcode)
+        } finally {session.close()}
+        assertEquals(4660L,session.respond(frame(0x97,0x10001,path("robot1.pts")))!!.parameter)
+    }
+
     @Test fun nativeProjectEnumerationListsCommittedFilesAcrossReconnect() {
         val store=EpsonProjectFileStore();val owner=Any();check(store.acquire(owner))
         for(name in listOf("lab.sprj","main.prg","main.obj","lab.obj","robot1.pts","plus+name.pts"))

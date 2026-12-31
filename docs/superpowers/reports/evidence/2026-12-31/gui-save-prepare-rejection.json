@@ -1,0 +1,23 @@
+{
+  "capture": "RC+ 7 point editor Save All to the owned Android simulator",
+  "local_time": "2026-12-31T01:26:42-06:00",
+  "source_log": ".work/gui-save-metadata.jsonl",
+  "edited_point": "P299.X=90",
+  "request": {
+    "time": 1798702002.4279644,
+    "side": "rc",
+    "opcode": "0x97",
+    "parameter": 65537,
+    "declared_length": 35
+  },
+  "response": {
+    "time": 1798702002.4309554,
+    "side": "android",
+    "opcode": "0x66",
+    "parameter": 4660,
+    "declared_length": 0,
+    "body_u32": 0
+  },
+  "observation": "Upload preparation was rejected before file metadata or contents were sent.",
+  "flag_semantics": "The 0x10001 variant is observed for Save All. Other flag combinations are not established by this capture."
+}
