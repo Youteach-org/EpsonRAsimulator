@@ -12,7 +12,7 @@
 - [x] Source/runtime integration: point constructors, ordered scalar queries, setters, dynamic Local indices and calibration forms; negative tests preserve state and suppress later motion/output.
 - [x] New acceptance task: calibrated fixture path plus least-joint selection and a continuous winding crossing; verify final pose and distinct I/O marker in guarded runtime tests.
 - [x] Run focused and full regression/build, independent review, install fast, and verify horizontal lock.
-- [ ] Compile/run from RC+ on real Android and verify motion plus final I/O. Computer Use stopped by physical Escape at this gate.
+- [ ] Compile/run from RC+ on real Android and verify motion plus final I/O. GUI Rebuild passed at22:23:42; ADB dropped before execution, so runtime acceptance remains pending.
 - [x] Update compatibility, HANDOFF and exact acceptance status for the authorized GitHub synchronization.
 
 See [acceptance status](../reports/2026-12-30-local-admin-acceptance.md).

@@ -54,9 +54,24 @@ The owned RAUsbLab/Main.prg now contains UsbCalibratedWindingInspection.prg;
 its previous test is backed up in ignored .work. The Android transport recovery
 reported transport-ready at 22:15:15 UTC-6. However, Computer Use was stopped
 with the physical Escape key when activating RC+. No further RC+ input followed.
-The new task has NOT yet been compiled or executed from RC+ on Android.
+That interruption was superseded by explicit user authorization to resume RC+.
+The GUI connected through USB and Rebuild completed at 22:23:42 UTC-6 with
+"Compilacion completa, sin errores". The task has not yet executed on Android.
 
-Next: reconnect the RC+ USB profile if needed, Rebuild the owned project, run
+Before Start, ADB failed at 22:24:12.610 with `read failed` and USB write
+`Input/output error`; the bridge logged backend EOF one millisecond later.
+RC+ displayed its communication-disconnected dialog. A native-backend ADB
+restart with the existing Windows profile/key recovered the transport at
+22:27:03.631, but it dropped again at 22:27:10.050. RC+ then reported1808
+after the virtual USB import disappeared. No task was running at either drop.
+These observations identify the current acceptance blocker, not its root cause.
+No new key, permission revocation, driver installation or wireless fallback
+was used. Windows showed the ADB interface present/OK, but denied a scoped
+`pnputil /restart-device` attempt; its printed access-denied result overrides
+the utility's zero exit code. A physical reconnection was requested while the installed APK and
+the compiled isolated test project were retained.
+
+Next: recover ADB and reconnect the RC+ USB profile, rebuild if needed, run
 main, observe the tablet's calibrated figure and continuous 170-to-190-degree
 crossing, verify byte9=58 and bytes10/11=11, final joints170 on J4/J6, and the
 horizontal lock. Add actual GUI/device evidence before closing this gate.

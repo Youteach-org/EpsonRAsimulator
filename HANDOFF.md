@@ -1,36 +1,40 @@
-## Local administration/winding checkpoint — 22:15, 2026-12-30
+## Local administration/winding checkpoint - 22:32, 2026-12-30
 
-Implementation, native reference, independent review, JVM regressions and APK
-installation completed. Actual RC+ GUI/Android acceptance is STILL PENDING:
-Computer Use was stopped with the physical Escape key while activating RC+.
-No further RC+ input followed. Do not claim the new task compiled/executed there.
+Implementation is committed/pushed as f2aed9c. The Android APK is installed.
+Actual RC+ GUI Rebuild passed at22:23:42 UTC-6, but execution is STILL PENDING:
+ADB dropped at22:24:12 before Start. The user has explicitly authorized RC+.
+This is now an Android transport blocker, not a Computer Use authorization gate.
 
 Implemented Local(n)/LocalDef/LocalClr, dynamic/direct/pair/3D calibration and
-BaseU, J4Flag/J6Flag runtime functions/setters, LJM modes1..4, AutoLJM, continuous
-Move winding crossings and exact endpoint refinement. Source point arguments
-are snapshotted recursively. Read the local-admin reference and acceptance
-reports for native measured behavior and retained limitations.
+BaseU, J4Flag/J6Flag functions/setters, LJM modes1..4, AutoLJM, continuous Move
+winding crossings and endpoint refinement. Point arguments snapshot recursively.
+Read the native reference and acceptance reports for semantics and limitations.
 
 Final full build:1177 discovered,1176 passed,1 skipped,0 failures/errors;1m5s.
 APK SHA256 DB1E3C4119727D00347CEAE34F0BEB2CAD1AC3ABEC0009546B7E918C3F64EED1.
 Fast ADB transfer56,635,205 bytes/0.977s, device hash matched, pm install Success.
-Single-top launch preserved accelerometer_rotation=0/user_rotation=1. VisualLab
-open, USB server active. Only owned RAUsbLab/Main.prg changed to repository
-UsbCalibratedWindingInspection.prg. Original user programs untouched.
+Single-top launch preserved accelerometer_rotation=0/user_rotation=1. Only owned
+RAUsbLab/Main.prg contains repository UsbCalibratedWindingInspection.prg.
+Original user programs remain untouched. No task is running.
 
-Next hardware gate: reconnect RC+ USB as needed, Rebuild RAUsbLab, runmain,
-observe calibrated tilted figure and continuous J4/J6 crossing170->190, confirm
-native byte9=58, bytes10/11=11 and final joints(20,-20,35,170,-25,170). Guarded
-runtime test already passes this task; that is not Android hardware acceptance.
-ADB is online after user reconnection; recovery reported transport-ready22:15:15.
-Attempted exporterPID9104 exited with port3240 occupied; an existing exporter
-serves the import. Inspect listener ownership before starting another instance.
-No native reference processes remain and its11002 lease was released.
+Next hardware gate: recover ADB, reconnect RC+ USB, rebuild if needed, run main,
+observe the calibrated figure and J4/J6 continuous crossing170->190, confirm
+RC+ byte9=58, bytes10/11=11 and final joints(20,-20,35,170,-25,170). The guarded
+runtime test passes this task; that does not replace Android hardware acceptance.
+
+ADB reconnect offline did not recover. Restarting the native-backend daemon with
+its existing Windows profile/key briefly restored transport-ready22:27:03, then
+ADB read/write I/O failed again22:27:10. RC+ reported1808 after the virtual USB
+import disappeared. A scoped PnP restart was denied by Windows despite the
+interface being present/OK. A physical reconnection request is pending. Do not
+regenerate keys, revoke authorization, change drivers or switch to wireless.
+Existing exporter uses .work/local-winding-usb.err.log; do not start a duplicate.
+The attempted PID9104 failed with port3240 occupied and is not the active bridge.
 
 Plan: docs/superpowers/plans/2026-12-30-local-administration.md.
 Evidence: docs/superpowers/reports/2026-12-30-local-admin-acceptance.md and
-2026-12-30-local-admin-reference.md. Raw files stay ignored in.work. FullSPEL,
-display-only Local/flag statements, exactLJM tie parity, persistent controller
+2026-12-30-local-admin-reference.md. Raw files stay ignored in .work. Full SPEL,
+display-only Local/flag statements, exact LJM tie parity, persistent controller
 configuration and general singularity support are not claimed. Earlier
 checkpoints below are historical, especially old winding/Local limitations.
 

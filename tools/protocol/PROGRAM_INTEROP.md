@@ -437,7 +437,7 @@ and the [hardware acceptance report](../../docs/superpowers/reports/2026-12-30-l
 for tested coverage of that earlier increment. The extension below adds Local
 administration and least-joint motion; its hardware gate is tracked separately.
 
-## Local administration and least-joint motion — software verified, Android installed
+## Local administration and least-joint motion - software verified, Android installed
 
 `Local n,point` (including numeric runtime n), direct coordinates, two labelled
 pairs `Local n,(pLocal1:pBase1),(pLocal2:pBase2)[,L|R][,BaseU]` and three-point
@@ -473,7 +473,8 @@ source execution; use the functions for reads.
 
 [UsbCalibratedWindingInspection.prg](examples/UsbCalibratedWindingInspection.prg)
 passes the guarded runtime tests and is loaded in the owned Windows test project.
-The APK is installed, but actual RC+ GUI compile/run on Android is **pending**
-after Computer Use was stopped with Escape. See the
+The APK is installed and RC+ GUI Rebuild passed at22:23:42 UTC-6. Android
+execution is **pending** because ADB dropped before Start. RC+ control is
+authorized; only the hardware execution gate remains open. See the
 [acceptance record](../../docs/superpowers/reports/2026-12-30-local-admin-acceptance.md)
 and [native measurements](../../docs/superpowers/reports/2026-12-30-local-admin-reference.md).
