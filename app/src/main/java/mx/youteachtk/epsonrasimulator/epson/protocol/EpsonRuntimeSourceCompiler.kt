@@ -17,7 +17,7 @@ internal object EpsonRuntimeSourceCompiler {
   fun run(entry:FunctionDefinition):List<SimAction> {function(entry,entry.name,List(entry.parameters.size){zero},emptySet());return code.toList()}
   private fun emit(action:SimAction):Int {require(code.size<4096);code.add(action);return code.lastIndex}
   private fun patch(index:Int,target:Int) {code[index]=when(val old=code[index]) {is SimAction.BranchTo->old.copy(falseTargetIndex=target);is SimAction.JumpTo->old.copy(targetIndex=target);else->error("Invalid patch")}}
-  private fun type(f:Frame,n:String)=if(f.definition.types.getValue(n)) TaskNumericType.INTEGER else TaskNumericType.REAL
+  private fun type(f:Frame,n:String)=f.definition.types.getValue(n)
   private fun variable(f:Frame,n:String)=TaskNumericExpression.Variable("${f.scope}:$n")
   private fun assign(f:Frame,n:String,v:TaskNumericExpression,t:TaskNumericType=type(f,n),initial:Boolean=false) {emit(SimAction.AssignNumeric("${f.scope}:$n",t,v,initial))}
   private fun capture(v:TaskNumericExpression,f:Frame):TaskNumericExpression {val n="@temporary${nextId++}";assign(f,n,v,TaskNumericType.DOUBLE);return variable(f,n)}
@@ -38,6 +38,7 @@ internal object EpsonRuntimeSourceCompiler {
   }
   private fun reference(name:String,f:Frame)=TaskArrayReference(name,localScope=if(name in f.definition.arrays) f.scope else null,preserved=name in preserved && name !in f.definition.arrays)
   private fun numeric(v:EpsonNumericExpression,f:Frame):TaskNumericExpression=when(v) {
+   is EpsonNumericExpression.Intrinsic -> TaskNumericExpression.Intrinsic(v.function,v.arguments.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
    is EpsonNumericExpression.Indexed -> TaskNumericExpression.StoredElement(reference(v.name,f),v.indices.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
    is EpsonNumericExpression.UpperBound -> TaskNumericExpression.ArrayUpperBound(reference(v.name,f),numeric(v.dimension,f))
    is EpsonNumericExpression.Variable -> if(v.name in preserved && v.name !in f.definition.types) TaskNumericExpression.StoredElement(reference(v.name,f)) else v.runtime(f.scope,globals=globals-f.definition.types.keys)

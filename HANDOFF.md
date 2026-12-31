@@ -1,4 +1,34 @@
-# Epson RA Simulator — sensor-driven SPEL work, 2026-12-24
+# Epson RA Simulator — general RC+ runtime, 2026-12-30
+
+## Current priority and verified increment
+
+User explicitly redirected work away from Emotions-specific development. Make
+the general Android simulator work well from RC+, using varied programs and
+real Android acceptance. Original user programs remain untouched. Retained
+Emotions/scene design documents are backlog, not active acceptance criteria.
+
+General Double source types and Abs/Sin/Cos/Sqr/Atan2 implemented; no weakened
+limits or fake success. Full JVM1090 tests:1089pass/1skip/0fail; Windows85pass.
+New UsbParametricSweep has integration coverage for guarded six-axis and
+calculated Cartesian motion, pause/resume, stop/restart and argument order.
+APK installed via normal fast ADB push(0.955s), pm install Success. Read
+docs/superpowers/reports/2026-12-30-general-runtime.md for hash/evidence/limits.
+
+Actual RC+ USB Android: new sweep compiled19:01:47, ran19:02:19–19:03:33
+including verified pause/continue, final byte9=53 and expected six-axis pose.
+Different task UsbSensorRoundTrip compiled19:04:58, ran19:05:36–19:06:25;
+Android showed source->destination->source, native monitor input8=1/output0=0,
+success74/outbound76/return77 set and busy73/error75 clear. No local demo run.
+Only owned RAUsbLab/Main.prg changed; currently contains UsbSensorRoundTrip.
+RC+ remains USB connected, no running tasks; Android cell ready with part back
+at origin. Current exporter PID1968, logs .work/general-sweep-usb.*.log.
+No EOF since19:01:13 through final verification; historical USB root cause is
+still unresolved. Do not claim complete SPEL/parity or permanent USB repair.
+
+Next general work: improve actionable unsupported-source/runtime diagnostics,
+then complete point/configuration and generic scene behavior with guarded tests.
+Do not resume the Emotions-only roadmap. Public report records hardware scopes;
+raw captures/vendor binaries/user source stay ignored under .work.
 
 ## Latest checkpoint 22:13: instrumented repeat passed; cause remains open
 

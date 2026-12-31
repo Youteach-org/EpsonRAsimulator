@@ -1,5 +1,21 @@
 # Native source-program interoperability test
 
+## General numeric and motion increment — 2026-12-30
+
+Source `Double` now supports local/global/preserved scalars, arrays, parameters
+and return values without conversion to Real/Float32. `Abs`, `Sin`, `Cos`, `Sqr`
+and `Atan2(X,Y)` work in bounded numeric expressions, including runtime motion
+operands and nested user calls. Angles are radians; invalid arity, square-root
+domain and non-finite results fail instead of producing successful motion.
+
+`examples/UsbParametricSweep.prg` exercises all six joints, then an eight-segment
+elliptical Cartesian loop computed at runtime. This is a polygonal Move path,
+not a claim of native Arc/Circle support. The completion marker is byte9=53.
+Actual RC+ USB Android compilation, pause/resume, final marker and return pose
+passed on December30. See the general-runtime report for evidence and limits.
+The runtime already supports calculated motion within loops; older restrictions
+below are historical, not the current capability list. Full SPEL is not supported.
+
 ## Latest accepted subset — 2026-12-24
 
 Atomic `Out port,value` / `Out(port)` and numeric/I/O `Do/Loop`, runtime

@@ -21,12 +21,14 @@ internal object EpsonStructuredSource {
         data class Conditional(val condition: EpsonInputCondition,
             val yes: List<Statement>, val no: List<Statement>): Statement
     }
-    private val intrinsicNames=setOf("in","out","sw","ubound")
+    private val intrinsicNames=setOf("in","out","sw","ubound","abs","sin","cos","sqr","atan2")
+    private fun numericType(name:String)=TaskNumericType.valueOf(name.uppercase(Locale.ROOT))
+    private fun variableType(name:String)=SpelVariableType.valueOf(name.uppercase(Locale.ROOT))
     private class NeedsRuntime: RuntimeException()
 
     internal data class Parameter(val name: String,val type: TaskNumericType)
     internal data class FunctionDefinition(val name: String,val parameters: List<Parameter>,val returnType: TaskNumericType?,
-        val types: Map<String,Boolean>,val body: List<Statement>,val arrays:Map<String,SpelVariableDeclaration> = emptyMap())
+        val types: Map<String,TaskNumericType>,val body: List<Statement>,val arrays:Map<String,SpelVariableDeclaration> = emptyMap())
     private fun splitExpressions(text: String): List<String> {
         if(text.isBlank()) return emptyList()
         require(text.length<=8192)
@@ -43,8 +45,8 @@ internal object EpsonStructuredSource {
         return result
     }
     private fun regex(pattern: String)=Regex(pattern,RegexOption.IGNORE_CASE)
-    private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\((.*)\\))?(?:\\s+As\\s+(Integer|Real))?")
-    private val declaration=regex("(Integer|Real)\\s+(.+)")
+    private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\((.*)\\))?(?:\\s+As\\s+(Integer|Real|Double))?")
+    private val declaration=regex("(Integer|Real|Double)\\s+(.+)")
     private val loop=regex("For\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+?)\\s+To\\s+(.+?)(?:\\s+Step\\s+(.+))?")
     private val next=regex("Next(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?")
     private val assignment=regex("([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)")
@@ -68,7 +70,7 @@ internal object EpsonStructuredSource {
         var sourceLines=0
         val globals=linkedMapOf<String,SpelVariableDeclaration>()
         val preserved=linkedSetOf<String>()
-        val globalDeclaration=regex("Global(?:\\s+(Preserve))?\\s+(Integer|Real)\\s+(.+)")
+        val globalDeclaration=regex("Global(?:\\s+(Preserve))?\\s+(Integer|Real|Double)\\s+(.+)")
         for((path,bytes) in snapshot) if(path.endsWith(".prg")) {
             var inside=false
             for(raw in bytes.toString(Charsets.US_ASCII).lineSequence()) {
@@ -81,7 +83,7 @@ internal object EpsonStructuredSource {
                 for(text in splitExpressions(match.groupValues[3])) {
                     val item=requireNotNull(regex("([A-Za-z_][A-Za-z0-9_]{0,31})(?:\\s*\\((.*)\\))?").matchEntire(text))
                     val bounds=if(item.groups[2]==null) emptyList() else splitExpressions(item.groupValues[2]).map {require(Regex("[0-9]+").matches(it));it.toInt()}.also {require(it.isNotEmpty())}
-                    val declaration=SpelVariableDeclaration(item.groupValues[1],if(match.groupValues[2].equals("Integer",true)) SpelVariableType.INTEGER else SpelVariableType.REAL,bounds)
+                    val declaration=SpelVariableDeclaration(item.groupValues[1],variableType(match.groupValues[2]),bounds)
                     require(declaration.name.lowercase(Locale.ROOT) !in intrinsicNames)
                     if(match.groupValues[1].isNotEmpty()) preserved.add(declaration.name.lowercase(Locale.ROOT))
                     require(globals.putIfAbsent(declaration.name.lowercase(Locale.ROOT),declaration)==null) {"Duplicate global"}
@@ -113,27 +115,27 @@ internal object EpsonStructuredSource {
                 calls[functionName]=functionCalls
                 output.append("Function ").append(header.groupValues[1]).append('\n')
                 val parameters=header.groupValues[2].takeIf {it.isNotBlank()}?.split(',')?.map { raw ->
-                    val p=requireNotNull(regex("(?:ByVal\\s+)?([A-Za-z_][A-Za-z0-9_]{0,63})\\s+As\\s+(Integer|Real)").matchEntire(raw.trim())) {
-                        "Only scalar ByVal Integer/Real parameters are supported"
+                    val p=requireNotNull(regex("(?:ByVal\\s+)?([A-Za-z_][A-Za-z0-9_]{0,63})\\s+As\\s+(Integer|Real|Double)").matchEntire(raw.trim())) {
+                        "Only scalar ByVal Integer/Real/Double parameters are supported"
                     }
-                    Parameter(p.groupValues[1].lowercase(Locale.ROOT),if(p.groupValues[2].equals("Integer",true)) TaskNumericType.INTEGER else TaskNumericType.REAL)
+                    Parameter(p.groupValues[1].lowercase(Locale.ROOT),numericType(p.groupValues[2]))
                 }.orEmpty()
                 require(parameters.size<=32 && parameters.map {it.name}.distinct().size==parameters.size)
-                val returnType=header.groupValues[3].takeIf {it.isNotEmpty()}?.let {if(it.equals("Integer",true)) TaskNumericType.INTEGER else TaskNumericType.REAL}
-                val types=linkedMapOf<String,Boolean>()
+                val returnType=header.groupValues[3].takeIf {it.isNotEmpty()}?.let(::numericType)
+                val types=linkedMapOf<String,TaskNumericType>()
                 val arrays=linkedMapOf<String,SpelVariableDeclaration>()
-                parameters.forEach {require(it.name !in intrinsicNames);types[it.name]=it.type==TaskNumericType.INTEGER}
-                if(returnType!=null) {require(functionName !in types);types[functionName]=returnType==TaskNumericType.INTEGER}
+                parameters.forEach {require(it.name !in intrinsicNames);types[it.name]=it.type}
+                if(returnType!=null) {require(functionName !in types);types[functionName]=returnType}
                 while(at<lines.size) {
                     val decl=declaration.matchEntire(lines[at]) ?: break
                     for(raw in splitExpressions(decl.groupValues[2])) {
                         val item=requireNotNull(regex("([A-Za-z_][A-Za-z0-9_]{0,63})(?:\\s*\\((.*)\\))?").matchEntire(raw))
                         val name=item.groupValues[1].lowercase(Locale.ROOT)
                         require(name !in intrinsicNames && name !in types && name !in arrays && types.size+arrays.size<128)
-                        if(item.groups[2]==null) types[name]=decl.groupValues[1].equals("Integer",true)
+                        if(item.groups[2]==null) types[name]=numericType(decl.groupValues[1])
                         else {
                             val bounds=splitExpressions(item.groupValues[2]).map {require(Regex("[0-9]+").matches(it));it.toInt()};require(bounds.isNotEmpty())
-                            arrays[name]=SpelVariableDeclaration(name,if(decl.groupValues[1].equals("Integer",true)) SpelVariableType.INTEGER else SpelVariableType.REAL,bounds)
+                            arrays[name]=SpelVariableDeclaration(name,variableType(decl.groupValues[1]),bounds)
                         }
                     }
                     at++
@@ -146,6 +148,7 @@ internal object EpsonStructuredSource {
                         is EpsonNumericExpression.Variable -> if(value.name !in types) require((arrays[value.name] ?: globals.getValue(value.name)).upperBounds.isEmpty())
                         is EpsonNumericExpression.UserCall -> {functionCalls.add(value.name);callSites.add(value.name to value.arguments.size);value.arguments.forEach(::register)}
                         is EpsonNumericExpression.Binary -> {register(value.a);register(value.b)}
+                        is EpsonNumericExpression.Intrinsic -> value.arguments.forEach(::register)
                         is EpsonNumericExpression.Input -> register(value.address)
                         is EpsonNumericExpression.Output -> register(value.address)
                         else -> Unit
@@ -281,7 +284,7 @@ internal object EpsonStructuredSource {
                 definitions[functionName]=FunctionDefinition(functionName,parameters,returnType,types.toMap(),statements,arrays.toMap())
                 val savedOutput=output.length;val savedActions=actions.size;val savedConditions=conditions.size
                 val variables=types.mapValues {0.0}.toMutableMap()
-                fun type(name: String)=if(types.getValue(name)) TaskNumericType.INTEGER else TaskNumericType.REAL
+                fun type(name: String)=types.getValue(name)
                 fun assign(name: String,value: Double) {variables[name]=type(name).checked(value)}
                 fun emitAssign(name: String,expression: TaskNumericExpression,initializesLocal: Boolean = false) {
                     require(actions.size<4096)
@@ -326,7 +329,7 @@ internal object EpsonStructuredSource {
                                 output.append("EndIf\n")
                             }
                             is Statement.Loop -> {
-                                if(types[s.name]!=true) throw NeedsRuntime()
+                                if(types[s.name]!=TaskNumericType.INTEGER) throw NeedsRuntime()
                                 val start=s.start.knownValue(variables) ?: throw NeedsRuntime()
                                 val end=s.end.knownValue(variables) ?: throw NeedsRuntime()
                                 val step=s.step.knownValue(variables) ?: throw NeedsRuntime()

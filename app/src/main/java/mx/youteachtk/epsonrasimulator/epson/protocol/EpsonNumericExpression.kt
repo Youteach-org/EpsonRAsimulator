@@ -2,9 +2,13 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 
 import java.util.Locale
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskNumericExpression
+import mx.youteachtk.epsonrasimulator.runtime.task.TaskMathFunction
 
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
+    data class Intrinsic(val function:TaskMathFunction,val arguments:List<EpsonNumericExpression>):EpsonNumericExpression {
+        override fun value(variables:Map<String,Double>)=function.evaluate(arguments.map {it.value(variables)})
+    }
     data class UpperBound(val name:String,val dimension:EpsonNumericExpression=Number(1.0)):EpsonNumericExpression {
         override fun value(variables:Map<String,Double>):Double=throw IllegalArgumentException("UBound requires runtime execution")
     }
@@ -15,6 +19,7 @@ internal sealed interface EpsonNumericExpression {
         override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Function call requires runtime execution")
     }
     fun hasUserCall(): Boolean = when(this) {
+        is Intrinsic -> arguments.any {it.hasUserCall()}
         is UpperBound -> dimension.hasUserCall()
         is Indexed -> indices.any {it.hasUserCall()}
         is UserCall -> true
@@ -44,6 +49,7 @@ internal sealed interface EpsonNumericExpression {
         }
     }
     fun runtime(scope: String, variables: Map<String,Double> = emptyMap(), globals:Set<String> = emptySet()): TaskNumericExpression = when(this) {
+        is Intrinsic -> TaskNumericExpression.Intrinsic(function,arguments.map {it.runtime(scope,variables,globals)})
         is UpperBound -> throw IllegalArgumentException("UBound must be lowered to runtime metadata")
         is Indexed -> {require(name in globals);TaskNumericExpression.GlobalElement(name,indices.map {it.runtime(scope,variables,globals)})}
         is UserCall -> throw IllegalArgumentException("Function calls must be lowered to instructions")
@@ -65,6 +71,7 @@ internal sealed interface EpsonNumericExpression {
 
     fun knownValue(variables: Map<String,Double>): Double? {
         fun known(item: EpsonNumericExpression): Boolean = when(item) {
+            is Intrinsic -> item.arguments.all(::known)
             is UpperBound, is Indexed, is Input, is Output, is UserCall -> false
             is Number -> true
             is Variable -> item.name in variables
@@ -106,6 +113,8 @@ internal sealed interface EpsonNumericExpression {
                         do {require(arguments.size<32);arguments.add(sum(depth+1))} while(take(','))
                         require(take(')'))
                     }
+                    val intrinsic=TaskMathFunction.entries.firstOrNull {it.name.equals(key,true)}
+                    if(intrinsic!=null) {require(arguments.size==intrinsic.arity);return Intrinsic(intrinsic,arguments.toList())}
                     return if(key in names) Indexed(key,arguments.toList()) else UserCall(key,arguments.toList())
                 }
                 require(key in names)
