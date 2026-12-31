@@ -374,11 +374,36 @@ before addition/subtraction; the result retains the left operand's metadata.
 Go selects a matching bounded IK solution. Move rejects a branch change and
 checks the complete planned path before motion begins. Imported .pts flags are
 retained, including J4Flag/J6Flag zero winding constraints (-180,180]. Explicit
-configurations at singularities are conservatively rejected. Unspecified source
-flags retain the existing nearest-seed behavior; this is not complete native
-point/configuration parity. Nonzero winding flags, Here, @local conversion,
-tool-relative offsets, point products and extra axes remain unsupported.
+configurations at singularities are conservatively rejected. XY source constructors now use native R/A/NF and zero winding defaults.
+Nonzero winding flags, @local conversion, point products and extra axes remain
+unsupported. Here and tool-relative offsets are described below.
 
 The isolated acceptance task is [UsbPointStaircase.prg](examples/UsbPointStaircase.prg).
 It combines Tool/Local, copied and calculated points, explicit configurations and
 an elevated staircase. See the dated report for actual Android acceptance.
+
+
+## Here, tool offsets and native defaults
+
+`P0=Here`, `Go Here`, and `Move Here+TLZ(distance)` evaluate the current TCP at
+execution time, after preceding motion completes. Captures use the selected
+Tool and return Local0 coordinates with the current arm/elbow/wrist posture.
+`Here` assignment without a movement also uses the coordinator observation
+boundary; it does not move the robot. Non-principal J4/J6 winding and ambiguous
+singular captures reject; the measured zero-joint capture has native flags.
+Cartesian motion at a singular configuration remains conservatively limited.
+
+Relative `+/-TLX`, `TLY`, `TLZ`, `TLU`, `TLV`, `TLW` are supported on point
+expressions. Translation uses the point's axes; rotation uses local Z/Y/X for
+U/V/W respectively. Multiple offsets compose in written order. A saved point
+is not transformed again merely because Tool selection changes. Absolute
+`:TLX(...)` and analogous forms are rejected.
+
+Native XY defaults R/A/NF/J4F0/J6F0 now apply to both static and runtime source.
+Programs that intend Flip must specify `/F`; examples were updated accordingly.
+This change intentionally rejects linear moves requesting a different posture
+instead of keeping the prior nearest-seed behavior.
+
+[UsbToolFrameInspection.prg](examples/UsbToolFrameInspection.prg) captures a
+start point, travels a tool-frame rectangle, rotates locally and returns to the
+captured TCP. Acceptance evidence is in the 2026-12-30 Here/tool inspection report.

@@ -83,13 +83,13 @@ class EpsonRuntimeMotionTest {
         assertEquals(expected.x,actual.x,0.02);assertEquals(expected.y,actual.y,0.02);assertEquals(expected.z,actual.z,0.02)
     }
     @Test fun runtimeToolLocalAndPointDefinitionsShareInvocationContext() {
-        val seed=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val seed=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
         val p=C4PointCapture.capture("seed",seed).pose
         val (r,c)=setup("""
             Function main
               Integer i
               Tool 0
-              Go JA(20,-20,35,20,25,-15)
+              Go JA(20,-20,35,20,-25,-15)
               For i=1 To 2
                 Call visit(i)
               Next
@@ -116,7 +116,7 @@ class EpsonRuntimeMotionTest {
 
     @Test fun deferredCartesianSingleStepCompletesAllSegmentsBeforeNextSourceAction() {
         val r=AppRuntimeFactory.createDefault().runtime
-        val seed=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val seed=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
         seed.values.forEachIndexed {i,v->r.dispatch(RuntimeCommand.SetJointValue(i,v))}
         val p=C4PointCapture.capture("seed",seed).pose
         val operands=listOf(p.x+30,p.y,p.z,p.rz,p.ry,p.rx).map {TaskNumericExpression.Number(it)}

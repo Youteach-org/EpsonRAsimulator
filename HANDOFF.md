@@ -1,3 +1,20 @@
+## Here/tool offsets checkpoint — 2026-12-30 (acceptance pending)
+
+Implemented native XY defaults R/A/NF/J4F0/J6F0 in static/runtime paths, current
+TCP Here capture at the coordinator execution boundary, TLX/Y/Z and TLU/V/W
+sequential tool-relative offsets. Numeric native-reference evidence is in
+here-tool-reference report; new UsbToolFrameInspection task captures/returns
+Here and traverses a tool-frame rectangle with local rotation. Original projects
+untouched; only owned RAUsbLab/Main.prg contains the new test.
+
+Final JVM1117:1116pass/1skip/0failure; APK build passed. Installation blocked by
+Android unauthorized after recovering offline ADB; user permission requested.
+Hardware acceptance remains pending and must not be claimed. Evidence in
+2026-12-30-here-tool-inspection report. Unsupported: nonprincipal winding,
+ambiguous singular captures (except measured all-zero capture), singular motion,
+@local conversion, extra axes and wider SPEL subset. Do not claim full parity.
+Exporter replaced after isolated native probes: PID35244, logs
+.work/here-tool-usb.*.log. USB remains default; no wireless fallback.
 ## Point expressions/configurations checkpoint — 19:48, 2026-12-30
 
 Implemented source point copying, +/- point arithmetic and XYZUVW adjustments;

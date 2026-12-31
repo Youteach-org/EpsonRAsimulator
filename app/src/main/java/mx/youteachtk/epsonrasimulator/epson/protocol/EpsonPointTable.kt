@@ -4,7 +4,7 @@ import mx.youteachtk.epsonrasimulator.domain.CartesianPose
 import java.util.Locale
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskPointConfiguration
 
-internal data class EpsonPointData(val pose: CartesianPose, val local: Int = 0, val label: String = "", val configuration: TaskPointConfiguration = TaskPointConfiguration())
+internal data class EpsonPointData(val pose: CartesianPose, val local: Int = 0, val label: String = "", val configuration: TaskPointConfiguration = TaskPointConfiguration.NATIVE_XY)
 
 /** Bounded native 2.0.0 point data. Never evaluates file contents or host paths. */
 internal object EpsonPointTable {

@@ -10,7 +10,7 @@ import org.junit.Test
 import java.util.Locale
 
 class EpsonProfiledMotionTest {
-    private val seed=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+    private val seed=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
     private val start=C4PointCapture.capture("start",seed).pose
     private fun xy(p:CartesianPose)=listOf(p.x,p.y,p.z,p.rz,p.ry,p.rx).joinToString(",") {String.format(Locale.ROOT,"%.9f",it)}
     private fun prepare(body:String):Pair<SharedRuntime,EpsonSourceProgramController> {

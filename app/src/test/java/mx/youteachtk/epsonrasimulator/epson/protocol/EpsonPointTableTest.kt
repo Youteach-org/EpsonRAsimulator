@@ -59,11 +59,11 @@ class EpsonPointTableTest {
     }
 
     @Test fun loadPointsReplaceAndMergeUseOnlyUploadedTables() {
-        val q=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val q=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
         val p=C4PointCapture.capture("seed",q).pose
         val xy=listOf(p.x,p.y,p.z,p.rz,p.ry,p.rx).joinToString(",")
         for(merge in listOf(false,true)) {
-            val source="Function main\nTool 0\nP8=XY($xy)\nLoadPoints \"robot1.pts\"${if(merge) ", Merge" else ""}\nGo JA(20,-20,35,20,25,-15)\nMove P8\nFend"
+            val source="Function main\nTool 0\nP8=XY($xy)\nLoadPoints \"robot1.pts\"${if(merge) ", Merge" else ""}\nGo JA(20,-20,35,20,-25,-15)\nMove P8\nFend"
             val(runtime,c)=controller(source,"sVersion=\"2.0.0\"\nnNumberOfPoints=0\n")
             assertTrue(c.open());assertEquals(merge,c.start(Any(),"main"))
             if(!merge) assertTrue(runtime.state.taskState.tasks.isEmpty())
@@ -105,10 +105,10 @@ class EpsonPointTableTest {
         assertFalse(c.open());assertFalse(c.isOpen);assertFalse(c.start(owner,"main"))
     }
     @Test fun sourceOverridesAndLocalDefinitionsDoNotLeakToNextEntry() {
-        val q=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val q=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
         val p=C4PointCapture.capture("seed",q).pose
         val xy=listOf(p.x,p.y,p.z,p.rz,p.ry,p.rx).joinToString(",")
-        val source="Function main\nTool 0\nLocal 1, XY(0,0,0,0,0,0)\nP1=XY($xy)/0\nGo JA(20,-20,35,20,25,-15)\nMove P1\nFend\nFunction nextRun\nTool 0\nMove P1\nFend"
+        val source="Function main\nTool 0\nLocal 1, XY(0,0,0,0,0,0)\nP1=XY($xy)/0\nGo JA(20,-20,35,20,-25,-15)\nMove P1\nFend\nFunction nextRun\nTool 0\nMove P1\nFend"
         val(runtime,c)=controller(source,fixture());assertTrue(c.open());assertTrue(c.start(Any(),"main"))
         repeat(500){runtime.dispatch(RuntimeCommand.AdvanceSimulation(50))}
         assertEquals(TaskStatus.FINISHED,runtime.state.taskState.tasks.values.single().status)
@@ -116,11 +116,11 @@ class EpsonPointTableTest {
         assertFalse(c.start(Any(),"nextRun"))
     }
     @Test fun updatingCoordinatesPreservesImportedLabel() {
-        val q=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val q=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
         val p=C4PointCapture.capture("seed",q).pose
         val xy=listOf(p.x,p.y,p.z,p.rz,p.ry,p.rx).joinToString(",")
         val table=fixture().replaceFirst("sLabel=\"\"","sLabel=\"Inspection\"")
-        val(runtime,c)=controller("Function main\nTool 0\nP1=XY($xy)/0\nGo JA(20,-20,35,20,25,-15)\nMove Inspection\nFend",table)
+        val(runtime,c)=controller("Function main\nTool 0\nP1=XY($xy)/0\nGo JA(20,-20,35,20,-25,-15)\nMove Inspection\nFend",table)
         assertTrue(c.open());assertTrue(c.start(Any(),"main"))
         val last=runtime.state.taskState.tasks.values.single().program.actions.filterIsInstance<SimAction.MoveJoints>().last().target
         val actual=C4PointCapture.capture("actual",last).pose

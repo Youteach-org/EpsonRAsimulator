@@ -39,7 +39,8 @@ internal object EpsonPointExpressionParser {
                 }
                 name.equals("P",true) -> TaskPointExpression.Base.Reference(operand(group()))
                 Regex("P\\d+",RegexOption.IGNORE_CASE).matches(name) -> TaskPointExpression.Base.Reference(operand(name.drop(1)))
-                name.equals("Here",true) || (at<source.length && source[at]=='(') -> error("Unsupported point base: $name")
+                name.equals("Here",true) -> TaskPointExpression.Base.Here
+                (at<source.length && source[at]=='(') -> error("Unsupported point base: $name")
                 else -> TaskPointExpression.Base.Reference(label=name)
             }
         }
@@ -62,8 +63,9 @@ internal object EpsonPointExpressionParser {
             } else {
                 require(op in "+-:") { "Unsupported point modifier" }
                 val saved=at;val name=identifier().uppercase();spaces()
-                if(name in listOf("X","Y","Z","U","V","W") && at<source.length && source[at]=='(') {
-                    adjustments.add(TaskPointExpression.Adjustment(listOf("X","Y","Z","U","V","W").indexOf(name),op,operand(group())))
+                if(name.removePrefix("TL") in listOf("X","Y","Z","U","V","W") && at<source.length && source[at]=='(') {
+                    require(!name.startsWith("TL") || op!=':') {"Absolute tool offsets are not supported"}
+                    adjustments.add(TaskPointExpression.Adjustment(listOf("X","Y","Z","U","V","W").indexOf(name.removePrefix("TL")),op,operand(group()),name.startsWith("TL")))
                 } else {
                     require(op!=':' && arithmetic==null && adjustments.isEmpty()) { "Unsupported point arithmetic sequence" }
                     baseOverrides=local to TaskPointConfiguration(hand,elbow,wrist)

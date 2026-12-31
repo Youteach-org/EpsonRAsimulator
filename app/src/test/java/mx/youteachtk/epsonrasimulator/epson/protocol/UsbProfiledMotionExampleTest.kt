@@ -18,9 +18,9 @@ class UsbProfiledMotionExampleTest {
         val source="""
             Function main
               Tool 0
-              P0 = XY(${xy(start)})
-              P1 = XY(${xy(start.copy(x=start.x+30))})
-              P2 = XY(${xy(start.copy(rz=start.rz+10))})
+              P0 = XY(${xy(start)})/R/A/F
+              P1 = XY(${xy(start.copy(x=start.x+30))})/R/A/F
+              P2 = XY(${xy(start.copy(rz=start.rz+10))})/R/A/F
               Out 9, 2
               Speed 50
               Go JA(20,-20,35,20,25,-15)

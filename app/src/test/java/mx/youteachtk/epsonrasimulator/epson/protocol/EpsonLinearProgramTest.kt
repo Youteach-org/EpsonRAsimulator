@@ -19,7 +19,7 @@ class EpsonLinearProgramTest {
     }
     private fun xy(p: CartesianPose)=listOf(p.x,p.y,p.z,p.rz,p.ry,p.rx).joinToString(",") {String.format(Locale.ROOT,"%.6f",it)}
     @Test fun pointsAndToolProduceStraightTcpPathThroughRuntime() {
-        val seed=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val seed=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
         val tool=SchoolGripper.config().toolTcp
         val start=C4PointCapture.capture("start",seed,tool).pose
         val end=start.copy(x=start.x+30,y=start.y+15)
@@ -30,7 +30,7 @@ class EpsonLinearProgramTest {
               TLSet 1, XY(${xy(tool)})
               P1 = XY(${xy(end)})
               SpeedS 10
-              Go JA(20,-20,35,20,25,-15)
+              Go JA(20,-20,35,20,-25,-15)
               Move P1
               On 74
             Fend
@@ -67,7 +67,7 @@ class EpsonLinearProgramTest {
         }
     }
     @Test fun rectangleExampleFinishesWithMountedToolAndSourcePoints() {
-        val q=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val q=JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
         val tool=SchoolGripper.config().toolTcp
         val p=C4PointCapture.capture("base",q,tool).pose
         val source="""
@@ -76,7 +76,7 @@ class EpsonLinearProgramTest {
               Off 75
               Tool 1
               SpeedS 10
-              Go JA(20,-20,35,20,25,-15)
+              Go JA(20,-20,35,20,-25,-15)
               Move P1
               On 73
               Move P2

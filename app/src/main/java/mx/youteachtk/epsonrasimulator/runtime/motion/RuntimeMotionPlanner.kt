@@ -10,13 +10,13 @@ import kotlin.math.*
 object RuntimeMotionPlanner {
  private fun index(v:Double,max:Int):Int {require(v.isFinite() && v==floor(v) && v in 0.0..max.toDouble());return v.toInt()}
  private fun pose(v:List<Double>):CartesianPose {require(v.size==6 && v.all {it.isFinite()});require(v.take(3).all {abs(it)<=2000} && v.drop(3).all {abs(it)<=360});return CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3])}
- fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap()):TaskMotionEnvironment {
+ fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap(),seed:JointState?=null):TaskMotionEnvironment {
   require(!c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)}
   return when(c.operation) {
    TaskMotionOperation.DEFINE_POINT -> {
     val pointIndex=c.index ?: index(v.first(),999)
     val coordinates=if(c.index==null) v.drop(1) else v
-    e.copy(points=e.points+(pointIndex to (c.pointExpression?.evaluate(v,e) ?: TaskMotionPoint(pose(coordinates),c.local ?: 0)).copy(label=e.points[pointIndex]?.label.orEmpty())))
+    e.copy(points=e.points+(pointIndex to (c.pointExpression?.evaluate(v,e,seed) ?: TaskMotionPoint(pose(coordinates),c.local ?: 0,configuration=TaskPointConfiguration.NATIVE_XY)).copy(label=e.points[pointIndex]?.label.orEmpty())))
    }
    TaskMotionOperation.DEFINE_TOOL -> {val tool=SimulationPoseTransforms.fromPose(pose(v));e.copy(tools=e.tools+(c.index!! to tool),tool=if(e.selectedTool==c.index) tool else e.tool)}
    TaskMotionOperation.DEFINE_LOCAL -> e.copy(locals=e.locals+(c.index!! to SimulationPoseTransforms.fromPose(pose(v))))
@@ -34,7 +34,7 @@ object RuntimeMotionPlanner {
  fun plan(c:TaskMotionCommand,e:TaskMotionEnvironment,variables:Map<String,Double>,io:IoState,seed:JointState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap()):List<SimAction.MoveJoints> {
   require(c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)};val duration=ceil(2000.0*100.0/e.speedPercent).toLong()
   val result=if(c.operation==TaskMotionOperation.GO_JOINTS) listOf(SimAction.MoveJoints(JointState(v.toList()).also {require(v.size==6 && v.indices.all {i->v[i].isFinite() && EpsonRobotCatalog.C4_A601S.joints[i].contains(v[i])})},duration)) else {
-   val point=c.pointExpression?.evaluate(v,e) ?: when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v));else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
+   val point=c.pointExpression?.evaluate(v,e,seed) ?: when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v),configuration=TaskPointConfiguration.NATIVE_XY);else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
    val frame=requireNotNull(e.locals[c.local ?: point.local]);val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)
    planCartesian(seed,e.tool,target,c.operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT),duration,e,c.rotation,point.configuration)
   }

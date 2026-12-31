@@ -17,7 +17,7 @@ internal object TrainingMotionRuntime {
         val task = requireNotNull(state.taskState.tasks[id]) { "Unknown task" }
         validateOutputAccess(state, id)
         if (id != mx.youteachtk.epsonrasimulator.runtime.training.UserTrainingSequence.TASK_ID &&
-            task.program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || (it is SimAction.ExecuteMotion && it.command.isMotion) }) return state
+            task.program.actions.none { it is SimAction.MoveJoints || it is SimAction.WaitForGripper || (it is SimAction.ExecuteMotion && (it.command.isMotion || it.command.requiresPose)) }) return state
         require(state.robotId == EpsonRobotCatalog.C4_A601S.id) { "Training motion currently supports C4 only" }
         require(state.motionOwner == null || state.motionOwner == id) { "Another task owns robot motion" }
         var start = state.jointState
@@ -117,6 +117,16 @@ internal object TrainingMotionRuntime {
                 )
                 return evaluate(next.copy(taskState = next.taskState.copy(tasks = next.taskState.tasks + (owner to completed))), budget)
             }
+        }
+        if(task.status==TaskStatus.WAITING && action is SimAction.ExecuteMotion && !action.command.isMotion && action.command.requiresPose) {
+            val updated=try {
+                val environment=RuntimeMotionPlanner.configure(task.motionEnvironment,action.command,task.numericValues,next.ioState,next.taskState.globalVariables,next.taskState.preservedVariables,task.localFrames,next.jointState)
+                task.copy(actionIndex=task.actionIndex+1,motionEnvironment=environment,waitingReason=null,
+                    status=if(task.actionIndex+1==task.program.actions.size) TaskStatus.FINISHED else if(next.motionSingleStep) TaskStatus.HALTED else TaskStatus.RUNNING)
+            } catch(failure:IllegalArgumentException) {
+                task.copy(status=TaskStatus.ABORTED,localFrames=emptyMap(),waitingReason=null,failureMessage=failure.message ?: "Here capture failed")
+            }
+            return evaluate(next.copy(taskState=next.taskState.copy(tasks=next.taskState.tasks+(owner to updated))),budget)
         }
         if(task.status==TaskStatus.WAITING && action is SimAction.ExecuteMotion && action.command.isMotion && task.pendingMotionPlan==null) {
             val planned=try {

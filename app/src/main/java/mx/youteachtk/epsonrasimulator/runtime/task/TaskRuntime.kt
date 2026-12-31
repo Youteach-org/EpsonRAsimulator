@@ -562,7 +562,7 @@ class TaskRuntime(
                     ?: return true
 
             return when (action) {
-                is SimAction.ExecuteMotion -> !action.command.isMotion
+                is SimAction.ExecuteMotion -> !action.command.isMotion && !action.command.requiresPose
                 is SimAction.MoveJoints, is SimAction.WaitForGripper -> false
                 is SimAction.WaitForInput ->
                     IoRuntime.input(
@@ -601,7 +601,7 @@ class TaskRuntime(
             return try { when (
                 val action = task.program.actions[task.actionIndex]
             ) {
-                is SimAction.ExecuteMotion -> if(action.command.isMotion) {
+                is SimAction.ExecuteMotion -> if(action.command.isMotion || action.command.requiresPose) {
                     task.copy(status=TaskStatus.WAITING,waitingReason=TaskWaitingReason.Motion,delayDeadlineMillis=null) to ioState
                 } else {
                     val environment=mx.youteachtk.epsonrasimulator.runtime.motion.RuntimeMotionPlanner.configure(task.motionEnvironment,action.command,task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)

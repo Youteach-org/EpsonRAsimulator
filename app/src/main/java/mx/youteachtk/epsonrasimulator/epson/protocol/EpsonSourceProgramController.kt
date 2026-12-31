@@ -224,7 +224,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                         val v=step.coordinates
                         val world=SimulationPoseTransforms.fromPose(CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3]))
                         val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*world
-                        val joints=requireNotNull(CartesianJogPath.solve(target,seed,tool,true))
+                        val joints=requireNotNull(C4ConfigurationIk.solve(target,seed,tool,TaskPointConfiguration.NATIVE_XY))
                         SimAction.MoveJoints(joints,step.durationMillis)
                     }
                 }

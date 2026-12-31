@@ -117,8 +117,8 @@ class EpsonConditionalSourceTest {
     }
 
     @Test fun cartesianContinuationIsPreplannedFromEachBranchOwnEndPose() {
-        val a = JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
-        val b = JointState(listOf(22.0,-20.0,35.0,20.0,25.0,-15.0))
+        val a = JointState(listOf(20.0,-20.0,35.0,20.0,-25.0,-15.0))
+        val b = JointState(listOf(22.0,-20.0,35.0,20.0,-25.0,-15.0))
         val pose = C4PointCapture.capture("a", a).pose
         val target = pose.copy(x = pose.x + 20, y = pose.y + 15)
         val xy = listOf(target.x,target.y,target.z,target.rz,target.ry,target.rx).joinToString(",")
