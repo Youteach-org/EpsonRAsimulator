@@ -212,7 +212,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                                 val frame=requireNotNull(locals[s.local ?: point.local])
                                 val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)
                                 val environment=TaskMotionEnvironment(tool=tool,linearSpeed=linearSpeed,linearAcceleration=linearAcceleration,linearDeceleration=linearDeceleration,rotationSpeed=rotationSpeed,rotationAcceleration=rotationAcceleration,rotationDeceleration=rotationDeceleration)
-                                val planned=RuntimeMotionPlanner.planCartesian(seed,tool,target,s.linear,step.durationMillis,environment,s.rot)
+                                val planned=RuntimeMotionPlanner.planCartesian(seed,tool,target,s.linear,step.durationMillis,environment,s.rot,point.configuration)
                                 resolvedCount+=planned.size;require(resolvedCount<=4096)
                                 result+=planned;seed=planned.last().target
                                 continue
@@ -245,7 +245,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 } else it
             }
         } catch(_:IllegalArgumentException) { return false }
-        val tables=pointTables.mapValues {(_,points)->points.mapValues {(_,point)->TaskMotionPoint(point.pose,point.local,point.label)}}
+        val tables=pointTables.mapValues {(_,points)->points.mapValues {(_,point)->TaskMotionPoint(point.pose,point.local,point.label,point.configuration)}}
         val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
         val environment=TaskMotionEnvironment(tool=SimulationPoseTransforms.fromPose(tcp),points=tables["robot1.pts"].orEmpty(),pointTables=tables,nativeSpeedFactor=speedFactor)
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function,initialMotionEnvironment=environment)

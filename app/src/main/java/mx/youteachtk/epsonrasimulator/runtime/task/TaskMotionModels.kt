@@ -6,15 +6,15 @@ enum class TaskMotionOperation {
  GO_JOINTS,GO_POSE,MOVE_POSE,GO_POINT,MOVE_POINT,DEFINE_POINT,DEFINE_TOOL,DEFINE_LOCAL,LOAD_POINTS,SELECT_TOOL,SPEED,SPEED_S,ACCEL_S,SPEED_R,ACCEL_R
 }
 data class TaskMotionCommand(val operation:TaskMotionOperation,val operands:List<TaskNumericExpression> = emptyList(),
- val index:Int?=null,val local:Int?=null,val name:String?=null,val rotation:Boolean=false,val merge:Boolean=false) {
+ val index:Int?=null,val local:Int?=null,val name:String?=null,val rotation:Boolean=false,val merge:Boolean=false,val pointExpression:TaskPointExpression?=null) {
  val isMotion:Boolean get()=operation in setOf(TaskMotionOperation.GO_JOINTS,TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE,TaskMotionOperation.GO_POINT,TaskMotionOperation.MOVE_POINT)
  init {
   operands.forEach {it.validate()};require(local==null || local in 0..15)
   require(!rotation || operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT))
   when(operation) {
    TaskMotionOperation.GO_JOINTS,TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE,TaskMotionOperation.DEFINE_TOOL,TaskMotionOperation.DEFINE_LOCAL -> require(operands.size==6)
-   TaskMotionOperation.DEFINE_POINT -> require(operands.size==if(index==null) 7 else 6)
-   TaskMotionOperation.GO_POINT,TaskMotionOperation.MOVE_POINT -> require((operands.size==1 && name==null) || (operands.isEmpty() && name!=null && name.length in 1..128))
+   TaskMotionOperation.DEFINE_POINT -> require(if(pointExpression!=null) operands.isNotEmpty() else operands.size==if(index==null) 7 else 6)
+   TaskMotionOperation.GO_POINT,TaskMotionOperation.MOVE_POINT -> require(pointExpression!=null || (operands.size==1 && name==null) || (operands.isEmpty() && name!=null && name.length in 1..128))
    TaskMotionOperation.ACCEL_S,TaskMotionOperation.ACCEL_R -> require(operands.size in 1..2)
    TaskMotionOperation.LOAD_POINTS -> require(operands.isEmpty() && name!=null && name.length in 1..128)
    else -> require(operands.size==1)
@@ -26,7 +26,7 @@ data class TaskMotionCommand(val operation:TaskMotionOperation,val operands:List
   }
  }
 }
-data class TaskMotionPoint(val pose:CartesianPose,val local:Int=0,val label:String="")
+data class TaskMotionPoint(val pose:CartesianPose,val local:Int=0,val label:String="",val configuration:TaskPointConfiguration=TaskPointConfiguration())
 data class TaskMotionEnvironment(
  val tool:Matrix4=Matrix4.identity(),val selectedTool:Int?=null,
  val tools:Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),val locals:Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),

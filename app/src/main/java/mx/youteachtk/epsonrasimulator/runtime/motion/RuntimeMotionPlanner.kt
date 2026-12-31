@@ -16,7 +16,7 @@ object RuntimeMotionPlanner {
    TaskMotionOperation.DEFINE_POINT -> {
     val pointIndex=c.index ?: index(v.first(),999)
     val coordinates=if(c.index==null) v.drop(1) else v
-    e.copy(points=e.points+(pointIndex to TaskMotionPoint(pose(coordinates),c.local ?: 0,e.points[pointIndex]?.label.orEmpty())))
+    e.copy(points=e.points+(pointIndex to (c.pointExpression?.evaluate(v,e) ?: TaskMotionPoint(pose(coordinates),c.local ?: 0)).copy(label=e.points[pointIndex]?.label.orEmpty())))
    }
    TaskMotionOperation.DEFINE_TOOL -> {val tool=SimulationPoseTransforms.fromPose(pose(v));e.copy(tools=e.tools+(c.index!! to tool),tool=if(e.selectedTool==c.index) tool else e.tool)}
    TaskMotionOperation.DEFINE_LOCAL -> e.copy(locals=e.locals+(c.index!! to SimulationPoseTransforms.fromPose(pose(v))))
@@ -34,16 +34,18 @@ object RuntimeMotionPlanner {
  fun plan(c:TaskMotionCommand,e:TaskMotionEnvironment,variables:Map<String,Double>,io:IoState,seed:JointState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap()):List<SimAction.MoveJoints> {
   require(c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)};val duration=ceil(2000.0*100.0/e.speedPercent).toLong()
   val result=if(c.operation==TaskMotionOperation.GO_JOINTS) listOf(SimAction.MoveJoints(JointState(v.toList()).also {require(v.size==6 && v.indices.all {i->v[i].isFinite() && EpsonRobotCatalog.C4_A601S.joints[i].contains(v[i])})},duration)) else {
-   val point=when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v));else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
+   val point=c.pointExpression?.evaluate(v,e) ?: when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v));else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
    val frame=requireNotNull(e.locals[c.local ?: point.local]);val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)
-   planCartesian(seed,e.tool,target,c.operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT),duration,e,c.rotation)
+   planCartesian(seed,e.tool,target,c.operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT),duration,e,c.rotation,point.configuration)
   }
   return result.map {scale(it,e.nativeSpeedFactor)}.also {require(it.size in 1..4096)}
  }
- fun planCartesian(seed:JointState,tool:Matrix4,target:Matrix4,linear:Boolean,durationMillis:Long,e:TaskMotionEnvironment,rotation:Boolean=false):List<SimAction.MoveJoints> {
-  if(!linear) return listOf(SimAction.MoveJoints(requireNotNull(CartesianJogPath.solve(target,seed,tool,true)) { "Unreachable Cartesian target" },durationMillis))
+ fun planCartesian(seed:JointState,tool:Matrix4,target:Matrix4,linear:Boolean,durationMillis:Long,e:TaskMotionEnvironment,rotation:Boolean=false,configuration:TaskPointConfiguration=TaskPointConfiguration()):List<SimAction.MoveJoints> {
+  if(!linear) return listOf(SimAction.MoveJoints(requireNotNull(if(configuration.isSpecified) C4ConfigurationIk.solve(target,seed,tool,configuration) else CartesianJogPath.solve(target,seed,tool,true)) { "Unreachable Cartesian target" },durationMillis))
+  require(!configuration.isSpecified || C4ConfigurationIk.matches(seed,configuration)) { "Move cannot change point configuration; use Go first" }
   val start=C4Kinematics.forward(seed.values).baseToTcp*tool
   val samples=CartesianLinearPath.plan(seed,tool,target);require(samples.size in 1..4096)
+  require(!configuration.isSpecified || samples.all {C4ConfigurationIk.matches(it.joints,configuration)}) { "Linear path leaves requested point configuration" }
   val distance=(target.translation-start.translation).length
   val duration=maxOf(1.0,distance*1000/e.linearSpeed)
   var profile=if(e.linearAcceleration!=null || rotation) {

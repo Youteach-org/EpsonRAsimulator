@@ -71,6 +71,7 @@ internal object EpsonRuntimeSourceCompiler {
    val prefix=s.prefix.trim().lowercase(java.util.Locale.ROOT)
    val captures=s.values.any {it.hasUserCall()}
    val values=s.values.map {numeric(it,f).let {v->if(captures) capture(v,f) else v}}
+   s.pointExpression?.let { return TaskMotionCommand(when(prefix) {"@point-set" -> TaskMotionOperation.DEFINE_POINT; "@point-move" -> TaskMotionOperation.MOVE_POINT; else -> TaskMotionOperation.GO_POINT},values,rotation=s.suffix=="ROT",pointExpression=it) }
    val scalar=mapOf("speed" to TaskMotionOperation.SPEED,"speeds" to TaskMotionOperation.SPEED_S,"speedr" to TaskMotionOperation.SPEED_R,"accels" to TaskMotionOperation.ACCEL_S,"accelr" to TaskMotionOperation.ACCEL_R,"tool" to TaskMotionOperation.SELECT_TOOL)
    scalar[prefix]?.let {return TaskMotionCommand(it,values)}
    val suffix=Regex("\\)(?:/(\\d+))?(?:\\s+(ROT))?",RegexOption.IGNORE_CASE).matchEntire(s.suffix)

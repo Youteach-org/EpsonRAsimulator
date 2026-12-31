@@ -1,3 +1,23 @@
+## Point expressions/configurations checkpoint — 19:48, 2026-12-30
+
+Implemented source point copying, +/- point arithmetic and XYZUVW adjustments;
+explicit arm/elbow/wrist flags now select matching C4 IK branches. .pts flags
+and zero winding constraints propagate through static/runtime execution. Native
+reference measurements corrected RHS precedence and hand-dependent wrist/elbow
+classification. See both 2026-12-30 configuration reports for evidence/limits.
+
+Full JVM:1108 tests,1107 pass/1 skip/0 failure. APK installed fast (0.947s).
+Actual RC+ USB compilation19:46:51 passed; Android task19:47:15–19:47:58 completed
+with byte9=55 and return pose(20,-20,35,20,25,-15). UsbPointStaircase changes both
+wrist and elbow configurations then follows calculated elevated points. Current
+owned RAUsbLab contains that task; no tasks running, RC+ USB selected. Original
+user projects untouched. Left-hand branches tested numerically, not Android.
+
+Next: align omitted source posture defaults with native XY defaults; extend
+Here/@local/tool-relative point expressions, nonzero winding and generic scene
+behavior. Existing unspecified source flags intentionally remain nearest-seed;
+do not claim native parity. Historical USB issue remains unresolved. No new EOF
+in the acceptance run after19:46:04. All previous checkpoints below historical.
 ## Indexed points checkpoint — 19:29, 2026-12-30
 
 P(expression)=XY(...) and Go/Move P(expression) now execute with runtime indices,

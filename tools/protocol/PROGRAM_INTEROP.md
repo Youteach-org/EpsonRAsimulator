@@ -342,11 +342,11 @@ updates coordinates/local while retaining an imported label.
   writes, locals and TCP definitions are per-start, not persistent calibration.
 - Parser limits: 1 MiB/table, 1000 records, ASCII, finite coordinates within
   +/-2000 mm and +/-360 degrees, Local 0..15, exact fields/counts and unique IDs.
-  Currently accepted native flags are nUndefined=448, nHand/nElbow/nWrist=1,
+  Currently accepted native flags are nUndefined=448, nHand/nElbow/nWrist in 1..2,
   nJ4Flag/nJ6Flag=0 and zero R/S/T. Other posture/external-axis variants fail
   explicitly instead of being silently reinterpreted. Labels are ASCII
   identifiers up to 64 characters, excluding reserved numeric Pn names.
-- Multi-point Local calibration, LocalClr, P(expr), persistent points/locals,
+- Multi-point Local calibration, LocalClr, persistent points/locals,
   SavePoints, general SPEL/.obj execution and physical calibration are not added.
 
 The new example is [UsbLocalTriangle.prg](examples/UsbLocalTriangle.prg), with
@@ -359,3 +359,26 @@ helper only defines/saves points; Android does not implement SavePoints. The
 actual triangle source contains no point assignments.
 See [validation status](../../docs/superpowers/reports/2026-12-20-android-point-tables.md).
 Syntax: [official SPEL+ reference](https://download.epson.biz/robots/ww/data/pdf/en/SPEL%2BRef75.pdf), LoadPoints and Local.
+
+
+## Point arithmetic and explicit C4 configurations (2026-12-30)
+
+Source assignment and Go/Move accept Pn, P(expression), imported labels and XY
+literals (four to six components), one point addition/subtraction, and XYZUVW
+adjustments such as +Z(height), -X(distance) and :Y(value). Expressions preserve
+the base point's metadata and do not mutate their source points. As measured on
+the native reference, modifiers after the right operand apply to that operand
+before addition/subtraction; the result retains the left operand's metadata.
+
+/R /L, /A /B and /NF /F constrain the C4 arm, elbow and wrist respectively.
+Go selects a matching bounded IK solution. Move rejects a branch change and
+checks the complete planned path before motion begins. Imported .pts flags are
+retained, including J4Flag/J6Flag zero winding constraints (-180,180]. Explicit
+configurations at singularities are conservatively rejected. Unspecified source
+flags retain the existing nearest-seed behavior; this is not complete native
+point/configuration parity. Nonzero winding flags, Here, @local conversion,
+tool-relative offsets, point products and extra axes remain unsupported.
+
+The isolated acceptance task is [UsbPointStaircase.prg](examples/UsbPointStaircase.prg).
+It combines Tool/Local, copied and calculated points, explicit configurations and
+an elevated staircase. See the dated report for actual Android acceptance.

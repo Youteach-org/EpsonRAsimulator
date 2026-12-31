@@ -17,7 +17,7 @@ Point1 {
 	nLocal=1
 	nHand=1
 	nElbow=1
-	nWrist=1
+	nWrist=2
 	nJ6Flag=0
 	nJ4Flag=0
 }
@@ -38,7 +38,7 @@ Point2 {
 	nLocal=1
 	nHand=1
 	nElbow=1
-	nWrist=1
+	nWrist=2
 	nJ6Flag=0
 	nJ4Flag=0
 }
@@ -59,7 +59,7 @@ Point3 {
 	nLocal=1
 	nHand=1
 	nElbow=1
-	nWrist=1
+	nWrist=2
 	nJ6Flag=0
 	nJ4Flag=0
 }
@@ -80,7 +80,7 @@ Point4 {
 	nLocal=1
 	nHand=1
 	nElbow=1
-	nWrist=1
+	nWrist=2
 	nJ6Flag=0
 	nJ4Flag=0
 }

@@ -2,8 +2,9 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 
 import mx.youteachtk.epsonrasimulator.domain.CartesianPose
 import java.util.Locale
+import mx.youteachtk.epsonrasimulator.runtime.task.TaskPointConfiguration
 
-internal data class EpsonPointData(val pose: CartesianPose, val local: Int = 0, val label: String = "")
+internal data class EpsonPointData(val pose: CartesianPose, val local: Int = 0, val label: String = "", val configuration: TaskPointConfiguration = TaskPointConfiguration())
 
 /** Bounded native 2.0.0 point data. Never evaluates file contents or host paths. */
 internal object EpsonPointTable {
@@ -33,14 +34,14 @@ internal object EpsonPointTable {
             val index=integer("nNumber");require(index in 0..999 && index !in result)
             require(integer("nUndefined")==448)
             require(listOf("rR","rS","rT").all {number(it)==0.0})
-            require(listOf("nHand","nElbow","nWrist").all {integer(it)==1})
+            val configuration=TaskPointConfiguration(integer("nHand"),integer("nElbow"),integer("nWrist"),integer("nJ4Flag"),integer("nJ6Flag"))
             require(integer("nJ6Flag")==0 && integer("nJ4Flag")==0)
             val local=integer("nLocal");require(local in 0..15)
             val label=quoted("sLabel");quoted("sDescription")
             require(label.isEmpty() || (Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(label) && !Regex("P[0-9]+",RegexOption.IGNORE_CASE).matches(label) && labels.add(label.lowercase(Locale.ROOT))))
             val v=listOf("rX","rY","rZ","rU","rV","rW").map(::number)
             require(v.take(3).all {kotlin.math.abs(it)<=2000} && v.drop(3).all {kotlin.math.abs(it)<=360})
-            result[index]=EpsonPointData(CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3]),local,label)
+            result[index]=EpsonPointData(CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3]),local,label,configuration)
         }
         require(at==lines.size)
         return result

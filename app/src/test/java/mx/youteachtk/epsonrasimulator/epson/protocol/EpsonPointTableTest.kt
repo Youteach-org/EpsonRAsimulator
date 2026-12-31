@@ -8,6 +8,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonPointTableTest {
+    @Test fun nativePostureFlagsAreRetainedAndInvalidFlagsRejected() {
+        val points=EpsonPointTable.parse(fixture().replace("nHand=1","nHand=2").replace("nElbow=1","nElbow=2").toByteArray())
+        assertEquals(TaskPointConfiguration(2,2,1,0,0),points.getValue(1).configuration)
+        for(field in listOf("nHand","nElbow","nWrist")) {
+            try { EpsonPointTable.parse(fixture().replace("$field=1","$field=3").toByteArray());fail("Accepted $field=3") }
+            catch(expected:IllegalArgumentException) { }
+        }
+    }
+    @Test fun importedOppositeWristRejectsLinearMotionWithoutPartialIo() {
+        val q=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
+        val world=SimulationPoseTransforms.fromPose(C4PointCapture.capture("seed",q).pose)
+        val point=SimulationPoseTransforms.fromPose(mx.youteachtk.epsonrasimulator.domain.CartesianPose(10.0,20.0,30.0,60.0,50.0,40.0))
+        val frame=SimulationPoseTransforms.toPose(world*point.inverseRigid())
+        val xy=listOf(frame.x,frame.y,frame.z,frame.rz,frame.ry,frame.rx).joinToString(",")
+        val(runtime,c)=controller("Function main\nTool 0\nLocal 1,XY($xy)\nGo JA(20,-20,35,20,25,-15)\nOn 73\nMove P1\nFend",fixture())
+        assertTrue(c.open());assertFalse(c.start(Any(),"main"));assertTrue(runtime.state.taskState.tasks.isEmpty())
+    }
     private fun fixture()=requireNotNull(javaClass.getResourceAsStream("/epson/points-v2.pts")).bufferedReader().readText()
     private fun controller(source:String,table:String):Pair<SharedRuntime,EpsonSourceProgramController> {
         val files=EpsonProjectFileStore();val o=Any();check(files.acquire(o))
@@ -30,7 +47,7 @@ class EpsonPointTableTest {
         val point=SimulationPoseTransforms.fromPose(mx.youteachtk.epsonrasimulator.domain.CartesianPose(10.0,20.0,30.0,60.0,50.0,40.0))
         val frame=SimulationPoseTransforms.toPose(world*point.inverseRigid())
         val v=listOf(frame.x,frame.y,frame.z,frame.rz,frame.ry,frame.rx).joinToString(",")
-        val(runtime,c)=controller("Function main\nTool 0\nLocal 1, XY($v)\nGo JA(20,-20,35,20,25,-15)\nMove P1\nFend",fixture())
+        val(runtime,c)=controller("Function main\nTool 0\nLocal 1, XY($v)\nGo JA(20,-20,35,20,25,-15)\nMove P1\nFend",fixture().replace("nWrist=1","nWrist=2"))
         assertTrue(c.open());assertTrue(c.start(Any(),"main"))
         val target=runtime.state.taskState.tasks.values.single().program.actions.filterIsInstance<SimAction.MoveJoints>().last().target
         val actual=SimulationPoseTransforms.fromPose(C4PointCapture.capture("actual",target).pose)
@@ -61,7 +78,7 @@ class EpsonPointTableTest {
         val frame=SimulationPoseTransforms.toPose(world*point.inverseRigid())
         val xy=listOf(frame.x,frame.y,frame.z,frame.rz,frame.ry,frame.rx).joinToString(",")
         val table=fixture().replaceFirst("sLabel=\"\"","sLabel=\"Inspection\"")
-        val(runtime,c)=controller("Function main\nTool 0\nLocal 2, XY($xy)\nGo JA(20,-20,35,20,25,-15)\nMove inspection /2\nFend",table)
+        val(runtime,c)=controller("Function main\nTool 0\nLocal 2, XY($xy)\nGo JA(20,-20,35,20,25,-15)\nMove inspection /2\nFend",table.replace("nWrist=1","nWrist=2"))
         assertTrue(c.open());assertTrue(c.start(Any(),"main"))
         val target=runtime.state.taskState.tasks.values.single().program.actions.filterIsInstance<SimAction.MoveJoints>().last().target
         val actual=SimulationPoseTransforms.fromPose(C4PointCapture.capture("actual",target).pose)
