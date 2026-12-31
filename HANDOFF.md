@@ -1,43 +1,96 @@
-## Partial points/editor checkpoint — implementation verified, Android acceptance in progress (2026-12-31)
+## Partial points/editor checkpoint — functional acceptance passed, direct USB reconnect remains open (2026-12-31 01:51 UTC-6)
 
 Current work implements independent coordinate/flag definitions, native partial .pts,
 RC+ editor queries/notifications, bounded bidirectional file transfer and committed
 point edits used by the next source run. Project GUID plus generation invalidate
 stale A→B→A views/downloads. Native Windows COM exported three generated files
 byte-for-byte (98,367/98,367/93,633 bytes); the download transfer checksum was the
-cause of error1553 and is now verified with the actual client. No cryptographic
-protection was involved. API24-compatible date handling retained.
+cause of error 1553 and is now verified with the actual client. No cryptographic
+protection was involved. API 24-compatible date handling retained.
 
-Full :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest passed:
-1284 discovered,1283 passed,1 skipped,0 failures/errors. Independent review found
-no remaining actionable issues. APK SHA256
-E3C9F89389ECF9B133D43E92910D36B26173AAC6900BF31459C0EC500FD96B1C
-fast-pushed56,215,386 bytes/0.981s; device hash matched; pm install Success.
-Actual editor GUI→Android read/edit/rerun acceptance is NOT yet complete.
+Implementation c6120e1, metadata parser fix 4d2c082 and upload preparation fix 63933f6
+are pushed to the authorized GitHub branch. File inventory
+0x236/0x237 is implemented; actual native API returned exact counts 5/2/0 with
+result 0 and subsequent byte-for-byte exports passed. See the project-enumeration
+report. Latest full unit+APK build passed: 1295 discovered, 1294 passed, 1 skipped,
+0 failures/errors; .work/gui-save-final-build.log, BUILD SUCCESSFUL in 1m22s.
+Independent review is clean; Android-test APK assembly passed earlier in this
+increment. Installed APK SHA256
+8C9D1423B6B725533EEF5997D91B2C281B94B96283E4905C2BD4AAF4417CFFA2
+fast-pushed 56,215,386 bytes in 0.884s; device hash matched, installation Success.
+These gates include both metadata and exact upload-preparation-mode corrections.
 
 User additionally reported screen sleep and repeated ADB authorization. Screen
 policy previously covered only a running RC+ server; visible Visual Lab without
 server lacked KEEP_SCREEN_ON on the actual tablet. It now stays awake for visible
-Visual Lab OR running server. JVM RED2→GREEN; Android UI test initially hit Compose
-idling timeout and its harness is being corrected. Do not claim hardware gate yet.
+Visual Lab OR running server. JVM RED 2→GREEN; corrected actual tablet UI test
+passed 1 test/4.089s (.work/screen-awake-android2.txt), verifying flag transitions
+and unchanged activity orientation. This is not a prolonged idle experiment.
 Repeated authorization remains unresolved: see the sanitized double-request report;
 no keys were regenerated, no permissions revoked, no daemon restarted this turn.
 
 Only owned RAUsbLab/Main.prg was replaced with UsbPartialPointInspection.prg after
 verifying its old contents exactly matched our UsbSavedLabelRoute.prg. Original
 programs untouched. RC+ froze opening the old point editor offline; the guarded
-owned process26132 was stopped and the app reopened on RAUsbLab. No task running.
-Current exporter PID42012, .work/partial-editor-usb.err.log; USB/default, Android
-serialR52R10FE27X online transport7. Recovery reported transport-ready00:25:28.
-Landscape settingsremain0/1. Never adb monkey. Do not create a second exporter.
+owned process 26132 was stopped and the app reopened on RAUsbLab. No task running.
+Normal bridge restored 01:28:05 as PID 12088, .work/partial-editor-final-usb.err.log;
+USB import/transport-ready 01:28:16. Temporary relay 38672 and experimental exporter
+36980 were removed after command-line verification; old PID 38420 is historical.
+ADB PID 40576 remains device/transport 7, without restart/key changes or a newly
+reported authorization prompt. RC+ was intentionally disconnected for installation.
+Its delayed editor finished X=90; RC+ PID 37528 was not closed or killed.
+Visual Lab USB server is active again at 01:33. Landscape settings remain 0/1.
+Never adb monkey. Do not create a second exporter.
 
-Next: finish screen UI test, restore Visual Lab server after instrumentation,
-connect RC+ USB, rebuild/run main of the new task, observe Android motion and
-editor SavePoints refresh, edit P299.X77→88/save, run runedit without rebuilding,
-verify output bytes9/10/11=63/4/88 (main62/4/77), reconnect/rerun. Then update
-acceptance/plan/inventory and push. Known remaining inventory now has28 numbered
-categories in docs/KNOWN-REMAINING.md, including legacy point migration and smooth
-project switching. Full SPEL/RC+ parity and permanent USB reliability not claimed.
+RC+ GUI Rebuild passed 00:51:38; main ran 00:52:30–40 and native I/O Monitor showed
+bytes 9/10/11=62/4/77. Late Android samples show only final joints
+(25,-25,40,40,-30,-25); do not claim intermediate trajectory observed.
+Editor lists robot1/partial_stage; robot1 P299 shows X=77, other coordinates blank.
+GUI edit X=88 then Save All 01:00:25 failed 4660 due additional editor metadata;
+that parser defect is fixed in installed 4d2c082. Native editor fills undefined
+coordinate/configuration defaults on editing this row; saved mask 384 is observed
+RC+ behavior, not a parser invention.
+
+GUI Rebuild passed 01:12:17. runedit 01:13:17–26 produced I/O 63/4/88. Android
+captured intermediate joints (22,-22,37.8,38.7,-30,-19.5), then final
+(25,-25,40,40,-30,-25). This historical run followed Rebuild.
+Save All X=89 failed 01:16:54; X=90 failed 01:26:42. The latter capture shows
+0x97 parameter 65537 (0x10001), length 35 → 4660; code accepted only parameter 1.
+Installed 63933f6 now accepts exactly modes 1 and 0x10001.
+
+Actual GUI edit P299.X 90→91 and Save All around 01:36/Ctrl+S 01:37:03 passed:
+transmission status robot1.pts, modified asterisk cleared, no 4660. The owned
+GUID's Android current.snapshot contains robot1.pts (2097 bytes), exact match
+to Windows and X=91; private evidence .work/gui-save91-snapshot.json.
+At that save check the latest compilation was 01:33:49. Android persistence
+was checked before Start. No manual Rebuild followed, but Start triggered an
+automatic compilation at 01:40:38; do not claim zero recompilation.
+
+GUI runedit at factor 25 ran 01:41:02–32 with native I/O 63/4/91. Android
+.work/partial-runedit91-motion.txt has 14 samples/9 distinct poses, including
+(5.3,-5.5,8.9,9.2,-7.1,-6.1), route (22.8,-21.3,36,25.6,-24.9,-6.4),
+(25.4,-34.8,61.3,28.4,-44.2,-15.3), (22.6,-37.2,65.5,24.3,-46.6,-7.8),
+then final (25,-25,40,40,-30,-25). Normal GUI execution, including auto-build,
+passed; absolute no-recompilation execution is not demonstrated.
+Direct RC+ reconnect failed 1807 at 01:45:31 while ADB stayed device. Detaching
+and reimporting only verified loopback USB/IP port 01 at 01:46:17 restored it
+without closing RC+ or Android. No task replay occurred. The saved snapshot hash
+remained d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58.
+Second GUI runedit 01:48:35–01:49:05 again returned 63/4/91, with changing Android
+poses and final home observed at 01:49:16. The nine-sample log is
+.work/partial-runedit91-reconnect-motion.txt. No new compile was reported in that
+second execution. The first edited run did include automatic compilation.
+
+Functional points/editor items 1/21 are accepted with this explicit transport
+limitation. Next: investigate native RC+ reconnect within one USB/IP import
+(item 29); greeting-on-TCP-accept is only a review hypothesis, not a proven cause.
+See docs/superpowers/reports/2026-12-31-partial-points-editor-acceptance.md and its
+sanitized evidence/2026-12-31/partial-editor-hardware.json. Keep IDs 1–29 in
+docs/KNOWN-REMAINING.md: two scoped closures and 27 remaining categories.
+Final checks: one ADB daemon 40576, RC+ 37528, exporter 12088; temporary capture
+processes absent. Android Awake, landscape 0/1, system stay-on false. Original
+program untouched; owned fixture hash unchanged during acceptance. Full SPEL/RC+
+parity, seamless reconnect and permanent USB reliability are not claimed.
 
 ## Saved points/labels checkpoint — accepted on Android, 2026-12-30 23:29 UTC-6
 
