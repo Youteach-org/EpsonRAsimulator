@@ -32,8 +32,11 @@ class EpsonNativePointDefaultsTest {
         val task=runtime.state.taskState.tasks.values.single()
         assertEquals(TaskPointConfiguration(1,1,1,0,0),task.motionEnvironment.points.getValue(0).configuration)
     }
-    @Test fun defaultLinearTargetDoesNotSilentlyKeepOppositeWrist() {
+    @Test fun nativeMoveKeepsContinuousWristDespiteDefaultPointFlag() {
         val(runtime,c)=setup("Go JA(20,-20,35,20,25,-15)\nMove XY(${xy()})")
-        assertTrue(c.open());assertFalse(c.start(Any(),"main"));assertTrue(runtime.state.taskState.tasks.isEmpty())
+        assertTrue(c.open());assertTrue(c.start(Any(),"main"))
+        repeat(300){runtime.dispatch(RuntimeCommand.AdvanceSimulation(50))}
+        val task=runtime.state.taskState.tasks.values.single();assertEquals(task.failureMessage,TaskStatus.FINISHED,task.status)
+        q.values.forEachIndexed {i,value->assertEquals(value,runtime.state.jointState[i],0.01)}
     }
 }

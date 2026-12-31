@@ -346,8 +346,8 @@ updates coordinates/local while retaining an imported label.
   nJ4Flag/nJ6Flag in 0..127 and zero R/S/T. Other posture/external-axis variants fail
   explicitly instead of being silently reinterpreted. Labels are ASCII
   identifiers up to 64 characters, excluding reserved numeric Pn names.
-- Multi-point Local calibration, LocalClr, persistent points/locals,
-  SavePoints, general SPEL/.obj execution and physical calibration are not added.
+- Persistent points/locals, SavePoints, general SPEL/.obj execution and physical
+  calibration are not added. Local calibration and clearing are covered below.
 
 The new example is [UsbLocalTriangle.prg](examples/UsbLocalTriangle.prg), with
 [its readable point data](examples/UsbLocalTriangle.pts.txt). The text fixture
@@ -371,8 +371,8 @@ the native reference, modifiers after the right operand apply to that operand
 before addition/subtraction; the result retains the left operand's metadata.
 
 /R /L, /A /B and /NF /F constrain the C4 arm, elbow and wrist respectively.
-Go selects a matching bounded IK solution. Move rejects a branch change and
-checks the complete planned path before motion begins. Imported .pts flags are
+Go selects a matching bounded IK solution. Move follows the continuous seed
+posture and checks the complete planned path before motion begins. Imported .pts flags are
 retained, including J4Flag/J6Flag winding constraints. Explicit
 configurations at singularities are conservatively rejected. XY source constructors now use native R/A/NF and zero winding defaults.
 Point products and extra axes remain unsupported. Here, tool-relative offsets,
@@ -426,13 +426,54 @@ attribute on source point expressions. The same fields are preserved from .pts
 and Here. Native half-turn boundaries are asymmetric: -360 maps to 2, -180 to 1,
 180 to 0 and 360 to 1. Metadata acceptance does not enlarge the C4 limits
 (J4 -200..200 degrees; J6 -360..360 degrees). Go must find a valid equivalent;
-unreachable requests fail. Move still rejects a change of configuration or
-winding during a linear segment; use Go to select the configuration first.
+unreachable requests fail. Move permits continuous winding-shell crossings and
+ignores target elbow/wrist/winding flags, while retaining actual continuous posture.
+An explicit incompatible hand is conservatively rejected.
 
 The example [UsbTiltedFixtureInspection.prg](examples/UsbTiltedFixtureInspection.prg)
 combines two tilted Locals, execution-time Here, winding selection and TLV/TLW
 rotations. See the [native measurements](../../docs/superpowers/reports/2026-12-30-local-winding-reference.md)
 and the [hardware acceptance report](../../docs/superpowers/reports/2026-12-30-local-winding-acceptance.md)
-for tested coverage. Local(n),
-multi-point calibration, J4Flag/J6Flag scalar functions/statements, LJM and
-automatic continuous-path winding transitions are not implemented by this increment.
+for tested coverage of that earlier increment. The extension below adds Local
+administration and least-joint motion; its hardware gate is tracked separately.
+
+## Local administration and least-joint motion — software verified, Android installed
+
+`Local n,point` (including numeric runtime n), direct coordinates, two labelled
+pairs `Local n,(pLocal1:pBase1),(pLocal2:pBase2)[,L|R][,BaseU]` and three-point
+`Local n,origin,xPoint,yPoint[,X|Y]` are supported. Pair slots require unmodified
+stored point references and local-side points must carry destination n. Base-side
+and 3D points are converted to base before calibration. Degenerate frames reject
+atomically. `Local(n)` returns stored metadata/coordinates; `LocalDef(n)` returns
+-1/0; `LocalClr n` removes the frame and succeeds if already undefined. These
+selectors truncate numeric values toward zero and require1..15.
+
+BaseU retains an independent arithmetic U offset and applies it only to planar
+input V=W=0, matching the native reference. Direct redefinition clears that
+correction. Existing coordinate bounds remain enforced.
+
+`J4Flag`/`J6Flag` numeric functions accept bare Here, empty parentheses, or a
+point argument. Setters `J4Flag Pn,value` and `J6Flag Pn,value` also accept indexed
+points/labels and evaluated values; values truncate,0..127 are stored,-1 resets0.
+Invalid flags leave prior data unchanged. `JA(...)` can construct stored points.
+
+`LJM(target[,reference[,mode]])` returns a point with flags chosen relative to
+reference (default Here), preserving target coordinates/Local. Modes1..4 follow
+the measured priority and reference-posture behavior. Empty middle arguments
+reject. `AutoLJM On/Off` enables selection for supported Go/Move, with bare numeric
+`AutoLJM` returning1/0. Configuration is per task/start. Exact180-degree tie
+selection is deterministic but full native tie parity is not established.
+
+Move uses continuous joints, including half-turn shell crossings; destination
+wrist/elbow/winding metadata does not force a branch jump. Existing path,
+physical-limit and collision checks remain active. Ambiguous singular reference
+poses remain conservative except the verified exact-current-pose case.
+Display-only forms (`Local n`, flag statements without a value) remain outside
+source execution; use the functions for reads.
+
+[UsbCalibratedWindingInspection.prg](examples/UsbCalibratedWindingInspection.prg)
+passes the guarded runtime tests and is loaded in the owned Windows test project.
+The APK is installed, but actual RC+ GUI compile/run on Android is **pending**
+after Computer Use was stopped with Escape. See the
+[acceptance record](../../docs/superpowers/reports/2026-12-30-local-admin-acceptance.md)
+and [native measurements](../../docs/superpowers/reports/2026-12-30-local-admin-reference.md).

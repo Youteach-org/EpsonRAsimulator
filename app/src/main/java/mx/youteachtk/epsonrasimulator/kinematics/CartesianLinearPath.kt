@@ -6,7 +6,7 @@ import kotlin.math.*
 /** Straight TCP position, shortest relative rotation, bounded joint-chord error. */
 internal object CartesianLinearPath {
     data class Sample(val joints:JointState,val fraction:Double)
-    fun plan(seed:JointState,tool:Matrix4,target:Matrix4):List<Sample> {
+    fun plan(seed:JointState,tool:Matrix4,target:Matrix4,refineEndpoint:((JointState)->JointState)?=null):List<Sample> {
         val start=C4Kinematics.forward(seed.values).baseToTcp*tool
         val delta=target.translation-start.translation
         require(delta.length<=500.0)
@@ -26,7 +26,10 @@ internal object CartesianLinearPath {
         val result=mutableListOf<Sample>();var solves=0
         fun segment(q:JointState,lo:Double,hi:Double,depth:Int):JointState {
             require(depth<16 && result.size<512 && ++solves<=1024 && !Thread.currentThread().isInterrupted)
-            val end=requireNotNull(CartesianJogPath.solve(pose(hi),q,tool,true))
+            val solved=requireNotNull(CartesianJogPath.solve(pose(hi),q,tool,true))
+            val end=if(hi==1.0 && refineEndpoint!=null) refineEndpoint(solved).also {exact->
+                require(exact.values.indices.all {abs(exact[it]-solved[it])<=0.02}) { "Endpoint refinement cannot change the continuous joint solution" }
+            } else solved
             val radians=q.values.zip(end.values).sumOf {(a,b)->abs(a-b)}*PI/180
             if(reach*radians*radians/8>0.02 || radians*radians/8>0.0001) {
                 val mid=(lo+hi)/2

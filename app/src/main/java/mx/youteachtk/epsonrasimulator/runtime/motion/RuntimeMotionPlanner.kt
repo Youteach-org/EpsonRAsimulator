@@ -12,6 +12,7 @@ object RuntimeMotionPlanner {
  private fun pose(v:List<Double>):CartesianPose {require(v.size==6 && v.all {it.isFinite()});require(v.take(3).all {abs(it)<=2000} && v.drop(3).all {abs(it)<=360});return CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3])}
  fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap(),seed:JointState?=null):TaskMotionEnvironment {
   require(!c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)}
+  if(c.operation in TaskFrameOperations.operations) return TaskFrameOperations.configure(e,c,v,seed)
   return when(c.operation) {
    TaskMotionOperation.DEFINE_POINT -> {
     val pointIndex=c.index ?: index(v.first(),999)
@@ -19,7 +20,7 @@ object RuntimeMotionPlanner {
     e.copy(points=e.points+(pointIndex to (c.pointExpression?.evaluate(v,e,seed) ?: TaskMotionPoint(pose(coordinates),c.local ?: 0,configuration=TaskPointConfiguration.NATIVE_XY)).copy(label=e.points[pointIndex]?.label.orEmpty())))
    }
    TaskMotionOperation.DEFINE_TOOL -> {val tool=SimulationPoseTransforms.fromPose(pose(v));e.copy(tools=e.tools+(c.index!! to tool),tool=if(e.selectedTool==c.index) tool else e.tool)}
-   TaskMotionOperation.DEFINE_LOCAL -> e.copy(locals=e.locals+(c.index!! to SimulationPoseTransforms.fromPose(pose(v))))
+   TaskMotionOperation.DEFINE_LOCAL -> LocalFrameOperations.define(e,c.index!!,TaskMotionPoint(pose(v)))
    TaskMotionOperation.SELECT_TOOL -> {val n=index(v.single(),15);e.copy(selectedTool=n,tool=requireNotNull(e.tools[n]) { "Undefined tool" })}
    TaskMotionOperation.SPEED -> e.copy(speedPercent=index(v.single(),100).also {require(it>0)})
    TaskMotionOperation.SPEED_S -> e.copy(linearSpeed=v.single().also {require(it in 0.1..2000.0)})
@@ -34,18 +35,27 @@ object RuntimeMotionPlanner {
  fun plan(c:TaskMotionCommand,e:TaskMotionEnvironment,variables:Map<String,Double>,io:IoState,seed:JointState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap()):List<SimAction.MoveJoints> {
   require(c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)};val duration=ceil(2000.0*100.0/e.speedPercent).toLong()
   val result=if(c.operation==TaskMotionOperation.GO_JOINTS) listOf(SimAction.MoveJoints(JointState(v.toList()).also {require(v.size==6 && v.indices.all {i->v[i].isFinite() && EpsonRobotCatalog.C4_A601S.joints[i].contains(v[i])})},duration)) else {
-   val point=c.pointExpression?.evaluate(v,e,seed) ?: when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v),configuration=TaskPointConfiguration.NATIVE_XY);else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
-   val frame=requireNotNull(e.locals[c.local ?: point.local]);val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)
+   var point=c.pointExpression?.evaluate(v,e,seed) ?: when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v),configuration=TaskPointConfiguration.NATIVE_XY);else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
+   if(c.local!=null) point=point.copy(local=c.local)
+   if(e.autoLjm) point=C4LeastJointMotion.convert(point,null,e,seed)
+   val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*SimulationPoseTransforms.fromPose(LocalFrameOperations.toBase(e,point))
    planCartesian(seed,e.tool,target,c.operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT),duration,e,c.rotation,point.configuration)
   }
   return result.map {scale(it,e.nativeSpeedFactor)}.also {require(it.size in 1..4096)}
  }
  fun planCartesian(seed:JointState,tool:Matrix4,target:Matrix4,linear:Boolean,durationMillis:Long,e:TaskMotionEnvironment,rotation:Boolean=false,configuration:TaskPointConfiguration=TaskPointConfiguration()):List<SimAction.MoveJoints> {
   if(!linear) return listOf(SimAction.MoveJoints(requireNotNull(if(configuration.isSpecified) C4ConfigurationIk.solve(target,seed,tool,configuration) else CartesianJogPath.solve(target,seed,tool,true)) { "Unreachable Cartesian target" },durationMillis))
-  require(!configuration.isSpecified || C4ConfigurationIk.matches(seed,configuration)) { "Move cannot change point configuration; use Go first" }
+  // Native Move follows the current elbow/wrist posture and ignores the target's
+  // wrist, elbow and winding flags. Winding shells may change along that path.
+  val posture=C4ConfigurationIk.configuration(seed)
+  require(configuration.hand==null || configuration.hand==posture.hand) { "Move cannot change hand posture; use Go first" }
   val start=C4Kinematics.forward(seed.values).baseToTcp*tool
-  val samples=CartesianLinearPath.plan(seed,tool,target);require(samples.size in 1..4096)
-  require(!configuration.isSpecified || samples.all {C4ConfigurationIk.matches(it.joints,configuration)}) { "Linear path leaves requested point configuration" }
+  val samples=CartesianLinearPath.plan(seed,tool,target) {continuous->
+   // Reconstruct exact endpoint shells from the same continuous solution. Native
+   // Move ignores stored winding flags, so they cannot request a full-turn jump.
+   C4ConfigurationIk.solve(target,continuous,tool,posture) ?: continuous
+  };require(samples.size in 1..4096)
+  require(samples.all {C4ConfigurationIk.matches(it.joints,posture)}) { "Linear path leaves the current point posture" }
   val distance=(target.translation-start.translation).length
   val duration=maxOf(1.0,distance*1000/e.linearSpeed)
   var profile=if(e.linearAcceleration!=null || rotation) {

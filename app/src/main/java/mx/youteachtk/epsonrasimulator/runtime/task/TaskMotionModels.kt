@@ -3,16 +3,23 @@ import mx.youteachtk.epsonrasimulator.domain.CartesianPose
 import mx.youteachtk.epsonrasimulator.kinematics.Matrix4
 
 enum class TaskMotionOperation {
- GO_JOINTS,GO_POSE,MOVE_POSE,GO_POINT,MOVE_POINT,DEFINE_POINT,DEFINE_TOOL,DEFINE_LOCAL,LOAD_POINTS,SELECT_TOOL,SPEED,SPEED_S,ACCEL_S,SPEED_R,ACCEL_R
+ GO_JOINTS,GO_POSE,MOVE_POSE,GO_POINT,MOVE_POINT,DEFINE_POINT,DEFINE_TOOL,DEFINE_LOCAL,LOAD_POINTS,SELECT_TOOL,SPEED,SPEED_S,ACCEL_S,SPEED_R,ACCEL_R,
+ SET_LOCAL,CLEAR_LOCAL,SET_J4FLAG,SET_J6FLAG,SET_AUTOLJM,READ_J4FLAG,READ_J6FLAG,READ_AUTOLJM,READ_LOCALDEF
 }
 data class TaskMotionCommand(val operation:TaskMotionOperation,val operands:List<TaskNumericExpression> = emptyList(),
- val index:Int?=null,val local:Int?=null,val name:String?=null,val rotation:Boolean=false,val merge:Boolean=false,val pointExpression:TaskPointExpression?=null) {
- val requiresPose:Boolean get()=pointExpression?.requiresPose==true
+ val index:Int?=null,val local:Int?=null,val name:String?=null,val rotation:Boolean=false,val merge:Boolean=false,val pointExpression:TaskPointExpression?=null,
+ val pointArguments:List<TaskPointExpression> = emptyList(),val options:String="") {
+ val isQuery:Boolean get()=operation in setOf(TaskMotionOperation.READ_J4FLAG,TaskMotionOperation.READ_J6FLAG,TaskMotionOperation.READ_AUTOLJM,TaskMotionOperation.READ_LOCALDEF)
+ val requiresPose:Boolean get()=pointExpression?.requiresPose==true || pointArguments.any {it.requiresPose}
  val isMotion:Boolean get()=operation in setOf(TaskMotionOperation.GO_JOINTS,TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE,TaskMotionOperation.GO_POINT,TaskMotionOperation.MOVE_POINT)
  init {
   operands.forEach {it.validate()};require(local==null || local in 0..15)
   require(!rotation || operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT))
   when(operation) {
+   TaskMotionOperation.SET_LOCAL -> require(operands.isNotEmpty() && pointArguments.size in setOf(1,3,4))
+   TaskMotionOperation.SET_J4FLAG,TaskMotionOperation.SET_J6FLAG -> require(operands.isNotEmpty() && pointExpression!=null)
+   TaskMotionOperation.READ_J4FLAG,TaskMotionOperation.READ_J6FLAG -> require(pointExpression!=null && !name.isNullOrBlank())
+   TaskMotionOperation.READ_AUTOLJM -> require(operands.isEmpty() && !name.isNullOrBlank())
    TaskMotionOperation.GO_JOINTS,TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE,TaskMotionOperation.DEFINE_TOOL,TaskMotionOperation.DEFINE_LOCAL -> require(operands.size==6)
    TaskMotionOperation.DEFINE_POINT -> require(if(pointExpression!=null) operands.isNotEmpty() else operands.size==if(index==null) 7 else 6)
    TaskMotionOperation.GO_POINT,TaskMotionOperation.MOVE_POINT -> require(pointExpression!=null || (operands.size==1 && name==null) || (operands.isEmpty() && name!=null && name.length in 1..128))
@@ -33,8 +40,9 @@ data class TaskMotionEnvironment(
  val tools:Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),val locals:Map<Int,Matrix4> = mapOf(0 to Matrix4.identity()),
  val points:Map<Int,TaskMotionPoint> = emptyMap(),val pointTables:Map<String,Map<Int,TaskMotionPoint>> = emptyMap(),
  val speedPercent:Int=100,val linearSpeed:Double=100.0,val linearAcceleration:Double?=null,val linearDeceleration:Double?=null,
- val rotationSpeed:Double?=null,val rotationAcceleration:Double?=null,val rotationDeceleration:Double?=null,val nativeSpeedFactor:Int=100
+ val rotationSpeed:Double?=null,val rotationAcceleration:Double?=null,val rotationDeceleration:Double?=null,val nativeSpeedFactor:Int=100,
+ val localDefinitions:Map<Int,TaskMotionPoint> = emptyMap(),val localUOffsets:Map<Int,Double> = emptyMap(),val autoLjm:Boolean=false
 ) {
  companion object {val DEFAULT=TaskMotionEnvironment()}
- fun snapshot()=copy(tools=tools.toMap(),locals=locals.toMap(),points=points.toMap(),pointTables=pointTables.mapValues {it.value.toMap()})
+ fun snapshot()=copy(tools=tools.toMap(),locals=locals.toMap(),localDefinitions=localDefinitions.toMap(),localUOffsets=localUOffsets.toMap(),points=points.toMap(),pointTables=pointTables.mapValues {it.value.toMap()})
 }

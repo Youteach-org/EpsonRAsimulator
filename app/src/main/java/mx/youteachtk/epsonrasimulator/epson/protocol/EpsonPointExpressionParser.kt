@@ -2,23 +2,40 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 
 import mx.youteachtk.epsonrasimulator.runtime.task.*
 
-/** Bounded SPEL point arithmetic, separate from scalar expression parsing. */
+/** Bounded point expressions and shared numeric operand ordering. */
 internal object EpsonPointExpressionParser {
-    fun parse(line: String, numeric: (String) -> EpsonNumericExpression): EpsonStructuredSource.Statement.Command? {
-        val assignment = Regex("^(P\\d+|P\\s*\\([^=]+\\))\\s*=\\s*(.+)$", RegexOption.IGNORE_CASE).matchEntire(line)
-        val motion = Regex("^(Go|Move)\\s+(.+)$", RegexOption.IGNORE_CASE).matchEntire(line)
-        if (assignment == null && motion == null) return null
-        var source = assignment?.groupValues?.get(2) ?: motion!!.groupValues[2]
-        if (source.trimStart().startsWith("JA(", true) || source.trimStart().startsWith("JA (", true)) return null
-        val values = mutableListOf<EpsonNumericExpression>()
-        fun operand(text: String): Int { values.add(numeric(text)); return values.lastIndex }
-        if (assignment != null) {
-            val lhs = assignment.groupValues[1]
-            operand(if (lhs.contains('(')) lhs.substringAfter('(').substringBeforeLast(')') else lhs.drop(1))
+    fun split(text:String,delimiter:Char=','):List<String> {
+        require(text.length<=8192);val result=mutableListOf<String>();var nesting=0;var start=0
+        text.forEachIndexed {i,c->when(c) {
+            '('->{nesting++;require(nesting<=32)}
+            ')'->{nesting--;require(nesting>=0)}
+            delimiter->if(nesting==0){result.add(text.substring(start,i).trim());start=i+1;require(result.size<32)}
+        }}
+        require(nesting==0);result.add(text.substring(start).trim());return result
+    }
+    fun parse(line:String,numeric:(String)->EpsonNumericExpression):EpsonStructuredSource.Statement.Command? {
+        val assignment=Regex("^(P\\d+|P\\s*\\([^=]+\\))\\s*=\\s*(.+)$",RegexOption.IGNORE_CASE).matchEntire(line)
+        val motion=Regex("^(Go|Move)\\s+(.+)$",RegexOption.IGNORE_CASE).matchEntire(line)
+        if(assignment==null && motion==null) return null
+        var source=assignment?.groupValues?.get(2) ?: motion!!.groupValues[2]
+        if(motion!=null && Regex("^JA\\s*\\(",RegexOption.IGNORE_CASE).containsMatchIn(source.trimStart())) return null
+        val values=mutableListOf<EpsonNumericExpression>()
+        if(assignment!=null) {
+            val lhs=assignment.groupValues[1]
+            values.add(numeric(if(lhs.contains('(')) lhs.substringAfter('(').substringBeforeLast(')') else lhs.drop(1)))
         }
-        val rotation = Regex("\\s+ROT$", RegexOption.IGNORE_CASE).containsMatchIn(source)
-        if (rotation) { require(motion?.groupValues?.get(1).equals("Move", true)); source = source.replace(Regex("\\s+ROT$",RegexOption.IGNORE_CASE), "") }
-        var literalSix = false
+        val rotation=Regex("\\s+ROT$",RegexOption.IGNORE_CASE).containsMatchIn(source)
+        if(rotation){require(motion?.groupValues?.get(1).equals("Move",true));source=source.replace(Regex("\\s+ROT$",RegexOption.IGNORE_CASE),"")}
+        val expression=value(source,numeric,values)
+        val first=expression.base;val modifiers=expression.modifiers
+        val simple=modifiers.isEmpty() || (modifiers.size==1 && modifiers.single().let {it is TaskPointExpression.LocalModifier && !it.convert})
+        val literalSix=Regex("^XY\\s*\\((.*)\\)(?:/\\d+)?$",RegexOption.IGNORE_CASE).matchEntire(source)?.let {split(it.groupValues[1]).size==6}==true
+        if(expression.arithmetic==null && simple && ((first is TaskPointExpression.Base.Coordinates && literalSix) || (motion!=null && first is TaskPointExpression.Base.Reference))) return null
+        return EpsonStructuredSource.Statement.Command(if(assignment!=null) "@point-set" else if(motion!!.groupValues[1].equals("Move",true)) "@point-move" else "@point-go",values,if(rotation) "ROT" else "",expression)
+    }
+    fun value(source:String,numeric:(String)->EpsonNumericExpression,values:MutableList<EpsonNumericExpression>,depth:Int=0):TaskPointExpression {
+        require(depth<16 && source.length in 1..8192)
+        fun operand(text:String):Int {values.add(numeric(text));require(values.size<=128);return values.lastIndex}
         var at = 0
         fun spaces() { while (at < source.length && source[at].isWhitespace()) at++ }
         fun identifier(): String { spaces(); val begin=at; while(at<source.length && (source[at].isLetterOrDigit() || source[at]=='_')) at++; require(at>begin); return source.substring(begin,at) }
@@ -33,14 +50,23 @@ internal object EpsonPointExpressionParser {
                 name.equals("XY",true) -> {
                     val text=group();var depth=0;var begin=0;val args=mutableListOf<String>()
                     text.forEachIndexed { i,c -> when(c) {'('->depth++; ')'->depth--; ','->if(depth==0){args.add(text.substring(begin,i));begin=i+1}} }
-                    args.add(text.substring(begin));require(args.size in 4..6);literalSix=args.size==6
+                    args.add(text.substring(begin));require(args.size in 4..6)
                     while(args.size<6) args.add("0")
                     TaskPointExpression.Base.Coordinates(args.map(::operand))
                 }
                 name.equals("P",true) -> TaskPointExpression.Base.Reference(operand(group()))
                 Regex("P\\d+",RegexOption.IGNORE_CASE).matches(name) -> TaskPointExpression.Base.Reference(operand(name.drop(1)))
                 name.equals("Here",true) -> TaskPointExpression.Base.Here
-                (at<source.length && source[at]=='(') -> error("Unsupported point base: $name")
+                name.equals("Local",true) -> TaskPointExpression.Base.Local(operand(group()))
+                name.equals("JA",true) -> TaskPointExpression.Base.Joints(split(group()).also {require(it.size==6)}.map(::operand))
+                name.equals("LJM",true) -> {
+                    val args=split(group());require(args.size in 1..3 && args.none {it.isBlank()})
+                    val point=value(args[0],numeric,values,depth+1)
+                    val reference=args.getOrNull(1)?.takeIf {it.isNotBlank()}?.let {value(it,numeric,values,depth+1)}
+                    val mode=args.getOrNull(2)?.let(::operand)
+                    TaskPointExpression.Base.LeastJoint(point,reference,mode)
+                }
+                (at<source.length && source[at]=='(') -> throw IllegalArgumentException("Unsupported point base: $name")
                 else -> TaskPointExpression.Base.Reference(label=name)
             }
         }
@@ -83,12 +109,6 @@ internal object EpsonPointExpressionParser {
                 }
             }
         }
-        val expression=TaskPointExpression(first,arithmetic,modifiers,rightModifiers)
-        // Preserve existing static expansion and rejection timing for the original syntax.
-        val simpleModifiers=modifiers.isEmpty() || (modifiers.size==1 && modifiers.single().let {it is TaskPointExpression.LocalModifier && !it.convert})
-        if(arithmetic==null && simpleModifiers &&
-            ((first is TaskPointExpression.Base.Coordinates && literalSix) ||
-             (motion!=null && first is TaskPointExpression.Base.Reference))) return null
-        return EpsonStructuredSource.Statement.Command(if(assignment!=null) "@point-set" else if(motion!!.groupValues[1].equals("Move",true)) "@point-move" else "@point-go",values,if(rotation) "ROT" else "",expression)
+        return TaskPointExpression(first,arithmetic,modifiers,rightModifiers)
     }
 }

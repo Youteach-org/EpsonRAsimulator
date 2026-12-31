@@ -6,6 +6,9 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskMathFunction
 
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
+    data class MotionQuery(val operation:mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation,val operands:List<EpsonNumericExpression>,val point:mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression?=null):EpsonNumericExpression {
+        override fun value(variables:Map<String,Double>):Double=throw IllegalArgumentException("Point/configuration query requires runtime execution")
+    }
     data class Intrinsic(val function:TaskMathFunction,val arguments:List<EpsonNumericExpression>):EpsonNumericExpression {
         override fun value(variables:Map<String,Double>)=function.evaluate(arguments.map {it.value(variables)})
     }
@@ -19,6 +22,7 @@ internal sealed interface EpsonNumericExpression {
         override fun value(variables: Map<String,Double>): Double = throw IllegalArgumentException("Function call requires runtime execution")
     }
     fun hasUserCall(): Boolean = when(this) {
+        is MotionQuery -> true // Requires ordered execution just like a side-effecting user call.
         is Intrinsic -> arguments.any {it.hasUserCall()}
         is UpperBound -> dimension.hasUserCall()
         is Indexed -> indices.any {it.hasUserCall()}
@@ -49,6 +53,7 @@ internal sealed interface EpsonNumericExpression {
         }
     }
     fun runtime(scope: String, variables: Map<String,Double> = emptyMap(), globals:Set<String> = emptySet()): TaskNumericExpression = when(this) {
+        is MotionQuery -> throw IllegalArgumentException("Point/configuration query must be lowered to runtime instructions")
         is Intrinsic -> TaskNumericExpression.Intrinsic(function,arguments.map {it.runtime(scope,variables,globals)})
         is UpperBound -> throw IllegalArgumentException("UBound must be lowered to runtime metadata")
         is Indexed -> {require(name in globals);TaskNumericExpression.GlobalElement(name,indices.map {it.runtime(scope,variables,globals)})}
@@ -72,7 +77,7 @@ internal sealed interface EpsonNumericExpression {
     fun knownValue(variables: Map<String,Double>): Double? {
         fun known(item: EpsonNumericExpression): Boolean = when(item) {
             is Intrinsic -> item.arguments.all(::known)
-            is UpperBound, is Indexed, is Input, is Output, is UserCall -> false
+            is MotionQuery, is UpperBound, is Indexed, is Input, is Output, is UserCall -> false
             is Number -> true
             is Variable -> item.name in variables
             is Binary -> known(item.a) && known(item.b)
@@ -97,6 +102,22 @@ internal sealed interface EpsonNumericExpression {
                 val name=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
                 require(name!=null); at+=name.value.length
                 val key=name.value.lowercase(Locale.ROOT)
+                if(key in setOf("j4flag","j6flag")) {
+                    val operands=mutableListOf<EpsonNumericExpression>()
+                    var pointSource="Here"
+                    if(take('(')) {
+                        val start=at;var nesting=1
+                        while(at<source.length && nesting>0){when(source[at]){'('->nesting++;')'->nesting--};at++}
+                        require(nesting==0);pointSource=source.substring(start,at-1).trim().ifEmpty {"Here"}
+                    }
+                    val point=EpsonPointExpressionParser.value(pointSource,{parse(it,names)},operands)
+                    return MotionQuery(if(key=="j4flag") mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation.READ_J4FLAG else mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation.READ_J6FLAG,operands,point)
+                }
+                if(key=="autoljm") return MotionQuery(mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation.READ_AUTOLJM,emptyList())
+                if(key=="localdef" && take('(')) {
+                    val index=sum(depth+1);require(take(')'))
+                    return MotionQuery(mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation.READ_LOCALDEF,listOf(index))
+                }
                 if(key=="ubound" && take('(')) {
                     skip();val array=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
                     require(array!=null);at+=array.value.length;val arrayName=array.value.lowercase(Locale.ROOT);require(arrayName in names)

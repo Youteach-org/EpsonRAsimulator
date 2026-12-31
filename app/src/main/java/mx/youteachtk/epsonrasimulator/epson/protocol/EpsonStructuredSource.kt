@@ -16,12 +16,12 @@ internal object EpsonStructuredSource {
         data class OutputByte(val port: EpsonNumericExpression,val expression: EpsonNumericExpression): Statement
         data class Loop(val name: String,val start: EpsonNumericExpression,val end: EpsonNumericExpression,
             val step: EpsonNumericExpression,val body: List<Statement>): Statement
-        data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String="",val pointExpression:TaskPointExpression?=null): Statement
+        data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String="",val pointExpression:TaskPointExpression?=null,val pointArguments:List<TaskPointExpression> = emptyList()): Statement
         data class Call(val name: String,val arguments: List<EpsonNumericExpression> = emptyList(),val explicitArguments: Boolean = false): Statement
         data class Conditional(val condition: EpsonInputCondition,
             val yes: List<Statement>, val no: List<Statement>): Statement
     }
-    private val intrinsicNames=setOf("in","out","sw","ubound","abs","sin","cos","sqr","atan2")
+    private val intrinsicNames=setOf("in","out","sw","ubound","abs","sin","cos","sqr","atan2","localdef","j4flag","j6flag","autoljm")
     private fun numericType(name:String)=TaskNumericType.valueOf(name.uppercase(Locale.ROOT))
     private fun variableType(name:String)=SpelVariableType.valueOf(name.uppercase(Locale.ROOT))
     private class NeedsRuntime: RuntimeException()
@@ -145,6 +145,7 @@ internal object EpsonStructuredSource {
                 require(SpelVariableStore(SpelVariableLifetime.LOCAL).declare(*arrays.values.toTypedArray()).numericCellCount+types.size<=2000)
                 fun register(value: EpsonNumericExpression) {
                     when(value) {
+                        is EpsonNumericExpression.MotionQuery -> value.operands.forEach(::register)
                         is EpsonNumericExpression.Indexed -> {val d=requireNotNull(arrays[value.name] ?: globals[value.name]);require(value.name !in types && d.upperBounds.size==value.indices.size && value.indices.isNotEmpty());value.indices.forEach(::register)}
                         is EpsonNumericExpression.UpperBound -> {val d=requireNotNull(arrays[value.name] ?: globals[value.name]);require(value.name !in types && d.upperBounds.isNotEmpty());register(value.dimension)}
                         is EpsonNumericExpression.Variable -> if(value.name !in types) require((arrays[value.name] ?: globals.getValue(value.name)).upperBounds.isEmpty())
@@ -231,6 +232,8 @@ internal object EpsonStructuredSource {
                             require(indices.size==(arrays[name] ?: globals.getValue(name)).upperBounds.size && (globalAssign.groups[2]==null)==indices.isEmpty())
                             result.add(Statement.AssignGlobal(name,indices,expr(globalAssign.groupValues[3])));continue
                         }
+                        val frameStatement=EpsonFrameStatementParser.parse(line,::expr)
+                        if(frameStatement!=null) {result.add(frameStatement);continue}
                         val pointExpression=EpsonPointExpressionParser.parse(line,::expr)
                         if(pointExpression!=null) {result.add(pointExpression);continue}
                         val assign=assignment.matchEntire(line)
@@ -358,7 +361,7 @@ internal object EpsonStructuredSource {
                                 emitAssign(s.name,TaskNumericExpression.Number(variables.getValue(s.name)))
                             }
                             is Statement.Command -> {
-                                if(s.pointExpression!=null) throw NeedsRuntime()
+                                if(s.pointExpression!=null || s.prefix.startsWith('@')) throw NeedsRuntime()
                                 val values=s.values.map {(it.knownValue(variables) ?: throw NeedsRuntime()).also {v->require(v.isFinite())}}
                                 fun number(v: Double)=if(v==floor(v) && kotlin.math.abs(v)<1e15) v.toLong().toString() else v.toString()
                                 output.append(s.prefix).append(values.joinToString(",",transform=::number)).append(s.suffix).append('\n')
@@ -378,7 +381,7 @@ internal object EpsonStructuredSource {
                     is Statement.Assign -> it.expression.hasUserCall()
                     is Statement.OutputByte -> it.port.hasUserCall() || it.expression.hasUserCall()
                     is Statement.Call -> it.explicitArguments || it.arguments.isNotEmpty()
-                    is Statement.Command -> it.pointExpression!=null || it.prefix.trim().equals("P(",true) ||
+                    is Statement.Command -> it.prefix.startsWith('@') || it.pointExpression!=null || it.prefix.trim().equals("P(",true) ||
                         Regex("(Go|Move) P\\(",RegexOption.IGNORE_CASE).matches(it.prefix) || it.values.any {v -> v.hasUserCall()}
                     is Statement.Loop -> it.start.hasUserCall() || it.end.hasUserCall() || it.step.hasUserCall() || containsRuntimeControl(it.body)
                     is Statement.Conditional -> hasCalls(it.condition) || containsRuntimeControl(it.yes) || containsRuntimeControl(it.no)

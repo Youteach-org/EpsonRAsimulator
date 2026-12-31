@@ -120,9 +120,16 @@ internal object TrainingMotionRuntime {
         }
         if(task.status==TaskStatus.WAITING && action is SimAction.ExecuteMotion && !action.command.isMotion && action.command.requiresPose) {
             val updated=try {
+                if(action.command.isQuery) {
+                    val values=action.command.operands.map {it.value(task.numericValues,next.ioState,next.taskState.globalVariables,next.taskState.preservedVariables,task.localFrames)}
+                    val value=TaskFrameOperations.query(task.motionEnvironment,action.command,values,next.jointState)
+                    task.copy(actionIndex=task.actionIndex+1,numericValues=task.numericValues+(requireNotNull(action.command.name) to value),waitingReason=null,
+                        status=if(task.actionIndex+1==task.program.actions.size) TaskStatus.FINISHED else if(next.motionSingleStep) TaskStatus.HALTED else TaskStatus.RUNNING)
+                } else {
                 val environment=RuntimeMotionPlanner.configure(task.motionEnvironment,action.command,task.numericValues,next.ioState,next.taskState.globalVariables,next.taskState.preservedVariables,task.localFrames,next.jointState)
                 task.copy(actionIndex=task.actionIndex+1,motionEnvironment=environment,waitingReason=null,
                     status=if(task.actionIndex+1==task.program.actions.size) TaskStatus.FINISHED else if(next.motionSingleStep) TaskStatus.HALTED else TaskStatus.RUNNING)
+                }
             } catch(failure:IllegalArgumentException) {
                 task.copy(status=TaskStatus.ABORTED,localFrames=emptyMap(),waitingReason=null,failureMessage=failure.message ?: "Here capture failed")
             }

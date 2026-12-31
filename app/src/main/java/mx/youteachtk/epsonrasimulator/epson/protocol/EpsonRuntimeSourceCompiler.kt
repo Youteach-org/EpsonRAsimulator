@@ -38,6 +38,12 @@ internal object EpsonRuntimeSourceCompiler {
   }
   private fun reference(name:String,f:Frame)=TaskArrayReference(name,localScope=if(name in f.definition.arrays) f.scope else null,preserved=name in preserved && name !in f.definition.arrays)
   private fun numeric(v:EpsonNumericExpression,f:Frame):TaskNumericExpression=when(v) {
+   is EpsonNumericExpression.MotionQuery -> {
+    val operands=v.operands.map {capture(numeric(it,f),f)}
+    val result="${f.scope}:@query${nextId++}"
+    emit(SimAction.ExecuteMotion(TaskMotionCommand(v.operation,operands,name=result,pointExpression=v.point)))
+    TaskNumericExpression.Variable(result)
+   }
    is EpsonNumericExpression.Intrinsic -> TaskNumericExpression.Intrinsic(v.function,v.arguments.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
    is EpsonNumericExpression.Indexed -> TaskNumericExpression.StoredElement(reference(v.name,f),v.indices.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
    is EpsonNumericExpression.UpperBound -> TaskNumericExpression.ArrayUpperBound(reference(v.name,f),numeric(v.dimension,f))
@@ -71,6 +77,9 @@ internal object EpsonRuntimeSourceCompiler {
    val prefix=s.prefix.trim().lowercase(java.util.Locale.ROOT)
    val captures=s.values.any {it.hasUserCall()}
    val values=s.values.map {numeric(it,f).let {v->if(captures) capture(v,f) else v}}
+   val frameOperations=mapOf("@local" to TaskMotionOperation.SET_LOCAL,"@localclr" to TaskMotionOperation.CLEAR_LOCAL,"@autoljm" to TaskMotionOperation.SET_AUTOLJM,"@j4flag" to TaskMotionOperation.SET_J4FLAG,"@j6flag" to TaskMotionOperation.SET_J6FLAG)
+   frameOperations[prefix]?.let {operation -> return TaskMotionCommand(operation,values,pointExpression=if(prefix in setOf("@j4flag","@j6flag")) s.pointArguments.single() else null,
+       pointArguments=if(prefix=="@local") s.pointArguments else emptyList(),options=s.suffix)}
    s.pointExpression?.let { return TaskMotionCommand(when(prefix) {"@point-set" -> TaskMotionOperation.DEFINE_POINT; "@point-move" -> TaskMotionOperation.MOVE_POINT; else -> TaskMotionOperation.GO_POINT},values,rotation=s.suffix=="ROT",pointExpression=it) }
    val scalar=mapOf("speed" to TaskMotionOperation.SPEED,"speeds" to TaskMotionOperation.SPEED_S,"speedr" to TaskMotionOperation.SPEED_R,"accels" to TaskMotionOperation.ACCEL_S,"accelr" to TaskMotionOperation.ACCEL_R,"tool" to TaskMotionOperation.SELECT_TOOL)
    scalar[prefix]?.let {return TaskMotionCommand(it,values)}

@@ -22,14 +22,17 @@ class EpsonPointTableTest {
             catch(expected:IllegalArgumentException) { }
         }
     }
-    @Test fun importedOppositeWristRejectsLinearMotionWithoutPartialIo() {
+    @Test fun importedOppositeWristDoesNotOverrideContinuousMovePosture() {
         val q=JointState(listOf(20.0,-20.0,35.0,20.0,25.0,-15.0))
         val world=SimulationPoseTransforms.fromPose(C4PointCapture.capture("seed",q).pose)
         val point=SimulationPoseTransforms.fromPose(mx.youteachtk.epsonrasimulator.domain.CartesianPose(10.0,20.0,30.0,60.0,50.0,40.0))
         val frame=SimulationPoseTransforms.toPose(world*point.inverseRigid())
         val xy=listOf(frame.x,frame.y,frame.z,frame.rz,frame.ry,frame.rx).joinToString(",")
         val(runtime,c)=controller("Function main\nTool 0\nLocal 1,XY($xy)\nGo JA(20,-20,35,20,25,-15)\nOn 73\nMove P1\nFend",fixture())
-        assertTrue(c.open());assertFalse(c.start(Any(),"main"));assertTrue(runtime.state.taskState.tasks.isEmpty())
+        assertTrue(c.open());assertTrue(c.start(Any(),"main"))
+        repeat(300){runtime.dispatch(RuntimeCommand.AdvanceSimulation(50))}
+        val task=runtime.state.taskState.tasks.values.single();assertEquals(task.failureMessage,TaskStatus.FINISHED,task.status)
+        q.values.forEachIndexed {i,value->assertEquals(value,runtime.state.jointState[i],0.01)}
     }
     private fun fixture()=requireNotNull(javaClass.getResourceAsStream("/epson/points-v2.pts")).bufferedReader().readText()
     private fun controller(source:String,table:String):Pair<SharedRuntime,EpsonSourceProgramController> {

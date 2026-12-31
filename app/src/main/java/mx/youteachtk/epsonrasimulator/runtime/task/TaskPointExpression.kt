@@ -4,6 +4,7 @@ import mx.youteachtk.epsonrasimulator.domain.CartesianPose
 import kotlin.math.floor
 import mx.youteachtk.epsonrasimulator.domain.JointState
 import mx.youteachtk.epsonrasimulator.kinematics.*
+import mx.youteachtk.epsonrasimulator.runtime.motion.LocalFrameOperations
 
 /** Operand positions refer to the command's already evaluated numeric values. */
 data class TaskPointExpression(
@@ -12,11 +13,19 @@ data class TaskPointExpression(
     val modifiers: List<Modifier> = emptyList(),
     val rightModifiers: List<Modifier> = emptyList()
 ) {
-    val requiresPose:Boolean get()=base==Base.Here || arithmetic?.second==Base.Here
+    val requiresPose:Boolean get()=needsPose(base) || arithmetic?.second?.let(::needsPose)==true
+    private fun needsPose(b:Base):Boolean = when(b) {
+        Base.Here -> true
+        is Base.LeastJoint -> true // Explicit stored Here may need the exact current singular pose.
+        else -> false
+    }
     sealed interface Base {
         data object Here:Base
         data class Reference(val operand: Int? = null, val label: String? = null): Base
         data class Coordinates(val operands: List<Int>): Base
+        data class Joints(val operands:List<Int>):Base
+        data class Local(val operand:Int):Base
+        data class LeastJoint(val point:TaskPointExpression,val reference:TaskPointExpression?,val mode:Int?):Base
     }
     sealed interface Modifier
     data class Adjustment(val axis: Int, val operation: Char, val operand: Int,val toolRelative:Boolean=false): Modifier
@@ -25,8 +34,28 @@ data class TaskPointExpression(
     }
     data class ConfigurationModifier(val flags:TaskPointConfiguration): Modifier
 
+    internal fun snapshot(depth:Int=0):TaskPointExpression {
+        require(depth<=32) {"Point expression nesting exceeds its budget"}
+        fun copyBase(b:Base):Base=when(b) {
+            is Base.Coordinates -> b.copy(operands=java.util.Collections.unmodifiableList(b.operands.toList()))
+            is Base.Joints -> b.copy(operands=java.util.Collections.unmodifiableList(b.operands.toList()))
+            is Base.LeastJoint -> b.copy(point=b.point.snapshot(depth+1),reference=b.reference?.snapshot(depth+1))
+            else -> b
+        }
+        return copy(base=copyBase(base),arithmetic=arithmetic?.let {it.first to copyBase(it.second)},
+            modifiers=java.util.Collections.unmodifiableList(modifiers.toList()),rightModifiers=java.util.Collections.unmodifiableList(rightModifiers.toList()))
+    }
+
     fun evaluate(values: List<Double>, environment: TaskMotionEnvironment, seed:JointState?=null): TaskMotionPoint {
         fun resolve(base: Base): TaskMotionPoint = when (base) {
+            is Base.Local -> LocalFrameOperations.point(environment,LocalFrameOperations.checkedIndex(values[base.operand]))
+            is Base.Joints -> {
+                val q=JointState(base.operands.map {values[it]}.also {require(it.size==6 && it.all {a->a.isFinite() && kotlin.math.abs(a)<=23040})})
+                val pose=SimulationPoseTransforms.toPose(SimulationFrames.cadToSimulationTransform*C4Kinematics.forward(q.values).baseToTcp*environment.tool)
+                TaskMotionPoint(pose,configuration=if(q.values.all {kotlin.math.abs(it)<1e-9}) TaskPointConfiguration.NATIVE_XY else C4ConfigurationIk.captureConfiguration(q))
+            }
+            is Base.LeastJoint -> C4LeastJointMotion.convert(base.point.evaluate(values,environment,seed),base.reference?.evaluate(values,environment,seed),environment,seed,
+                base.mode?.let {values[it].also {v->require(v.isFinite())}.toInt()} ?: 1)
             Base.Here -> {
                 val q=requireNotNull(seed) {"Here requires the current robot pose"}
                 val pose=SimulationPoseTransforms.toPose(SimulationFrames.cadToSimulationTransform*C4Kinematics.forward(q.values).baseToTcp*environment.tool)
@@ -50,9 +79,8 @@ data class TaskPointExpression(
             for(modifier in modifiers) when(modifier) {
                 is LocalModifier -> {
                     if(modifier.convert) {
-                        val source=requireNotNull(environment.locals[result.local]) {"Undefined source Local ${result.local}"}
-                        val destination=requireNotNull(environment.locals[modifier.index]) {"Undefined destination Local ${modifier.index}"}
-                        setPose(SimulationPoseTransforms.toPose(destination.inverseRigid()*source*SimulationPoseTransforms.fromPose(fromCoordinates(adjusted))))
+                        val basePose=LocalFrameOperations.toBase(environment,result.copy(pose=fromCoordinates(adjusted)))
+                        setPose(LocalFrameOperations.fromBase(environment,basePose,modifier.index))
                     }
                     result=result.copy(local=modifier.index)
                 }

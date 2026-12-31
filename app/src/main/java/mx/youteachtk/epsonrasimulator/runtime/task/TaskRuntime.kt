@@ -251,7 +251,8 @@ class TaskRuntime(
                         actions = program.actions.map { action ->
                             when(action) {
                                 is SimAction.MoveJoints -> action.copy(target=JointState(action.target.values.toList()))
-                                is SimAction.ExecuteMotion -> action.copy(command=action.command.copy(operands=java.util.Collections.unmodifiableList(action.command.operands.map {it.snapshot()})))
+                                is SimAction.ExecuteMotion -> action.copy(command=action.command.copy(operands=java.util.Collections.unmodifiableList(action.command.operands.map {it.snapshot()}),
+                                    pointExpression=action.command.pointExpression?.snapshot(),pointArguments=java.util.Collections.unmodifiableList(action.command.pointArguments.map {it.snapshot()})))
                                 is SimAction.EnterLocalFrame -> action.copy(declarations=java.util.Collections.unmodifiableList(action.declarations.toList()))
                                 is SimAction.AssignArray -> action.copy(indices=java.util.Collections.unmodifiableList(action.indices.map {it.snapshot()}),expression=action.expression.snapshot())
                                 is SimAction.ResizeArray -> action.copy(bounds=java.util.Collections.unmodifiableList(action.bounds.map {it.snapshot()}))
@@ -604,8 +605,14 @@ class TaskRuntime(
                 is SimAction.ExecuteMotion -> if(action.command.isMotion || action.command.requiresPose) {
                     task.copy(status=TaskStatus.WAITING,waitingReason=TaskWaitingReason.Motion,delayDeadlineMillis=null) to ioState
                 } else {
+                    if(action.command.isQuery) {
+                        val values=action.command.operands.map {it.value(task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)}
+                        val value=mx.youteachtk.epsonrasimulator.runtime.motion.TaskFrameOperations.query(task.motionEnvironment,action.command,values,null)
+                        task.copy(status=TaskStatus.RUNNING,actionIndex=task.actionIndex+1,numericValues=task.numericValues+(requireNotNull(action.command.name) to value),waitingReason=null,delayDeadlineMillis=null) to ioState
+                    } else {
                     val environment=mx.youteachtk.epsonrasimulator.runtime.motion.RuntimeMotionPlanner.configure(task.motionEnvironment,action.command,task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)
                     task.copy(status=TaskStatus.RUNNING,actionIndex=task.actionIndex+1,motionEnvironment=environment,waitingReason=null,delayDeadlineMillis=null) to ioState
+                    }
                 }
                 is SimAction.JumpTo -> task.copy(status=TaskStatus.RUNNING, actionIndex=action.targetIndex, waitingReason=null,delayDeadlineMillis=null) to ioState
                 is SimAction.BranchTo -> task.copy(status=TaskStatus.RUNNING, actionIndex=if(action.condition.matches(ioState,task.numericValues,globals.store,globals.preserved,task.localFrames)) task.actionIndex+1 else action.falseTargetIndex,waitingReason=null,delayDeadlineMillis=null) to ioState
