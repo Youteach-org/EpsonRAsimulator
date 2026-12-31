@@ -1,4 +1,4 @@
-## Here/tool offsets checkpoint — 2026-12-30 (acceptance pending)
+## Here/tool offsets checkpoint — 20:37, 2026-12-30 (accepted on Android)
 
 Implemented native XY defaults R/A/NF/J4F0/J6F0 in static/runtime paths, current
 TCP Here capture at the coordinator execution boundary, TLX/Y/Z and TLU/V/W
@@ -7,14 +7,31 @@ here-tool-reference report; new UsbToolFrameInspection task captures/returns
 Here and traverses a tool-frame rectangle with local rotation. Original projects
 untouched; only owned RAUsbLab/Main.prg contains the new test.
 
-Final JVM1117:1116pass/1skip/0failure; APK build passed. Installation blocked by
-Android unauthorized after recovering offline ADB; user permission requested.
-Hardware acceptance remains pending and must not be claimed. Evidence in
-2026-12-30-here-tool-inspection report. Unsupported: nonprincipal winding,
+Final JVM1117:1116pass/1skip/0failure; APK build passed and fast installation
+succeeded (56,624,559 bytes/0.945s, pm install Success). Actual RC+ USB compile
+20:31:53 passed; Android task20:32:27-20:32:42 completed with byte9=56 and pose
+(20,-20,35,20,-25,-15). Recompiled20:36:13 after testing the launch command,
+repeated20:36:59-20:37:14 and verified the same final pose. Evidence in
+docs/superpowers/reports/2026-12-30-here-tool-inspection.md. Unsupported: nonprincipal winding,
 ambiguous singular captures (except measured all-zero capture), singular motion,
 @local conversion, extra axes and wider SPEL subset. Do not claim full parity.
 Exporter replaced after isolated native probes: PID35244, logs
 .work/here-tool-usb.*.log. USB remains default; no wireless fallback.
+
+Never launch with adb monkey: its cleanup resets rotation and releases the
+user's lock. Use tools/windows-usb/Start-AndroidSimulator.ps1; its single-top
+activity launch preserves the open Visual Lab and current pose. The initial
+plain am-start candidate created a fresh screen/stopped the server; that test
+was corrected and the RC+ session restored before repeating acceptance. Final
+launcher test preserved all six nonzero joints, RC+ SIM and rotation settings
+accelerometer_rotation=0/user_rotation=1 (landscape locked). No app orientation
+override was added. Current RAUsbLab contains UsbToolFrameInspection; Android
+server active, USB selected, no task running. Original user programs untouched.
+
+Scope of this checkpoint complete; next backlog remains @local conversion,
+nonprincipal winding and broader general SPEL/scene support. TLV/TLW have
+numerical/software coverage, not physical movement acceptance in this task.
+Do not claim full RC+ parity or permanent repair of earlier USB drops.
 ## Point expressions/configurations checkpoint — 19:48, 2026-12-30
 
 Implemented source point copying, +/- point arithmetic and XYZUVW adjustments;

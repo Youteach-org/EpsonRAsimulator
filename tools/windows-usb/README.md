@@ -94,6 +94,17 @@ Python tests are self-contained and require no generated profile, driver or robo
 
 Android acceptance now includes RC+ GUI build/download and Run-window main:
 the owned RAUsbLab source completed actual six-joint movement on Android 13.
+To open the app from Windows without releasing the user's rotation lock:
+
+```powershell
+./tools/windows-usb/Start-AndroidSimulator.ps1 -Adb <adb.exe> -Serial <tablet-serial>
+```
+
+This explicitly starts MainActivity with `--activity-single-top`, reusing the
+active screen. It does not change rotation settings or force an orientation.
+Do not use `adb shell monkey` to open the simulator: Monkey's cleanup resets
+rotation and releases its lock. See the [hardware and launch checks](../../docs/superpowers/reports/2026-12-30-here-tool-inspection.md).
+
 Use the foreground Android connection panel to start port 10001, then forward
 the cable connection before importing the virtual USB device:
 
