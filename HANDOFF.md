@@ -1,42 +1,44 @@
-## Local administration/winding checkpoint - 22:32, 2026-12-30
+## Local administration/winding checkpoint - accepted on Android, 2026-12-30
 
-Implementation is committed/pushed as f2aed9c. The Android APK is installed.
-Actual RC+ GUI Rebuild passed at22:23:42 UTC-6, but execution is STILL PENDING:
-ADB dropped at22:24:12 before Start. The user has explicitly authorized RC+.
-This is now an Android transport blocker, not a Computer Use authorization gate.
+The requested Local and winding increment is implemented and hardware-accepted.
+RC+ GUI Rebuild passed22:32:13 UTC-6 and ran the isolated main22:32:38-22:33:06
+through the USB bridge on the real Android tablet. Live tablet joint samples
+show the calibrated figure, continuous J4/J6 crossing through180 to190, and
+return to final joints(20,-20,35,170,-25,170). Native RC+ I/O Monitor confirmed
+byte9=58 and bytes10/11=11. No task is running; RC+ remains selected on USB.
 
 Implemented Local(n)/LocalDef/LocalClr, dynamic/direct/pair/3D calibration and
 BaseU, J4Flag/J6Flag functions/setters, LJM modes1..4, AutoLJM, continuous Move
 winding crossings and endpoint refinement. Point arguments snapshot recursively.
 Read the native reference and acceptance reports for semantics and limitations.
 
-Final full build:1177 discovered,1176 passed,1 skipped,0 failures/errors;1m5s.
+Full build before this hardware-only acceptance:1177 discovered,1176 passed,
+1 skipped,0 failures/errors;1m5s. No production code changed afterward.
 APK SHA256 DB1E3C4119727D00347CEAE34F0BEB2CAD1AC3ABEC0009546B7E918C3F64EED1.
 Fast ADB transfer56,635,205 bytes/0.977s, device hash matched, pm install Success.
-Single-top launch preserved accelerometer_rotation=0/user_rotation=1. Only owned
-RAUsbLab/Main.prg contains repository UsbCalibratedWindingInspection.prg.
-Original user programs remain untouched. No task is running.
+The single-top launcher and actual post-run settings preserved horizontal lock:
+accelerometer_rotation=0/user_rotation=1. Only owned RAUsbLab/Main.prg contains
+repository UsbCalibratedWindingInspection.prg; original user programs untouched.
 
-Next hardware gate: recover ADB, reconnect RC+ USB, rebuild if needed, run main,
-observe the calibrated figure and J4/J6 continuous crossing170->190, confirm
-RC+ byte9=58, bytes10/11=11 and final joints(20,-20,35,170,-25,170). The guarded
-runtime test passes this task; that does not replace Android hardware acceptance.
+The previous ADB blocker was recovered after the user's physical reconnection.
+Transport-ready22:31:42; no new EOF during the accepted compile/run/result check.
+Earlier drops22:24:12/22:27:10 are recorded and their underlying cause is not
+claimed fixed. No wireless fallback, key regeneration, permission revocation,
+driver installation, data wipe or device reboot was performed for this run.
+Existing exporter logs are .work/local-winding-usb.err.log; do not duplicate it.
+The earlier attempted PID9104 failed with port3240 occupied; it is not active.
 
-ADB reconnect offline did not recover. Restarting the native-backend daemon with
-its existing Windows profile/key briefly restored transport-ready22:27:03, then
-ADB read/write I/O failed again22:27:10. RC+ reported1808 after the virtual USB
-import disappeared. A scoped PnP restart was denied by Windows despite the
-interface being present/OK. A physical reconnection request is pending. Do not
-regenerate keys, revoke authorization, change drivers or switch to wireless.
-Existing exporter uses .work/local-winding-usb.err.log; do not start a duplicate.
-The attempted PID9104 failed with port3240 occupied and is not the active bridge.
+All8 checklist steps for this increment are complete. Next development should
+select a remaining simulator capability, not repeat this completed gate. Full
+SPEL/controller parity is still not claimed: display-only Local/flag commands,
+exact180-degree LJM tie parity, persistent controller configuration and general
+singular-reference handling retain the documented limits.
 
 Plan: docs/superpowers/plans/2026-12-30-local-administration.md.
 Evidence: docs/superpowers/reports/2026-12-30-local-admin-acceptance.md and
-2026-12-30-local-admin-reference.md. Raw files stay ignored in .work. Full SPEL,
-display-only Local/flag statements, exact LJM tie parity, persistent controller
-configuration and general singularity support are not claimed. Earlier
-checkpoints below are historical, especially old winding/Local limitations.
+2026-12-30-local-admin-reference.md. Raw device XML/screenshot/build logs remain
+ignored in .work. Earlier checkpoints below are historical, especially old
+Local/winding limitations.
 
 ## Local/winding checkpoint — 20:57, 2026-12-30 (accepted on Android)
 

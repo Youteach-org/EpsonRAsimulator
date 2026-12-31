@@ -48,38 +48,64 @@ was used; rotation settings remained accelerometer_rotation=0/user_rotation=1.
 Visual Lab was opened and its USB server started. No uninstall/data wipe or
 orientation override was performed.
 
-## Pending hardware acceptance — do not mark complete
+## Hardware acceptance - passed on Android through RC+ USB
 
-The owned RAUsbLab/Main.prg now contains UsbCalibratedWindingInspection.prg;
-its previous test is backed up in ignored .work. The Android transport recovery
-reported transport-ready at 22:15:15 UTC-6. However, Computer Use was stopped
-with the physical Escape key when activating RC+. No further RC+ input followed.
-That interruption was superseded by explicit user authorization to resume RC+.
-The GUI connected through USB and Rebuild completed at 22:23:42 UTC-6 with
-"Compilacion completa, sin errores". The task has not yet executed on Android.
+After the user's physical USB reconnection, recovery returned transport-ready
+at22:31:42.437 UTC-6. RC+ connected to the simulated C4-A601S USB profile. Its
+actual GUI downloaded the isolated main and reported successful compilation
+at22:32:13. Start/confirmation initiated main at22:32:38; RC+ reported all tasks
+stopped at22:33:06. No error dialog appeared during this run.
 
-Before Start, ADB failed at 22:24:12.610 with `read failed` and USB write
-`Input/output error`; the bridge logged backend EOF one millisecond later.
-RC+ displayed its communication-disconnected dialog. A native-backend ADB
-restart with the existing Windows profile/key recovered the transport at
-22:27:03.631, but it dropped again at 22:27:10.050. RC+ then reported1808
-after the virtual USB import disappeared. No task was running at either drop.
-These observations identify the current acceptance blocker, not its root cause.
-No new key, permission revocation, driver installation or wireless fallback
-was used. Windows showed the ADB interface present/OK, but denied a scoped
-`pnputil /restart-device` attempt; its printed access-denied result overrides
-the utility's zero exit code. A physical reconnection was requested while the installed APK and
-the compiled isolated test project were retained.
+Only the owned RAUsbLab/Main.prg was used; its content matches repository
+UsbCalibratedWindingInspection.prg after newline normalization. The original user
+program was not opened or modified. The source runs two-pair/BaseU and 3D Local
+calibrations, Local reads, Here conversions and a calibrated figure, then Move
+ROT crossing, current/point winding queries, LJM modes1..4, AutoLJM and LocalClr.
 
-Next: recover ADB and reconnect the RC+ USB profile, rebuild if needed, run
-main, observe the tablet's calibrated figure and continuous 170-to-190-degree
-crossing, verify byte9=58 and bytes10/11=11, final joints170 on J4/J6, and the
-horizontal lock. Add actual GUI/device evidence before closing this gate.
+Actual tablet UI samples (degrees, sample-start times UTC-6; each dump takes a
+few seconds) establish changing physical simulation state, not just task status:
 
-The exporter start attempted as PID9104 exited because loopback3240 was already
-occupied; recovery used the existing export. Inspect that listener's ownership
-before starting another exporter. Do not call the failed PID a running bridge.
-Raw logs/captures/builds remain ignored under .work/local-admin-*.
+| Sample start | J1 | J2 | J3 | J4 | J5 | J6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+|22:32:40|15.4|-15.4|28.7|142.8|-21.3|148.4|
+|22:32:45|18.8|-23.2|40.3|170.5|-23.1|169.8|
+|22:32:48|20.0|-20.1|34.7|180.9|-25.8|182.1|
+|22:32:52|20.0|-20.0|35.0|190.0|-25.0|190.0|
+|22:33:20, final|20.0|-20.0|35.0|170.0|-25.0|170.0|
+
+The tablet screenshot also showed the rendered robot during the return at
+J4/J6=186.8. RC+'s native I/O Monitor visibly confirmed outputbyte9=58 and
+bytes10/11=11 after completion. Marker58 can only be reached after the source's
+LocalDef and winding guards, all four LJM modes, AutoLJM and LocalClr check.
+This establishes hardware execution of this task, not exhaustive parity of
+every mode/edge case. Detailed edge-case coverage remains in the unit/reference
+reports. No collision/path/limit checks were disabled.
+
+Android settings read before and after execution were accelerometer_rotation=0
+and user_rotation=1; Visual Lab remained landscape. No app relaunch, reinstall,
+data wipe or orientation override was needed for this acceptance run. The bridge
+has no new EOF after the22:31:42 import through the result check. RC+ remains
+connected on USB with no task running. USB instability is not claimed solved.
+
+Raw evidence remains ignored under .work: local-admin-running-observations.txt,
+local-admin-running-1.xml through -5.xml, local-admin-running.png,
+local-admin-final.xml and local-winding-usb.err.log. GUI observations are recorded
+above; local logs/screenshots are not exported to GitHub.
+
+## Recovery history before the accepted run
+
+An earlier GUI Rebuild passed22:23:42, but ADB failed before Start at22:24:12.610
+with read failure/USB write I/O error; the bridge logged backend EOF1ms later.
+Restarting ADB with the existing Windows profile/key briefly restored the
+transport22:27:03, followed by another drop22:27:10 and RC+1808 after the virtual
+USB import disappeared. Windows denied a scoped PnP interface restart despite
+its present/OK status. The user's subsequent physical reconnection recovered the
+transport for the accepted run. No key regeneration, authorization revocation,
+driver installation or wireless fallback was used.
+
+Computer Use's earlier Escape interruption was superseded by explicit user
+authorization. The attempted exporterPID9104 had failed with port3240 occupied;
+all accepted traffic used the existing exporter, not that failed process.
 
 ## Explicit limits
 

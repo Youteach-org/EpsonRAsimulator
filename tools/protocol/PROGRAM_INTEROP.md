@@ -437,7 +437,7 @@ and the [hardware acceptance report](../../docs/superpowers/reports/2026-12-30-l
 for tested coverage of that earlier increment. The extension below adds Local
 administration and least-joint motion; its hardware gate is tracked separately.
 
-## Local administration and least-joint motion - software verified, Android installed
+## Local administration and least-joint motion - accepted on Android via RC+ USB
 
 `Local n,point` (including numeric runtime n), direct coordinates, two labelled
 pairs `Local n,(pLocal1:pBase1),(pLocal2:pBase2)[,L|R][,BaseU]` and three-point
@@ -472,9 +472,10 @@ Display-only forms (`Local n`, flag statements without a value) remain outside
 source execution; use the functions for reads.
 
 [UsbCalibratedWindingInspection.prg](examples/UsbCalibratedWindingInspection.prg)
-passes the guarded runtime tests and is loaded in the owned Windows test project.
-The APK is installed and RC+ GUI Rebuild passed at22:23:42 UTC-6. Android
-execution is **pending** because ADB dropped before Start. RC+ control is
-authorized; only the hardware execution gate remains open. See the
+passes the guarded runtime tests and completed on the actual Android tablet
+from RC+ USB22:32:38-22:33:06 UTC-6. The GUI compiled without errors, changing
+joints crossed180 continuously, final J4/J6 returned to170, and the native I/O
+Monitor confirmed bytes9/10/11=58/11/11. Horizontal lock remained unchanged.
+This completes the requested increment, not full controller parity. See the
 [acceptance record](../../docs/superpowers/reports/2026-12-30-local-admin-acceptance.md)
 and [native measurements](../../docs/superpowers/reports/2026-12-30-local-admin-reference.md).
