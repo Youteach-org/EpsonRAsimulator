@@ -45,7 +45,14 @@ data class TaskMotionCommand(val operation:TaskMotionOperation,val operands:List
   }
  }
 }
-data class TaskMotionPoint(val pose:CartesianPose,val local:Int=0,val label:String="",val configuration:TaskPointConfiguration=TaskPointConfiguration(),val coordinatesDefined:Boolean=true)
+data class TaskMotionPoint(val pose:CartesianPose,val local:Int=0,val label:String="",val configuration:TaskPointConfiguration=TaskPointConfiguration(),val undefinedMask:Int=TaskPointDefinition.SIX_AXIS) {
+ init {require(undefinedMask in 0..TaskPointDefinition.ALL_UNDEFINED)}
+ val coordinatesDefined:Boolean get()=TaskPointDefinition.coordinatesDefined(undefinedMask)
+ constructor(pose:CartesianPose,local:Int=0,label:String="",configuration:TaskPointConfiguration=TaskPointConfiguration(),coordinatesDefined:Boolean):
+  this(pose,local,label,configuration,if(coordinatesDefined) TaskPointDefinition.SIX_AXIS else TaskPointDefinition.ALL_UNDEFINED)
+ fun copy(pose:CartesianPose=this.pose,local:Int=this.local,label:String=this.label,configuration:TaskPointConfiguration=this.configuration,coordinatesDefined:Boolean):TaskMotionPoint =
+  TaskMotionPoint(pose,local,label,configuration,coordinatesDefined)
+}
 data class PendingPointSave(val file:String,val points:Map<Int,TaskMotionPoint>)
 data class TaskMotionEnvironment(
  val tool:Matrix4=Matrix4.identity(),val selectedTool:Int?=null,

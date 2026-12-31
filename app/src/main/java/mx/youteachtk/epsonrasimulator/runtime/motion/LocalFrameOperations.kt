@@ -8,6 +8,7 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionEnvironment
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionPoint
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskPointConfiguration
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression
+import mx.youteachtk.epsonrasimulator.runtime.task.TaskPointDefinition
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -39,11 +40,12 @@ object LocalFrameOperations {
     fun define(environment: TaskMotionEnvironment, index: Int, definition: TaskMotionPoint,
                uOffset: Double? = null): TaskMotionEnvironment {
         requireIndex(index)
+        require(definition.coordinatesDefined) { "Point coordinates are undefined" }
         require(definition.local in 0..15) { "Invalid Local point metadata" }
         TaskPointExpression.fromCoordinates(TaskPointExpression.coordinates(definition.pose))
         val transform = SimulationPoseTransforms.fromPose(definition.pose)
         return store(environment, index, transform,
-            definition.copy(label = "", configuration = TaskPointConfiguration.NATIVE_XY), uOffset)
+            definition.copy(label = "", configuration = TaskPointConfiguration.NATIVE_XY, undefinedMask = 0), uOffset)
     }
 
     fun clear(environment: TaskMotionEnvironment, index: Int): TaskMotionEnvironment {
@@ -72,11 +74,18 @@ object LocalFrameOperations {
     }
 
     fun toBase(environment: TaskMotionEnvironment, point: TaskMotionPoint): CartesianPose {
+        require(point.coordinatesDefined) { "Point coordinates are undefined" }
         val frame = conversionFrame(environment, point.local)
         TaskPointExpression.fromCoordinates(TaskPointExpression.coordinates(point.pose))
         if (point.local == 0) return point.pose
         val physical = SimulationPoseTransforms.toPose(frame * SimulationPoseTransforms.fromPose(point.pose))
         return correctedPlanarOrientation(environment, point.pose, point.local, physical, inverse = false)
+    }
+
+    /** Dist uses position only, so missing orientation does not prevent the conversion. */
+    fun positionInBase(environment: TaskMotionEnvironment, point: TaskMotionPoint): Vector3 {
+        require(point.undefinedMask and TaskPointDefinition.POSITION == 0) { "Point position is undefined" }
+        return conversionFrame(environment, point.local).transformPoint(position(point.pose))
     }
 
     fun fromBase(environment: TaskMotionEnvironment, pose: CartesianPose, local: Int): CartesianPose {
@@ -177,7 +186,7 @@ object LocalFrameOperations {
     private fun framePoint(transform: Matrix4): TaskMotionPoint {
         val pose = SimulationPoseTransforms.toPose(transform)
         TaskPointExpression.fromCoordinates(TaskPointExpression.coordinates(pose))
-        return TaskMotionPoint(pose, configuration = TaskPointConfiguration.NATIVE_XY)
+        return TaskMotionPoint(pose, configuration = TaskPointConfiguration.NATIVE_XY, undefinedMask = 0)
     }
 
     private fun validated(transform: Matrix4): Matrix4 = transform.also { framePoint(it) }

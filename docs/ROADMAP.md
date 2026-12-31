@@ -1,5 +1,10 @@
 # Development Roadmap
 
+Estado vigente: consultar [pendientes conocidos](KNOWN-REMAINING.md), que separa
+implementación, trabajo en curso y aceptación pendiente. Las fases y checkpoints
+siguientes conservan el historial; sus exclusiones originales no implican que
+una capacidad siga faltando después de incrementos posteriores.
+
 ## Shared Runtime Foundation — implemented on feature branch
 - neutral `RobotProvider` / `RobotRegistry` added;
 - simulator, programming-language and project-format adapter contracts added;

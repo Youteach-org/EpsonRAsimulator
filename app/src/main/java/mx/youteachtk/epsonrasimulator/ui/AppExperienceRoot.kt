@@ -44,12 +44,13 @@ fun AppExperienceRoot(
             kotlinx.coroutines.delay(500)
         }
     }
-    // RC+ work happens on the PC: a quiet tablet must not time out and invoke
-    // onStop(), which deliberately closes the foreground-only controller.
+    // Keep the visible lab awake even before RC+ connects or after its server stops.
+    // RC+ work also happens on the PC, so an active server independently keeps this view awake.
     val connectionView = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.DisposableEffect(connectionView, epsonStatus.running) {
+    val keepScreenOn = shouldKeepScreenOn(session.activeExperience, epsonStatus.running)
+    androidx.compose.runtime.DisposableEffect(connectionView, keepScreenOn) {
         val previous = connectionView.keepScreenOn
-        if (epsonStatus.running) connectionView.keepScreenOn = true
+        if (keepScreenOn) connectionView.keepScreenOn = true
         onDispose { connectionView.keepScreenOn = previous }
     }
     val importLauncher = rememberLauncherForActivityResult(PersistableDocumentTreeContract()) { selection ->

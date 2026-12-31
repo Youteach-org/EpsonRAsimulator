@@ -71,7 +71,7 @@ class LocalFrameOperationsTest {
         val supplied = TaskMotionPoint(pose(10.0, 20.0, 30.0, 200.0, 22.0, 33.0),
             local = 2, configuration = TaskPointConfiguration(2, 2, 2, 2, 3))
         val environment = LocalFrameOperations.define(TaskMotionEnvironment(), 7, supplied)
-        val expected = supplied.copy(configuration = TaskPointConfiguration.NATIVE_XY)
+        val expected = supplied.copy(configuration = TaskPointConfiguration.NATIVE_XY, undefinedMask = 0)
         assertEquals(expected, LocalFrameOperations.point(environment, 7))
         assertEquals(expected, environment.localDefinitions[7])
         val physical = LocalFrameOperations.toBase(environment, TaskMotionPoint(pose(0.0, 0.0), 7))

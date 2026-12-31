@@ -16,8 +16,10 @@ class EpsonPreservedLifecycleTest {
   run(1);files.put("main.obj","generated object one");run(2)
   files.put("main.obj","generated object two");files.put("a.sprj","changed generated metadata");run(3)
   files.put("main.prg",source+"\n' source revision");run(1)
-  files.put("b.sprj","same program different project");run(1)
-  files.put("a.sprj","switch back");run(1)
+  files.put("b.sprj","same program different project");assertFalse(c.open())
+  files.put("main.prg",source+"\n' source revision");run(1)
+  files.put("a.sprj","switch back");assertFalse(c.open())
+  files.put("main.prg",source+"\n' source revision");run(1)
  }
  @Test fun saveFailureAtStartAndAdvanceAbortsAndRetainsLastCommittedPoseIoAndStore() {
   for(moving in listOf(false,true)) {

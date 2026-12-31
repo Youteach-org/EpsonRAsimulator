@@ -35,10 +35,11 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     init {
         runtime.setPointSaveCommitHandler {program,save ->
             require(program===ownedProgram && program.id==id) {"Point save belongs to a different program owner"}
-            require(files.activeProjectName()==startedProjectName) {"Project changed during task execution"}
-            val points=save.points.mapValues {(_,p)->EpsonPointData(p.pose,p.local,p.label,p.configuration,p.coordinatesDefined)}
-            files.savePoints(save.file,EpsonPointTable.encode(points))
+            require(files.activeProjectIdentity()==startedProjectIdentity && files.activeProjectGeneration()==startedProjectGeneration) {"Project changed during task execution"}
+            val points=save.points.mapValues {(_,p)->EpsonPointData(p.pose,p.local,p.label,p.configuration,p.undefinedMask)}
+            files.savePoints(save.file,EpsonPointFileEnvelope.wrap(EpsonPointTable.encode(points)))
             pointTables=pointTables+(save.file to points)
+            pointSaveObservers[owner]?.invoke(save.file)
         }
     }
     private sealed interface Step {
@@ -71,10 +72,50 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     private var pointTables: Map<String,Map<Int,EpsonPointData>> = emptyMap()
     private var ownedProgram: TaskProgram? = null
     private var startedProjectName:String? = null
+    private var startedProjectIdentity:String? = null
+    private var startedProjectGeneration=-1L
+    private var openedProjectName:String? = null
+    private var openedProjectIdentity:String? = null
+    private var openedProjectGeneration=-1L
+    private var openedProjectGuid:String? = null
+    private var editorPoints:Map<Int,EpsonPointData>? = null
     private var owner: Any? = null
+    private val pointSaveObservers=java.util.IdentityHashMap<Any,(String)->Unit>()
+    internal fun observePointSaves(peer:Any,listener:(String)->Unit):RuntimeSubscription {
+        pointSaveObservers[peer]=listener
+        return RuntimeSubscription {if(pointSaveObservers[peer]===listener) pointSaveObservers.remove(peer)}
+    }
     var speedFactor: Int = 100
         private set
     val isOpen: Boolean get() = functions != null
+    /** Owner-thread view shared by the native editor and the next source run. */
+    internal fun editorProjectIdentity():Pair<String,String>? {
+        if(!isOpen || (openedProjectIdentity!=files.activeProjectIdentity() || openedProjectGeneration!=files.activeProjectGeneration())) return null
+        return (openedProjectName?.substringBeforeLast('.') ?: return null) to (openedProjectGuid ?: return null)
+    }
+    internal fun editorCurrentPointFile():String? = if(isOpen && (openedProjectIdentity==files.activeProjectIdentity() && openedProjectGeneration==files.activeProjectGeneration())) "robot1.pts" else null
+    internal fun editorPoint(index:Int):EpsonPointData? {
+        if(!isOpen || (openedProjectIdentity!=files.activeProjectIdentity() || openedProjectGeneration!=files.activeProjectGeneration())) return null
+        editorPoints?.let {return it[index]}
+        val task=runtime.state.taskState.tasks[id]
+        if(task!=null && task.program===ownedProgram && startedProjectIdentity==openedProjectIdentity && startedProjectGeneration==openedProjectGeneration) {
+            return task.motionEnvironment.points[index]?.let {EpsonPointData(it.pose,it.local,it.label,it.configuration,it.undefinedMask)}
+        }
+        return pointTables["robot1.pts"]?.get(index)
+    }
+    internal fun canCommitPointFile(name:String,bytes:ByteArray):Boolean {
+        if(!name.endsWith(".pts",true)) return false
+        if(runtime.state.taskState.tasks.values.any {it.status in ACTIVE}) return false
+        if(isOpen && (openedProjectIdentity!=files.activeProjectIdentity() || openedProjectGeneration!=files.activeProjectGeneration())) return false
+        return try {EpsonPointTable.parse(bytes);true} catch(_:IllegalArgumentException){false}
+    }
+    internal fun pointFileCommitted(name:String,bytes:ByteArray) {
+        if(!isOpen || (openedProjectIdentity!=files.activeProjectIdentity() || openedProjectGeneration!=files.activeProjectGeneration())) return
+        check(canCommitPointFile(name,bytes))
+        val key=name.lowercase(Locale.ROOT);val points=EpsonPointTable.parse(bytes)
+        pointTables=pointTables+(key to points)
+        if(key=="robot1.pts") editorPoints=points
+    }
     var lastOpenError: String? = null
         private set
 
@@ -100,6 +141,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             return false
         }
         functions=null
+        openedProjectName=null;openedProjectIdentity=null;openedProjectGeneration=-1L;openedProjectGuid=null;editorPoints=null
         requiredArguments=emptySet()
         pointTables=emptyMap()
         if (runtime.state.activeRobotId != EpsonRobotCatalog.C4_A601S.id) {
@@ -120,7 +162,13 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 }
                 digest().joinToString("") {"%02x".format(it.toInt() and 255)}
             }
-            pointTables=tables;functions=compiled;true
+            openedProjectName=files.activeProjectName()
+            openedProjectIdentity=files.activeProjectIdentity()
+            openedProjectGeneration=files.activeProjectGeneration()
+            openedProjectGuid=openedProjectName?.let {snapshot[it]}?.toString(Charsets.US_ASCII)?.let {
+                Regex("(?m)^\\s*sGUID=\"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\"\\s*$").find(it)?.groupValues?.get(1)
+            }
+            pointTables=tables;editorPoints=tables["robot1.pts"].orEmpty();functions=compiled;true
         } catch (error: java.io.IOException) {
             lastOpenError="Point storage could not be read: ${error.message}";false
         } catch (error: IllegalArgumentException) {
@@ -134,12 +182,14 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     fun closeProject(): Boolean {
         if (runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) return false
         functions=null
+        openedProjectName=null;openedProjectIdentity=null;openedProjectGeneration=-1L;openedProjectGuid=null;editorPoints=null
         requiredArguments=emptySet()
         pointTables=emptyMap()
         owner=null
         return true
     }
     fun start(peer: Any, function: String, resetGlobals:Boolean=false): Boolean {
+        if((openedProjectIdentity!=files.activeProjectIdentity() || openedProjectGeneration!=files.activeProjectGeneration())) return false
         if(function.lowercase(Locale.ROOT) in requiredArguments) return false
         val actions=functions?.get(function.lowercase(Locale.ROOT)) ?: return false
         if(actions.isEmpty()) return false // configuration-only helpers are callable, not runnable entry points
@@ -221,6 +271,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                             is EpsonMotionStatement.Move -> {
                                 require(++cartesianCount<=32)
                                 val point=s.pose?.let {EpsonPointData(it)} ?: requireNotNull(if(s.label!=null) points.values.singleOrNull {it.label.equals(s.label,true)} else points[s.point])
+                                require(point.coordinatesDefined) {"Point has undefined coordinates"}
                                 val frame=requireNotNull(locals[s.local ?: point.local])
                                 val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*frame*SimulationPoseTransforms.fromPose(point.pose)
                                 val environment=TaskMotionEnvironment(tool=tool,linearSpeed=linearSpeed,linearAcceleration=linearAcceleration,linearDeceleration=linearDeceleration,rotationSpeed=rotationSpeed,rotationAcceleration=rotationAcceleration,rotationDeceleration=rotationDeceleration)
@@ -257,7 +308,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 } else it
             }
         } catch(_:IllegalArgumentException) { return false }
-        val tables=pointTables.mapValues {(_,points)->points.mapValues {(_,point)->TaskMotionPoint(point.pose,point.local,point.label,point.configuration,point.coordinatesDefined)}}
+        val tables=pointTables.mapValues {(_,points)->points.mapValues {(_,point)->TaskMotionPoint(point.pose,point.local,point.label,point.configuration,point.undefinedMask)}}
         val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
         val environment=TaskMotionEnvironment(tool=SimulationPoseTransforms.fromPose(tcp),points=tables["robot1.pts"].orEmpty(),pointTables=tables,nativeSpeedFactor=speedFactor)
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function,initialMotionEnvironment=environment)
@@ -280,7 +331,10 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             }
             runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next,globals,globalProjectId,preserved) else RuntimeCommand.ReloadTerminalTask(existing,next,globals,globalProjectId,preserved))
             ownedProgram=runtime.state.taskState.tasks.getValue(id).program
+            editorPoints=null
             startedProjectName=files.activeProjectName()
+            startedProjectIdentity=files.activeProjectIdentity()
+            startedProjectGeneration=files.activeProjectGeneration()
             owner=peer
             if(runtime.state.taskState.tasks[id]?.failureMessage?.startsWith("Preserved persistence failed")==true) return false
             runtime.dispatch(RuntimeCommand.StartTask(id))

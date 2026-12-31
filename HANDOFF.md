@@ -1,3 +1,44 @@
+## Partial points/editor checkpoint — implementation verified, Android acceptance in progress (2026-12-31)
+
+Current work implements independent coordinate/flag definitions, native partial .pts,
+RC+ editor queries/notifications, bounded bidirectional file transfer and committed
+point edits used by the next source run. Project GUID plus generation invalidate
+stale A→B→A views/downloads. Native Windows COM exported three generated files
+byte-for-byte (98,367/98,367/93,633 bytes); the download transfer checksum was the
+cause of error1553 and is now verified with the actual client. No cryptographic
+protection was involved. API24-compatible date handling retained.
+
+Full :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest passed:
+1284 discovered,1283 passed,1 skipped,0 failures/errors. Independent review found
+no remaining actionable issues. APK SHA256
+E3C9F89389ECF9B133D43E92910D36B26173AAC6900BF31459C0EC500FD96B1C
+fast-pushed56,215,386 bytes/0.981s; device hash matched; pm install Success.
+Actual editor GUI→Android read/edit/rerun acceptance is NOT yet complete.
+
+User additionally reported screen sleep and repeated ADB authorization. Screen
+policy previously covered only a running RC+ server; visible Visual Lab without
+server lacked KEEP_SCREEN_ON on the actual tablet. It now stays awake for visible
+Visual Lab OR running server. JVM RED2→GREEN; Android UI test initially hit Compose
+idling timeout and its harness is being corrected. Do not claim hardware gate yet.
+Repeated authorization remains unresolved: see the sanitized double-request report;
+no keys were regenerated, no permissions revoked, no daemon restarted this turn.
+
+Only owned RAUsbLab/Main.prg was replaced with UsbPartialPointInspection.prg after
+verifying its old contents exactly matched our UsbSavedLabelRoute.prg. Original
+programs untouched. RC+ froze opening the old point editor offline; the guarded
+owned process26132 was stopped and the app reopened on RAUsbLab. No task running.
+Current exporter PID42012, .work/partial-editor-usb.err.log; USB/default, Android
+serialR52R10FE27X online transport7. Recovery reported transport-ready00:25:28.
+Landscape settingsremain0/1. Never adb monkey. Do not create a second exporter.
+
+Next: finish screen UI test, restore Visual Lab server after instrumentation,
+connect RC+ USB, rebuild/run main of the new task, observe Android motion and
+editor SavePoints refresh, edit P299.X77→88/save, run runedit without rebuilding,
+verify output bytes9/10/11=63/4/88 (main62/4/77), reconnect/rerun. Then update
+acceptance/plan/inventory and push. Known remaining inventory now has28 numbered
+categories in docs/KNOWN-REMAINING.md, including legacy point migration and smooth
+project switching. Full SPEL/RC+ parity and permanent USB reliability not claimed.
+
 ## Saved points/labels checkpoint — accepted on Android, 2026-12-30 23:29 UTC-6
 
 SavePoints/PLabel/PLabel$/PNumber, bounded local String expressions and durable

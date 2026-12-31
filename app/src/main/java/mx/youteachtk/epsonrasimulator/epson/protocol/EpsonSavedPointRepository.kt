@@ -150,7 +150,7 @@ class EpsonSavedPointRepository internal constructor(private val storage: (Strin
         }
 
         private fun validateProject(project: String) {
-            require(project.length in 1..128 && project.isNotBlank() && project.all { it.code in 32..126 }) {
+            require(project.length in 1..165 && project.isNotBlank() && project.all { it.code in 32..126 }) {
                 "Invalid saved-point project identity"
             }
         }

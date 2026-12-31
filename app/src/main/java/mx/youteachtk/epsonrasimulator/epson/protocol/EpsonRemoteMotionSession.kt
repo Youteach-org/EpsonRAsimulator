@@ -23,7 +23,8 @@ class EpsonRemoteMotionSession(
     private val tasks: EpsonTaskStatusProtocol? = null,
     private val files: EpsonFileTransferProtocol? = null,
     private val programs: EpsonProgramProtocol? = null,
-    private val io: EpsonIoProtocol? = null
+    private val io: EpsonIoProtocol? = null,
+    private val points: EpsonPointEditorProtocol? = null
 ) : EpsonPeerSession {
     private val closed = AtomicBoolean(false)
     private val pending = AtomicInteger(0)
@@ -60,6 +61,7 @@ class EpsonRemoteMotionSession(
         configuration?.respond(request)?.let { emit(listOf(it)); return }
         controllerState?.respond(request)?.let { emit(listOf(it)); return }
         tasks?.respond(request)?.let { emit(listOf(it)); return }
+        points?.respond(request)?.let { emit(listOf(it)); return }
         files?.respond(request)?.let { emit(listOf(it)); return }
         programs?.respond(request)?.let { emit(listOf(it)); return }
         io?.respond(request)?.let { emit(listOf(it)); return }
@@ -99,6 +101,7 @@ class EpsonRemoteMotionSession(
         dispatch {
             console.close()
             files?.close()
+            points?.close()
             programs?.close()
             if (ownsMotion) { motion.cancel(); ownsMotion = false }
         }

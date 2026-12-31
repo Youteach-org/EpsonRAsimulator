@@ -3,8 +3,16 @@ package mx.youteachtk.epsonrasimulator.epson.protocol
 import mx.youteachtk.epsonrasimulator.domain.CartesianPose
 import java.util.Locale
 import mx.youteachtk.epsonrasimulator.runtime.task.TaskPointConfiguration
+import mx.youteachtk.epsonrasimulator.runtime.task.TaskPointDefinition
 
-internal data class EpsonPointData(val pose: CartesianPose, val local: Int = 0, val label: String = "", val configuration: TaskPointConfiguration = TaskPointConfiguration.NATIVE_XY, val coordinatesDefined: Boolean = true)
+internal data class EpsonPointData(val pose: CartesianPose, val local: Int = 0, val label: String = "", val configuration: TaskPointConfiguration = TaskPointConfiguration.NATIVE_XY, val undefinedMask: Int = TaskPointDefinition.SIX_AXIS) {
+    init { require(undefinedMask in 0..TaskPointDefinition.ALL_UNDEFINED) }
+    val coordinatesDefined: Boolean get() = TaskPointDefinition.coordinatesDefined(undefinedMask)
+    constructor(pose: CartesianPose, local: Int = 0, label: String = "", configuration: TaskPointConfiguration = TaskPointConfiguration.NATIVE_XY, coordinatesDefined: Boolean) :
+        this(pose, local, label, configuration, if (coordinatesDefined) TaskPointDefinition.SIX_AXIS else TaskPointDefinition.ALL_UNDEFINED)
+    fun copy(pose: CartesianPose = this.pose, local: Int = this.local, label: String = this.label, configuration: TaskPointConfiguration = this.configuration, coordinatesDefined: Boolean): EpsonPointData =
+        EpsonPointData(pose, local, label, configuration, coordinatesDefined)
+}
 
 /** Bounded native 2.0.0 point data. Never evaluates file contents or host paths. */
 internal object EpsonPointTable {
@@ -25,15 +33,17 @@ internal object EpsonPointTable {
                 val values = listOf(p.x,p.y,p.z,p.rz,p.ry,p.rx)
                 require(values.all { it.isFinite() } && values.take(3).all { kotlin.math.abs(it) <= 2000.0 } &&
                     values.drop(3).all { kotlin.math.abs(it) <= 360.0 })
-                if (!point.coordinatesDefined) require(values.all { it == 0.0 } && point.local == 0 && !point.configuration.isSpecified)
                 append("Point${ordinal+1} {\r\n\tnNumber=$index\r\n\tsLabel=\"${point.label}\"\r\n\tsDescription=\"\"\r\n")
-                append("\tnUndefined=${if(point.coordinatesDefined) 448 else 262143}\r\n")
+                append("\tnUndefined=${point.undefinedMask}\r\n")
                 listOf("rX","rY","rZ","rU","rV","rW").zip(values).forEach { (name, value) -> append("\t$name=${decimal(value)}\r\n") }
                 append("\trR=0.0\r\n\trS=0.0\r\n\trT=0.0\r\n\tnLocal=${point.local}\r\n")
-                if (point.coordinatesDefined) {
-                    val flags = point.configuration
-                    append("\tnHand=${requireNotNull(flags.hand)}\r\n\tnElbow=${requireNotNull(flags.elbow)}\r\n")
-                    append("\tnWrist=${requireNotNull(flags.wrist)}\r\n\tnJ6Flag=${requireNotNull(flags.j6)}\r\n\tnJ4Flag=${requireNotNull(flags.j4)}\r\n")
+                val flags = point.configuration
+                val flagValues = mapOf("nHand" to flags.hand, "nElbow" to flags.elbow, "nWrist" to flags.wrist,
+                    "nJ6Flag" to flags.j6, "nJ4Flag" to flags.j4)
+                for ((name, bit) in flagBits) {
+                    val value = flagValues.getValue(name)
+                    if (point.undefinedMask and bit == 0) append("\t$name=${requireNotNull(value)}\r\n")
+                    else require(value == null) { "Undefined flag has a defined value" }
                 }
                 append("}\r\n")
             }
@@ -65,22 +75,24 @@ internal object EpsonPointTable {
             fun number(k:String)=requireNotNull(fields.getValue(k).toDoubleOrNull()).also {require(it.isFinite())}
             fun quoted(k:String):String {val s=fields.getValue(k); require(s.length in 2..258 && s.first()=='"' && s.last()=='"');return s.substring(1,s.length-1).also {require('"' !in it)}}
             val undefined=requireNotNull(fields["nUndefined"]?.toIntOrNull())
-            require(undefined in setOf(448,262143))
-            val coordinatesDefined=undefined==448
+            require(undefined in 0..TaskPointDefinition.ALL_UNDEFINED)
             val common=setOf("nNumber","sLabel","sDescription","nUndefined","rX","rY","rZ","rU","rV","rW","rR","rS","rT","nLocal")
-            require(fields.keys==common+if(coordinatesDefined) setOf("nHand","nElbow","nWrist","nJ6Flag","nJ4Flag") else emptySet())
+            require(fields.keys==common+flagBits.filterValues {undefined and it == 0}.keys)
             val index=integer("nNumber");require(index in 0..999 && index !in result)
             require(listOf("rR","rS","rT").all {number(it)==0.0})
-            val configuration=if(coordinatesDefined) TaskPointConfiguration(integer("nHand"),integer("nElbow"),integer("nWrist"),integer("nJ4Flag"),integer("nJ6Flag")) else TaskPointConfiguration()
+            fun flag(name:String):Int?=if(undefined and flagBits.getValue(name)==0) integer(name) else null
+            val configuration=TaskPointConfiguration(flag("nHand"),flag("nElbow"),flag("nWrist"),flag("nJ4Flag"),flag("nJ6Flag"))
             val local=integer("nLocal");require(local in 0..15)
             val label=quoted("sLabel");quoted("sDescription")
             require(label.isEmpty() || (Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(label) && labels.add(label.lowercase(Locale.ROOT))))
             val v=listOf("rX","rY","rZ","rU","rV","rW").map(::number)
             require(v.take(3).all {kotlin.math.abs(it)<=2000} && v.drop(3).all {kotlin.math.abs(it)<=360})
-            if(!coordinatesDefined) require(v.all {it==0.0} && local==0)
-            result[index]=EpsonPointData(CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3]),local,label,configuration,coordinatesDefined)
+            result[index]=EpsonPointData(CartesianPose(v[0],v[1],v[2],v[5],v[4],v[3]),local,label,configuration,undefined)
         }
         require(at==lines.size)
         return result
     }
+
+    private val flagBits = linkedMapOf("nHand" to TaskPointDefinition.HAND, "nElbow" to TaskPointDefinition.ELBOW,
+        "nWrist" to TaskPointDefinition.WRIST, "nJ6Flag" to TaskPointDefinition.J6, "nJ4Flag" to TaskPointDefinition.J4)
 }

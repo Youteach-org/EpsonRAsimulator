@@ -78,10 +78,14 @@ class AppSessionViewModel(
             mx.youteachtk.epsonrasimulator.epson.protocol.EpsonRemoteMotionSession(
                 epsonProtocol, epsonCommands, epsonMotion,
                 { action -> viewModelScope.launch { action() } }, emit, abort, epsonConfiguration, epsonControllerState, epsonTasks,
-                mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFileTransferProtocol(epsonProtocol.greeting().fieldB,epsonFiles),
+                mx.youteachtk.epsonrasimulator.epson.protocol.EpsonFileTransferProtocol(epsonProtocol.greeting().fieldB,epsonFiles,
+                    beforePointCommit=epsonSourcePrograms::canCommitPointFile,pointCommitted=epsonSourcePrograms::pointFileCommitted,
+                    persistPointCommit={epsonSourcePrograms.editorProjectIdentity()!=null}),
                 mx.youteachtk.epsonrasimulator.epson.protocol.EpsonProgramProtocol(epsonProtocol.greeting().fieldB,epsonSourcePrograms,
                     diagnostic=this::reportProgramDiagnostic,emit=emit),
-                io = epsonIo)
+                io = epsonIo,
+                points = mx.youteachtk.epsonrasimulator.epson.protocol.EpsonPointEditorProtocol(epsonProtocol.greeting().fieldB,
+                    epsonSourcePrograms::editorPoint,epsonSourcePrograms::editorCurrentPointFile,epsonSourcePrograms::editorProjectIdentity))
         }
         setStartAllowed(false)
     }

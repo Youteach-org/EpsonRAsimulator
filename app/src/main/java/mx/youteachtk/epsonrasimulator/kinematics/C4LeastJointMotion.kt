@@ -65,6 +65,6 @@ object C4LeastJointMotion {
             }
             result
         }) ?: throw IllegalArgumentException("No reachable LJM target for the reference posture")
-        return point.copy(configuration=C4ConfigurationIk.captureConfiguration(selected))
+        return point.copy(configuration=C4ConfigurationIk.captureConfiguration(selected),undefinedMask=0)
     }
 }

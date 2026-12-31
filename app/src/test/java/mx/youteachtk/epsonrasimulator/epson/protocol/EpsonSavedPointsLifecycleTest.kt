@@ -79,13 +79,15 @@ class EpsonSavedPointsLifecycleTest {
             assertFalse(s.files.snapshot().containsKey("owned.pts"));assertFalse(foreign.snapshot().containsKey("owned.pts"))
         }
     }
-    @Test fun saveAndLoadNormalizeExtensionAndPartialFlagsStayUnspecified() {
+    @Test fun saveAndLoadNormalizeExtensionAndPartialFlagsCanBeTaughtIndependently() {
         val s=Session(null)
         val t=s.run("P1=XY(1,2,3,0)\nSavePoints \"route.other.ext\"\nClearPoints\nLoadPoints \"route.other.ext\"\nOut 9,CX(P1)")
         assertEquals(TaskStatus.FINISHED,t.status);assertEquals(1,IoRuntime.outputByte(s.runtime.state.ioState,9))
         for(axis in listOf(4,6)) {
             val u=Session(null).run("PLabel 7,\"OnlyLabel\"\nJ${axis}Flag P7,1\nOut 9,60")
-            assertEquals(TaskStatus.ABORTED,u.status);assertFalse(u.motionEnvironment.points.getValue(7).configuration.isSpecified)
+            assertEquals(TaskStatus.FINISHED,u.status);assertFalse(u.motionEnvironment.points.getValue(7).coordinatesDefined)
+            assertEquals(if(axis==4) 253951 else 258047,u.motionEnvironment.points.getValue(7).undefinedMask)
+            assertEquals(if(axis==4) TaskPointConfiguration(j4=1) else TaskPointConfiguration(j6=1),u.motionEnvironment.points.getValue(7).configuration)
         }
     }
 }

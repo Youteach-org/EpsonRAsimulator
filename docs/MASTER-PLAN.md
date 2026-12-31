@@ -1,5 +1,10 @@
 # Master Creation Plan
 
+Estado vigente: consultar [pendientes conocidos](KNOWN-REMAINING.md), que separa
+implementación, trabajo en curso y aceptación pendiente. Los checkpoints de este
+documento conservan el historial; sus listas de faltantes pueden estar superadas
+por entregas posteriores y no sustituyen el inventario actual.
+
 ## Completed acceptance — numeric Sw/In values, 2026-12-24
 
 Implemented numeric `Sw(bit)` and `In(byteport)` with static bit addresses0..4095

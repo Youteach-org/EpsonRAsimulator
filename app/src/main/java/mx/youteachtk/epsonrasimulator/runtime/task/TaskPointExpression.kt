@@ -71,7 +71,7 @@ data class TaskPointExpression(
                 val n = if(truncatePointIndices) kotlin.math.truncate(raw) else raw
                 require(n.isFinite() && n == floor(n) && n in 0.0..999.0) { "Invalid point index" }
                 environment.points[n.toInt()]
-            }) { "Undefined expression point" }.also {require(it.coordinatesDefined) {"Point coordinates are undefined"}}
+            }) { "Undefined expression point" }
             is Base.Coordinates -> TaskMotionPoint(fromCoordinates(base.operands.map { values[it] }),configuration=TaskPointConfiguration.NATIVE_XY)
         }
         fun apply(point:TaskMotionPoint, modifiers:List<Modifier>):TaskMotionPoint {
@@ -81,25 +81,35 @@ data class TaskPointExpression(
             for(modifier in modifiers) when(modifier) {
                 is LocalModifier -> {
                     if(modifier.convert) {
-                        val basePose=LocalFrameOperations.toBase(environment,result.copy(pose=fromCoordinates(adjusted)))
-                        setPose(LocalFrameOperations.fromBase(environment,basePose,modifier.index))
+                        // Native conversion keeps the mask and transforms zero backing for
+                        // missing components, storing only the defined output components.
+                        val source=adjusted.mapIndexed {axis,value->if(TaskPointDefinition.coordinateDefined(result.undefinedMask,axis)) value else 0.0}
+                        val basePose=LocalFrameOperations.toBase(environment,result.copy(pose=fromCoordinates(source),undefinedMask=0))
+                        val converted=coordinates(LocalFrameOperations.fromBase(environment,basePose,modifier.index))
+                        setPose(fromCoordinates(converted.mapIndexed {axis,value->if(TaskPointDefinition.coordinateDefined(result.undefinedMask,axis)) value else 0.0}))
                     }
                     result=result.copy(local=modifier.index)
                 }
                 is ConfigurationModifier -> {
                     val flags=modifier.flags; val old=result.configuration
                     result=result.copy(configuration=old.copy(hand=flags.hand ?: old.hand,elbow=flags.elbow ?: old.elbow,
-                        wrist=flags.wrist ?: old.wrist,j4=flags.j4 ?: old.j4,j6=flags.j6 ?: old.j6))
+                        wrist=flags.wrist ?: old.wrist,j4=flags.j4 ?: old.j4,j6=flags.j6 ?: old.j6),
+                        undefinedMask=result.undefinedMask and TaskPointDefinition.configurationBits(flags).inv())
                 }
                 is Adjustment -> {
                     val value=values[modifier.operand]
                     if(modifier.toolRelative) {
+                        TaskPointDefinition.requireCoordinates(result.undefinedMask)
                         require(modifier.operation!=':') {"Absolute tool offsets are not supported"}
                         val signed=value*if(modifier.operation=='-') -1 else 1
                         val axis=when(modifier.axis%3) {0->if(modifier.axis==3) Vector3.Z else Vector3.X;1->Vector3.Y;else->if(modifier.axis==5) Vector3.X else Vector3.Z}
                         val delta=if(modifier.axis<3) Matrix4.translation(axis*signed) else Matrix4.rotation(axis,signed)
                         setPose(SimulationPoseTransforms.toPose(SimulationPoseTransforms.fromPose(fromCoordinates(adjusted))*delta))
-                    } else adjusted[modifier.axis]=when(modifier.operation) {':'->value; '+'->adjusted[modifier.axis]+value; '-'->adjusted[modifier.axis]-value; else->error("Invalid point adjustment")}
+                    } else {
+                        if(modifier.operation!=':') require(TaskPointDefinition.coordinateDefined(result.undefinedMask,modifier.axis)) {"Point coordinate is undefined"}
+                        adjusted[modifier.axis]=when(modifier.operation) {':'->value; '+'->adjusted[modifier.axis]+value; '-'->adjusted[modifier.axis]-value; else->error("Invalid point adjustment")}
+                        result=result.copy(undefinedMask=result.undefinedMask and TaskPointDefinition.coordinateBit(modifier.axis).inv())
+                    }
                 }
             }
             return result.copy(pose=fromCoordinates(adjusted))
@@ -107,9 +117,16 @@ data class TaskPointExpression(
         val first=apply(resolve(base),modifiers)
         val arithmetic=arithmetic ?: return first
         // Native trailing modifiers apply to the right term; the result retains left metadata.
-        val right=coordinates(apply(resolve(arithmetic.second),rightModifiers).pose)
+        val rightPoint=apply(resolve(arithmetic.second),rightModifiers)
+        val right=coordinates(rightPoint.pose)
         val left=coordinates(first.pose)
-        return first.copy(pose=fromCoordinates(left.indices.map {left[it]+(if(arithmetic.first=='+') 1 else -1)*right[it]}))
+        return first.copy(pose=fromCoordinates(left.indices.map {axis->
+            if(!TaskPointDefinition.coordinateDefined(rightPoint.undefinedMask,axis)) left[axis]
+            else {
+                require(TaskPointDefinition.coordinateDefined(first.undefinedMask,axis)) {"Point coordinate is undefined"}
+                left[axis]+(if(arithmetic.first=='+') 1 else -1)*right[axis]
+            }
+        }))
     }
     companion object {
         fun coordinates(p: CartesianPose) = listOf(p.x,p.y,p.z,p.rz,p.ry,p.rx)

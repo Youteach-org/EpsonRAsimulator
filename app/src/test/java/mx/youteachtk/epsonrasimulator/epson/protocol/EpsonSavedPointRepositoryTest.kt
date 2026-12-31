@@ -48,6 +48,15 @@ class EpsonSavedPointRepositoryTest {
         assertArrayEquals(bytes("saved"), repository.load("demo").getValue("part.pts"))
     }
 
+    @Test fun maximumNativeFilenameAndGuidIdentityRetainsItsOwnDurableSnapshot() {
+        val repository=EpsonSavedPointRepository(temporary.newFolder())
+        val identity="p".repeat(123)+".sprj#00000000-0000-0000-0000-000000000001"
+        assertEquals(165,identity.length)
+        repository.save(identity,mapOf("route.pts" to bytes("first")))
+        assertFiles(mapOf("route.pts" to bytes("first")),repository.load(identity))
+        assertTrue(repository.load(identity.dropLast(1)+"2").isEmpty())
+    }
+
     @Test fun unsafeNamesCaseCollisionsAndOversizedSnapshotsLeaveCommittedFilesIntact() {
         val repository = EpsonSavedPointRepository(temporary.newFolder())
         val previous = mapOf("good.pts" to bytes("old"))

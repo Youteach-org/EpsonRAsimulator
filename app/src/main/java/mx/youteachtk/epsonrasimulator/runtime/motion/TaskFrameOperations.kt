@@ -15,11 +15,14 @@ object TaskFrameOperations {
             val n=if(reference.label!=null) requireNotNull(e.points.entries.singleOrNull {it.value.label.equals(reference.label,true)}).key else {
                 val number=v[requireNotNull(reference.operand)];require(number.isFinite() && number==kotlin.math.floor(number) && number in 0.0..999.0);number.toInt()
             }
-            val point=requireNotNull(e.points[n]) {"Undefined winding point"};require(point.coordinatesDefined) {"Define all coordinates with P first"};val flags=point.configuration
-            e.copy(points=e.points+(n to point.copy(configuration=if(c.operation==TaskMotionOperation.SET_J4FLAG) flags.copy(j4=flag.coerceAtLeast(0)) else flags.copy(j6=flag.coerceAtLeast(0)))))
+            val point=requireNotNull(e.points[n]) {"Undefined winding point"};val flags=point.configuration
+            val bit=if(c.operation==TaskMotionOperation.SET_J4FLAG) TaskPointDefinition.J4 else TaskPointDefinition.J6
+            e.copy(points=e.points+(n to point.copy(configuration=if(c.operation==TaskMotionOperation.SET_J4FLAG) flags.copy(j4=flag.coerceAtLeast(0)) else flags.copy(j6=flag.coerceAtLeast(0)),
+                undefinedMask=point.undefinedMask and bit.inv())))
         }
         TaskMotionOperation.SET_LOCAL -> {
             val n=LocalFrameOperations.checkedIndex(v.first());val points=c.pointArguments.map {it.evaluate(v,e,seed)}
+            points.forEach {TaskPointDefinition.requireCoordinates(it.undefinedMask)}
             when(points.size) {
                 1 -> LocalFrameOperations.define(e,n,points.single())
                 3 -> {
@@ -43,6 +46,8 @@ object TaskFrameOperations {
         TaskMotionOperation.READ_LOCALDEF -> if(LocalFrameOperations.checkedIndex(v.single()) in e.locals) -1.0 else 0.0
         TaskMotionOperation.READ_J4FLAG,TaskMotionOperation.READ_J6FLAG -> {
             val point=requireNotNull(c.pointExpression).evaluate(v,e,seed)
+            val bit=if(c.operation==TaskMotionOperation.READ_J4FLAG) TaskPointDefinition.J4 else TaskPointDefinition.J6
+            require(point.undefinedMask and bit == 0) {"Point winding attribute is undefined"}
             requireNotNull(if(c.operation==TaskMotionOperation.READ_J4FLAG) point.configuration.j4 else point.configuration.j6) {"Unspecified winding attribute"}.toDouble()
         }
         else -> TaskPointOperations.query(e,c,v,seed)

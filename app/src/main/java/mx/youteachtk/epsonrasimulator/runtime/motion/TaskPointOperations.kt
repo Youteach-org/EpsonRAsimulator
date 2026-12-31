@@ -40,10 +40,11 @@ object TaskPointOperations {
         }
         TaskMotionOperation.SET_COORDINATE -> {
             val n=reference(e,requireNotNull(c.pointExpression),v)
-            val old=requireNotNull(e.points[n]) {"Undefined coordinate point"};require(old.coordinatesDefined) {"Define all coordinates with P first"}
+            val old=requireNotNull(e.points[n]) {"Undefined coordinate point"}
             val coordinates=TaskPointExpression.coordinates(old.pose).toMutableList()
-            coordinates[c.options.toInt()]=v.last()
-            e.copy(points=e.points+(n to old.copy(pose=TaskPointExpression.fromCoordinates(coordinates))))
+            val axis=c.options.toInt()
+            coordinates[axis]=v.last()
+            e.copy(points=e.points+(n to old.copy(pose=TaskPointExpression.fromCoordinates(coordinates),undefinedMask=old.undefinedMask and TaskPointDefinition.coordinateBit(axis).inv())))
         }
         else -> throw IllegalArgumentException("Not a point write")
     }
@@ -63,9 +64,14 @@ object TaskPointOperations {
     }
     fun query(e:TaskMotionEnvironment,c:TaskMotionCommand,v:List<Double>,seed:JointState?):Double=when(c.operation) {
         TaskMotionOperation.READ_POINTDEF -> if(reference(e,requireNotNull(c.pointExpression),v) in e.points) -1.0 else 0.0
-        TaskMotionOperation.READ_COORDINATE -> TaskPointExpression.coordinates(requireNotNull(c.pointExpression).evaluate(v,e,seed,truncatePointIndices=true).pose)[c.options.toInt()]
+        TaskMotionOperation.READ_COORDINATE -> {
+            val point=requireNotNull(c.pointExpression).evaluate(v,e,seed,truncatePointIndices=true)
+            val axis=c.options.toInt()
+            require(TaskPointDefinition.coordinateDefined(point.undefinedMask,axis)) {"Point coordinate is undefined"}
+            TaskPointExpression.coordinates(point.pose)[axis]
+        }
         TaskMotionOperation.READ_DISTANCE -> {
-            val points=c.pointArguments.map {LocalFrameOperations.toBase(e,it.evaluate(v,e,seed,truncatePointIndices=true))}
+            val points=c.pointArguments.map {LocalFrameOperations.positionInBase(e,it.evaluate(v,e,seed,truncatePointIndices=true))}
             val a=points[0];val b=points[1]
             kotlin.math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z))
         }

@@ -11,11 +11,16 @@ class EpsonProgramProtocol(private val node: Int, private val programs: EpsonSou
     private val emit: (List<EpsonFrame>) -> Unit = {}) : AutoCloseable {
     private var closed=false
     private var subscription: RuntimeSubscription? = null
+    private var pointSaveSubscription: RuntimeSubscription? = null
     private var previous: TaskStatus? = null
     private var runState: Int? = null
     init { require(node in 0..65535) }
     private fun observe() {
         if(subscription != null || closed) return
+        pointSaveSubscription=programs.observePointSaves(this) {name ->
+            val bytes=(name+"\u0000").toByteArray(Charsets.US_ASCII)
+            if(!closed) emit(listOf(EpsonFrame(0,node,0x2fa,1,bytes.size,bytes.copyOf(maxOf(4,bytes.size)))))
+        }
         subscription=programs.observe(this) { slot,task ->
             val status=task.status
             if(status == TaskStatus.READY) return@observe
@@ -98,5 +103,5 @@ class EpsonProgramProtocol(private val node: Int, private val programs: EpsonSou
         }
         return if (programs.control(this,request.parameter.toInt(),operation)) ack() else reject()
     }
-    override fun close() { if (!closed) { closed=true; subscription?.cancel(); subscription=null; programs.disconnect(this) } }
+    override fun close() { if (!closed) { closed=true; subscription?.cancel(); subscription=null; pointSaveSubscription?.cancel();pointSaveSubscription=null; programs.disconnect(this) } }
 }
