@@ -756,6 +756,7 @@ class TaskRuntime(
                 val failedAction=task.program.actions[task.actionIndex]
                 if(failedAction !is SimAction.ExecuteMotion && failedAction !is SimAction.BranchTo && failedAction !is SimAction.EnterLocalFrame && failedAction !is SimAction.LeaveLocalFrame && failedAction !is SimAction.AssignArray && failedAction !is SimAction.ResizeArray && failedAction !is SimAction.AssignGlobal && failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
                 task.copy(status=TaskStatus.ABORTED,localFrames=emptyMap(),pendingMotionPlan=null,pendingMotionSegment=0,waitingReason=null,delayDeadlineMillis=null,
+                    motionEnvironment=(failure as? mx.youteachtk.epsonrasimulator.runtime.motion.PointDeletionFailure)?.environment ?: task.motionEnvironment,
                     statusBeforePause=null,failureMessage=failure.message ?: "Numeric execution failed") to ioState
             }
         }

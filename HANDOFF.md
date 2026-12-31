@@ -1,3 +1,40 @@
+## Point access checkpoint - accepted on Android, 2026-12-30 22:54 UTC-6
+
+Implemented CX/CY/CZ/CU/CV/CW reads and setters, Dist, PDef, PDel and
+ClearPoints in the shared source/runtime. Native Virtual probes established
+raw-coordinate vs base-distance semantics, metadata retention, fractional
+access selectors, PDef truth/syntax and PDel partial upper-endpoint failure.
+Here queries synchronize with completed motion; nested calls execute once in
+source order. Original coordinate bounds remain +/-2000mm and +/-360degrees.
+
+Full :app:testDebugUnitTest :app:assembleDebug passed in1m18s:1191 discovered,
+1190 passed,1 skipped,0 failures/errors. Fourteen new point-access tests pass,
+including the guarded measured-spiral program. Independent review found no
+remaining issues. APK SHA256:
+3A9C0B448E909561739034FD50E6BA7C785B156D0C8D219330F077F22ADC6728.
+Fast push56,637,917 bytes/0.954s, matching device hash, pm install Success.
+
+Actual RC+ GUI USB connected, compiled22:53:11 and ran main22:53:41-22:53:51.
+Android displayed changing joints through the four rising inspection points
+and returned to(25,-25,40,40,-30,-25). RC+ I/O Monitor visibly confirms
+bytes9/10/11=59/4/0. Horizontal lock remains0/1. No new EOF during this run.
+Only owned RAUsbLab/Main.prg changed to UsbMeasuredSpiralInspection.prg;
+the user's original program was not touched. No task is currently running.
+
+USB/default and existing exporter retained (.work/local-winding-usb.err.log).
+No wireless fallback, ADB key change, permission revocation or new driver.
+Both native probes cleaned up; reference11002 lease released before Android.
+Use Start-AndroidSimulator.ps1, never adb monkey, to preserve rotation lock.
+
+Plan:docs/superpowers/plans/2026-12-30-point-access.md (all7 steps complete).
+Reports:docs/superpowers/reports/2026-12-30-point-access-{reference,acceptance}.md.
+Raw device/vendor files stay ignored. Scope limits: broader native raw coordinate
+ranges, CR/CS/CT/additional axes, SavePoints/PLabel/PNumber and controller-global
+persistent point memory are not added. Older motion/point-definition indexing
+remains strict, while new access selectors use native truncation. Full SPEL and
+permanent USB reliability are not claimed. Continue with another remaining
+capability; do not repeat this completed acceptance gate.
+
 ## Local administration/winding checkpoint - accepted on Android, 2026-12-30
 
 The requested Local and winding increment is implemented and hardware-accepted.

@@ -13,6 +13,7 @@ object RuntimeMotionPlanner {
  fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap(),seed:JointState?=null):TaskMotionEnvironment {
   require(!c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)}
   if(c.operation in TaskFrameOperations.operations) return TaskFrameOperations.configure(e,c,v,seed)
+  if(c.operation in TaskPointOperations.writes) return TaskPointOperations.configure(e,c,v)
   return when(c.operation) {
    TaskMotionOperation.DEFINE_POINT -> {
     val pointIndex=c.index ?: index(v.first(),999)

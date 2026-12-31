@@ -6,7 +6,8 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskMathFunction
 
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
-    data class MotionQuery(val operation:mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation,val operands:List<EpsonNumericExpression>,val point:mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression?=null):EpsonNumericExpression {
+    data class MotionQuery(val operation:mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation,val operands:List<EpsonNumericExpression>,val point:mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression?=null,
+        val points:List<mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression> = emptyList(),val options:String=""):EpsonNumericExpression {
         override fun value(variables:Map<String,Double>):Double=throw IllegalArgumentException("Point/configuration query requires runtime execution")
     }
     data class Intrinsic(val function:TaskMathFunction,val arguments:List<EpsonNumericExpression>):EpsonNumericExpression {
@@ -102,6 +103,13 @@ internal sealed interface EpsonNumericExpression {
                 val name=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
                 require(name!=null); at+=name.value.length
                 val key=name.value.lowercase(Locale.ROOT)
+                if(key in EpsonPointAccessParser.queryNames) {
+                    require(take('(')) {"Point query requires arguments"}
+                    val start=at;var nesting=1
+                    while(at<source.length && nesting>0){when(source[at]){'('->nesting++;')'->nesting--};at++}
+                    require(nesting==0)
+                    return EpsonPointAccessParser.query(key,source.substring(start,at-1),names) {parse(it,names)}
+                }
                 if(key in setOf("j4flag","j6flag")) {
                     val operands=mutableListOf<EpsonNumericExpression>()
                     var pointSource="Here"

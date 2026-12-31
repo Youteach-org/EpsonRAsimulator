@@ -21,7 +21,7 @@ internal object EpsonStructuredSource {
         data class Conditional(val condition: EpsonInputCondition,
             val yes: List<Statement>, val no: List<Statement>): Statement
     }
-    private val intrinsicNames=setOf("in","out","sw","ubound","abs","sin","cos","sqr","atan2","localdef","j4flag","j6flag","autoljm")
+    private val intrinsicNames=setOf("in","out","sw","ubound","abs","sin","cos","sqr","atan2","localdef","j4flag","j6flag","autoljm")+EpsonPointAccessParser.queryNames
     private fun numericType(name:String)=TaskNumericType.valueOf(name.uppercase(Locale.ROOT))
     private fun variableType(name:String)=SpelVariableType.valueOf(name.uppercase(Locale.ROOT))
     private class NeedsRuntime: RuntimeException()
@@ -232,6 +232,8 @@ internal object EpsonStructuredSource {
                             require(indices.size==(arrays[name] ?: globals.getValue(name)).upperBounds.size && (globalAssign.groups[2]==null)==indices.isEmpty())
                             result.add(Statement.AssignGlobal(name,indices,expr(globalAssign.groupValues[3])));continue
                         }
+                        val accessStatement=EpsonPointAccessParser.statement(line,::expr)
+                        if(accessStatement!=null) {result.add(accessStatement);continue}
                         val frameStatement=EpsonFrameStatementParser.parse(line,::expr)
                         if(frameStatement!=null) {result.add(frameStatement);continue}
                         val pointExpression=EpsonPointExpressionParser.parse(line,::expr)

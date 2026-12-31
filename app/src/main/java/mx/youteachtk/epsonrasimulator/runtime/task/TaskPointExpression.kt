@@ -46,7 +46,7 @@ data class TaskPointExpression(
             modifiers=java.util.Collections.unmodifiableList(modifiers.toList()),rightModifiers=java.util.Collections.unmodifiableList(rightModifiers.toList()))
     }
 
-    fun evaluate(values: List<Double>, environment: TaskMotionEnvironment, seed:JointState?=null): TaskMotionPoint {
+    fun evaluate(values: List<Double>, environment: TaskMotionEnvironment, seed:JointState?=null,truncatePointIndices:Boolean=false): TaskMotionPoint {
         fun resolve(base: Base): TaskMotionPoint = when (base) {
             is Base.Local -> LocalFrameOperations.point(environment,LocalFrameOperations.checkedIndex(values[base.operand]))
             is Base.Joints -> {
@@ -54,7 +54,7 @@ data class TaskPointExpression(
                 val pose=SimulationPoseTransforms.toPose(SimulationFrames.cadToSimulationTransform*C4Kinematics.forward(q.values).baseToTcp*environment.tool)
                 TaskMotionPoint(pose,configuration=if(q.values.all {kotlin.math.abs(it)<1e-9}) TaskPointConfiguration.NATIVE_XY else C4ConfigurationIk.captureConfiguration(q))
             }
-            is Base.LeastJoint -> C4LeastJointMotion.convert(base.point.evaluate(values,environment,seed),base.reference?.evaluate(values,environment,seed),environment,seed,
+            is Base.LeastJoint -> C4LeastJointMotion.convert(base.point.evaluate(values,environment,seed,truncatePointIndices),base.reference?.evaluate(values,environment,seed,truncatePointIndices),environment,seed,
                 base.mode?.let {values[it].also {v->require(v.isFinite())}.toInt()} ?: 1)
             Base.Here -> {
                 val q=requireNotNull(seed) {"Here requires the current robot pose"}
@@ -66,7 +66,9 @@ data class TaskPointExpression(
             is Base.Reference -> requireNotNull(if (base.label != null)
                 environment.points.values.singleOrNull { it.label.equals(base.label, true) }
             else {
-                val n = values[requireNotNull(base.operand)]
+                val raw = values[requireNotNull(base.operand)]
+                require(raw.isFinite()) {"Invalid point index"}
+                val n = if(truncatePointIndices) kotlin.math.truncate(raw) else raw
                 require(n.isFinite() && n == floor(n) && n in 0.0..999.0) { "Invalid point index" }
                 environment.points[n.toInt()]
             }) { "Undefined expression point" }

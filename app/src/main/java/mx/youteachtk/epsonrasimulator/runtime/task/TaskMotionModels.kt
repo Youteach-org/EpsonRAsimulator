@@ -4,18 +4,25 @@ import mx.youteachtk.epsonrasimulator.kinematics.Matrix4
 
 enum class TaskMotionOperation {
  GO_JOINTS,GO_POSE,MOVE_POSE,GO_POINT,MOVE_POINT,DEFINE_POINT,DEFINE_TOOL,DEFINE_LOCAL,LOAD_POINTS,SELECT_TOOL,SPEED,SPEED_S,ACCEL_S,SPEED_R,ACCEL_R,
- SET_LOCAL,CLEAR_LOCAL,SET_J4FLAG,SET_J6FLAG,SET_AUTOLJM,READ_J4FLAG,READ_J6FLAG,READ_AUTOLJM,READ_LOCALDEF
+ SET_LOCAL,CLEAR_LOCAL,SET_J4FLAG,SET_J6FLAG,SET_AUTOLJM,READ_J4FLAG,READ_J6FLAG,READ_AUTOLJM,READ_LOCALDEF,
+ SET_COORDINATE,READ_COORDINATE,READ_DISTANCE,READ_POINTDEF,DELETE_POINTS,CLEAR_POINTS
 }
 data class TaskMotionCommand(val operation:TaskMotionOperation,val operands:List<TaskNumericExpression> = emptyList(),
  val index:Int?=null,val local:Int?=null,val name:String?=null,val rotation:Boolean=false,val merge:Boolean=false,val pointExpression:TaskPointExpression?=null,
  val pointArguments:List<TaskPointExpression> = emptyList(),val options:String="") {
- val isQuery:Boolean get()=operation in setOf(TaskMotionOperation.READ_J4FLAG,TaskMotionOperation.READ_J6FLAG,TaskMotionOperation.READ_AUTOLJM,TaskMotionOperation.READ_LOCALDEF)
+ val isQuery:Boolean get()=operation in setOf(TaskMotionOperation.READ_J4FLAG,TaskMotionOperation.READ_J6FLAG,TaskMotionOperation.READ_AUTOLJM,TaskMotionOperation.READ_LOCALDEF,TaskMotionOperation.READ_COORDINATE,TaskMotionOperation.READ_DISTANCE,TaskMotionOperation.READ_POINTDEF)
  val requiresPose:Boolean get()=pointExpression?.requiresPose==true || pointArguments.any {it.requiresPose}
  val isMotion:Boolean get()=operation in setOf(TaskMotionOperation.GO_JOINTS,TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE,TaskMotionOperation.GO_POINT,TaskMotionOperation.MOVE_POINT)
  init {
   operands.forEach {it.validate()};require(local==null || local in 0..15)
   require(!rotation || operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT))
   when(operation) {
+   TaskMotionOperation.CLEAR_POINTS -> require(operands.isEmpty())
+   TaskMotionOperation.DELETE_POINTS -> require(operands.size in 1..2)
+   TaskMotionOperation.SET_COORDINATE -> require(operands.isNotEmpty() && pointExpression!=null && options.toIntOrNull() in 0..5)
+   TaskMotionOperation.READ_COORDINATE -> require(pointExpression!=null && !name.isNullOrBlank() && options.toIntOrNull() in 0..5)
+   TaskMotionOperation.READ_POINTDEF -> require(pointExpression!=null && !name.isNullOrBlank())
+   TaskMotionOperation.READ_DISTANCE -> require(pointArguments.size==2 && !name.isNullOrBlank())
    TaskMotionOperation.SET_LOCAL -> require(operands.isNotEmpty() && pointArguments.size in setOf(1,3,4))
    TaskMotionOperation.SET_J4FLAG,TaskMotionOperation.SET_J6FLAG -> require(operands.isNotEmpty() && pointExpression!=null)
    TaskMotionOperation.READ_J4FLAG,TaskMotionOperation.READ_J6FLAG -> require(pointExpression!=null && !name.isNullOrBlank())

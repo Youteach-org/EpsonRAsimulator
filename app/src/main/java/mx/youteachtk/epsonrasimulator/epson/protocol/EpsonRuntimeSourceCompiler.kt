@@ -41,7 +41,7 @@ internal object EpsonRuntimeSourceCompiler {
    is EpsonNumericExpression.MotionQuery -> {
     val operands=v.operands.map {capture(numeric(it,f),f)}
     val result="${f.scope}:@query${nextId++}"
-    emit(SimAction.ExecuteMotion(TaskMotionCommand(v.operation,operands,name=result,pointExpression=v.point)))
+    emit(SimAction.ExecuteMotion(TaskMotionCommand(v.operation,operands,name=result,pointExpression=v.point,pointArguments=v.points,options=v.options)))
     TaskNumericExpression.Variable(result)
    }
    is EpsonNumericExpression.Intrinsic -> TaskNumericExpression.Intrinsic(v.function,v.arguments.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
@@ -77,6 +77,11 @@ internal object EpsonRuntimeSourceCompiler {
    val prefix=s.prefix.trim().lowercase(java.util.Locale.ROOT)
    val captures=s.values.any {it.hasUserCall()}
    val values=s.values.map {numeric(it,f).let {v->if(captures) capture(v,f) else v}}
+   when(prefix) {
+    "@coordinate" -> return TaskMotionCommand(TaskMotionOperation.SET_COORDINATE,values,pointExpression=s.pointArguments.single(),options=s.suffix)
+    "@pdel" -> return TaskMotionCommand(TaskMotionOperation.DELETE_POINTS,values)
+    "@clearpoints" -> return TaskMotionCommand(TaskMotionOperation.CLEAR_POINTS)
+   }
    val frameOperations=mapOf("@local" to TaskMotionOperation.SET_LOCAL,"@localclr" to TaskMotionOperation.CLEAR_LOCAL,"@autoljm" to TaskMotionOperation.SET_AUTOLJM,"@j4flag" to TaskMotionOperation.SET_J4FLAG,"@j6flag" to TaskMotionOperation.SET_J6FLAG)
    frameOperations[prefix]?.let {operation -> return TaskMotionCommand(operation,values,pointExpression=if(prefix in setOf("@j4flag","@j6flag")) s.pointArguments.single() else null,
        pointArguments=if(prefix=="@local") s.pointArguments else emptyList(),options=s.suffix)}

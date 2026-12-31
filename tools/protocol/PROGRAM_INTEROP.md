@@ -1,5 +1,23 @@
 # Native source-program interoperability test
 
+## Point access and administration - 2026-12-30
+
+Source CX/CY/CZ/CU/CV/CW(point) and coordinate assignments are implemented,
+along with Dist, PDef, PDel and ClearPoints. Reads evaluate point expressions
+and current Here at runtime; edits retain stored metadata. Dist uses base XYZ
+after Local conversion. PDef returns-1/0 and can inspect undefined numbered
+slots. PDel has inclusive/truncated indices and native partial deletion before
+an invalid upper endpoint; ClearPoints retains frame/tool/table configuration.
+Coordinate bounds remain +/-2000mm and +/-360degrees. General controller memory
+persistence and complete SPEL support are not implied.
+
+[UsbMeasuredSpiralInspection.prg](examples/UsbMeasuredSpiralInspection.prg)
+passes guarded runtime tests and completed from the actual RC+ GUI over USB
+on Android22:53:41-22:53:51 UTC-6. Changing tablet joints, return pose and native
+I/O bytes59/4/0 were verified. See [the acceptance report](../../docs/superpowers/reports/2026-12-30-point-access-acceptance.md).
+[Native semantics](../../docs/superpowers/reports/2026-12-30-point-access-reference.md)
+include measured syntax/Local/error behavior and retained scope limitations.
+
 ## Indexed points — 2026-12-30
 
 Source now accepts `P(expression)=XY(x,y,z,u,v,w)/local` and

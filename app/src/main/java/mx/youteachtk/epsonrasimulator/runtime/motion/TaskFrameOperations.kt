@@ -45,6 +45,6 @@ object TaskFrameOperations {
             val point=requireNotNull(c.pointExpression).evaluate(v,e,seed)
             requireNotNull(if(c.operation==TaskMotionOperation.READ_J4FLAG) point.configuration.j4 else point.configuration.j6) {"Unspecified winding attribute"}.toDouble()
         }
-        else -> error("Not a frame query")
+        else -> TaskPointOperations.query(e,c,v,seed)
     }
 }
