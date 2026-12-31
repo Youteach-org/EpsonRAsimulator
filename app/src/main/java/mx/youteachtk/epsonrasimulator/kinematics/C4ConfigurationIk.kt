@@ -17,15 +17,33 @@ object C4ConfigurationIk {
         val side=sign(radial)
         return TaskPointConfiguration(flag(radial),flag(cos(b)*side),flag(-sin(radians(q[4]))*side))
     }
+    /** Native flags use half-turn shells, with negative endpoints in the next shell. */
+    private fun windingFlag(angle:Double):Int {
+        require(angle.isFinite())
+        return if(angle>0.0) (ceil(angle/180.0).toInt()-1).coerceAtLeast(0) else floor(-angle/180.0).toInt()
+    }
+    fun captureConfiguration(q:JointState):TaskPointConfiguration =
+        configuration(q).copy(j4=windingFlag(q[3]),j6=windingFlag(q[5]))
     fun matches(q:JointState,requested:TaskPointConfiguration):Boolean {
         val actual=configuration(q)
         return (requested.hand==null || requested.hand==actual.hand) &&
             (requested.elbow==null || requested.elbow==actual.elbow) &&
             (requested.wrist==null || requested.wrist==actual.wrist) &&
-            (requested.j4==null || q[3]>-180.0 && q[3]<=180.0) &&
-            (requested.j6==null || q[5]>-180.0 && q[5]<=180.0)
+            (requested.j4==null || requested.j4==windingFlag(q[3])) &&
+            (requested.j6==null || requested.j6==windingFlag(q[5]))
     }
-    private fun equivalents(value:Double,axis:Int):List<Double> = (-2..2).map {value+360.0*it}.filter {limits[axis].contains(it)}
+    private fun equivalents(value:Double,axis:Int):List<Double> {
+        val limit=limits[axis]
+        val boundaries=listOf(limit.minValue,limit.maxValue)+
+            if(axis==3 || axis==5) (-2..2).map {180.0*it} else emptyList()
+        return (-2..2).map {turn ->
+            val candidate=value+360.0*turn
+            // Matrix/atan2 round trips can put exact endpoints a few ulps outside
+            // their interval. Canonicalize only reconstructed candidates; captured
+            // angles and requested winding comparisons remain strictly classified.
+            boundaries.firstOrNull {abs(candidate-it)<=1e-10} ?: candidate
+        }.filter(limit::contains).distinct()
+    }
     fun solve(target:Matrix4,seed:JointState,tool:Matrix4,requested:TaskPointConfiguration):JointState? {
         val flange=target*tool.inverseRigid()
         val wrist=flange.transformPoint(Vector3(0.0,0.0,C4Kinematics.flangeOffsetMm))

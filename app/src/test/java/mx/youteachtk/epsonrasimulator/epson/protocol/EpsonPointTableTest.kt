@@ -8,6 +8,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EpsonPointTableTest {
+    @Test fun importedWindingFlagsAreRetainedWithinNativeMetadataRanges() {
+        for(flag in listOf(1,2,127)) {
+            val points=EpsonPointTable.parse(fixture().replace("nJ4Flag=0","nJ4Flag=$flag").replace("nJ6Flag=0","nJ6Flag=$flag").toByteArray())
+            assertEquals(TaskPointConfiguration(1,1,1,flag,flag),points.getValue(1).configuration)
+        }
+    }
     @Test fun nativePostureFlagsAreRetainedAndInvalidFlagsRejected() {
         val points=EpsonPointTable.parse(fixture().replace("nHand=1","nHand=2").replace("nElbow=1","nElbow=2").toByteArray())
         assertEquals(TaskPointConfiguration(2,2,1,0,0),points.getValue(1).configuration)
@@ -35,7 +41,7 @@ class EpsonPointTableTest {
     @Test fun malformedNativeTableRejectsProjectBeforeAnyTask() {
         for(table in listOf(fixture().replace("nNumberOfPoints=2","2"),fixture().replace("nNumberOfPoints=2","nNumberOfPoints=3"),
             fixture().replace("rX=10.000000","rX=NaN"),fixture().replace("nLocal=1","nLocal=16"),
-            fixture().replace("nJ6Flag=0","nJ6Flag=1"),fixture().replace("nNumber=2","nNumber=1"))) {
+            fixture().replace("nJ6Flag=0","nJ6Flag=128"),fixture().replace("nJ4Flag=0","nJ4Flag=128"),fixture().replace("nNumber=2","nNumber=1"))) {
             val(runtime,c)=controller("Function main\nOn 73\nFend",table)
             assertFalse(c.open());assertTrue(runtime.state.taskState.tasks.isEmpty())
         }

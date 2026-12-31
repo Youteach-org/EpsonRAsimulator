@@ -343,7 +343,7 @@ updates coordinates/local while retaining an imported label.
 - Parser limits: 1 MiB/table, 1000 records, ASCII, finite coordinates within
   +/-2000 mm and +/-360 degrees, Local 0..15, exact fields/counts and unique IDs.
   Currently accepted native flags are nUndefined=448, nHand/nElbow/nWrist in 1..2,
-  nJ4Flag/nJ6Flag=0 and zero R/S/T. Other posture/external-axis variants fail
+  nJ4Flag/nJ6Flag in 0..127 and zero R/S/T. Other posture/external-axis variants fail
   explicitly instead of being silently reinterpreted. Labels are ASCII
   identifiers up to 64 characters, excluding reserved numeric Pn names.
 - Multi-point Local calibration, LocalClr, persistent points/locals,
@@ -373,10 +373,10 @@ before addition/subtraction; the result retains the left operand's metadata.
 /R /L, /A /B and /NF /F constrain the C4 arm, elbow and wrist respectively.
 Go selects a matching bounded IK solution. Move rejects a branch change and
 checks the complete planned path before motion begins. Imported .pts flags are
-retained, including J4Flag/J6Flag zero winding constraints (-180,180]. Explicit
+retained, including J4Flag/J6Flag winding constraints. Explicit
 configurations at singularities are conservatively rejected. XY source constructors now use native R/A/NF and zero winding defaults.
-Nonzero winding flags, @local conversion, point products and extra axes remain
-unsupported. Here and tool-relative offsets are described below.
+Point products and extra axes remain unsupported. Here, tool-relative offsets,
+Local conversion and winding are described below.
 
 The isolated acceptance task is [UsbPointStaircase.prg](examples/UsbPointStaircase.prg).
 It combines Tool/Local, copied and calculated points, explicit configurations and
@@ -389,8 +389,8 @@ an elevated staircase. See the dated report for actual Android acceptance.
 execution time, after preceding motion completes. Captures use the selected
 Tool and return Local0 coordinates with the current arm/elbow/wrist posture.
 `Here` assignment without a movement also uses the coordinator observation
-boundary; it does not move the robot. Non-principal J4/J6 winding and ambiguous
-singular captures reject; the measured zero-joint capture has native flags.
+boundary; it does not move the robot. J4/J6 winding is captured from current
+joints. Ambiguous singular captures reject; the measured zero-joint capture has native flags.
 Cartesian motion at a singular configuration remains conservatively limited.
 
 Relative `+/-TLX`, `TLY`, `TLZ`, `TLU`, `TLV`, `TLW` are supported on point
@@ -407,3 +407,32 @@ instead of keeping the prior nearest-seed behavior.
 [UsbToolFrameInspection.prg](examples/UsbToolFrameInspection.prg) captures a
 start point, travels a tool-frame rectangle, rotates locally and returns to the
 captured TCP. Acceptance evidence is in the 2026-12-30 Here/tool inspection report.
+
+## Local conversion and joint winding
+
+Point expressions accept `@0` through `@15`. For example, `P1=Here@1` stores
+the current active TCP expressed in Local1, and `Move P1@0` converts that point
+back to the base frame. Conversion preserves physical pose and posture flags;
+`/n` instead relabels unchanged coordinates. Source and destination frames must
+be defined. A failed runtime conversion aborts the task without overwriting its
+destination point or starting that motion; earlier successful statements remain.
+
+Modifiers apply in source order: `P1@1+X(10)` offsets the converted Local1 X,
+whereas `P1+X(10)@1` converts the already offset source point. In `P1+P2@1`,
+only P2 is converted before addition, and the result keeps P1 metadata.
+
+`/J4F0` through `/J4F127` and `/J6F0` through `/J6F127` override the respective
+attribute on source point expressions. The same fields are preserved from .pts
+and Here. Native half-turn boundaries are asymmetric: -360 maps to 2, -180 to 1,
+180 to 0 and 360 to 1. Metadata acceptance does not enlarge the C4 limits
+(J4 -200..200 degrees; J6 -360..360 degrees). Go must find a valid equivalent;
+unreachable requests fail. Move still rejects a change of configuration or
+winding during a linear segment; use Go to select the configuration first.
+
+The example [UsbTiltedFixtureInspection.prg](examples/UsbTiltedFixtureInspection.prg)
+combines two tilted Locals, execution-time Here, winding selection and TLV/TLW
+rotations. See the [native measurements](../../docs/superpowers/reports/2026-12-30-local-winding-reference.md)
+and the [hardware acceptance report](../../docs/superpowers/reports/2026-12-30-local-winding-acceptance.md)
+for tested coverage. Local(n),
+multi-point calibration, J4Flag/J6Flag scalar functions/statements, LJM and
+automatic continuous-path winding transitions are not implemented by this increment.

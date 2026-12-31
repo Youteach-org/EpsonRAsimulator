@@ -35,7 +35,6 @@ internal object EpsonPointTable {
             require(integer("nUndefined")==448)
             require(listOf("rR","rS","rT").all {number(it)==0.0})
             val configuration=TaskPointConfiguration(integer("nHand"),integer("nElbow"),integer("nWrist"),integer("nJ4Flag"),integer("nJ6Flag"))
-            require(integer("nJ6Flag")==0 && integer("nJ4Flag")==0)
             val local=integer("nLocal");require(local in 0..15)
             val label=quoted("sLabel");quoted("sDescription")
             require(label.isEmpty() || (Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(label) && !Regex("P[0-9]+",RegexOption.IGNORE_CASE).matches(label) && labels.add(label.lowercase(Locale.ROOT))))

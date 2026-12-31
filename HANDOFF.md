@@ -1,3 +1,36 @@
+## Local/winding checkpoint — 20:57, 2026-12-30 (accepted on Android)
+
+Implemented ordered @0..@15 Local conversion, separate /n relabeling, source
+/J4F0..127 and /J6F0..127 overrides, imported winding metadata, and Here winding
+capture. IK selects matching equivalents within the existing C4 limits. A
+96-case boundary sweep exposed 26 reconstruction misses; candidate-only numeric
+canonicalization fixes exact half-turn and physical-limit roundoff without
+relaxing raw capture classification, joint limits or collision checks.
+
+Full JVM: 1135 discovered, 1134 passed, 1 skipped, 0 failures/errors. APK build
+and fast USB installation passed (56,624,559 bytes in 1.029s). APK SHA256:
+31CA695E564421D6BEF978A89C10B1C70046FDB910A7612B798C268D87B90DD7.
+RC+ GUI compiled at 20:55:58, then ran UsbTiltedFixtureInspection on Android
+20:56:34–20:57:06. Changing joints were observed on the tablet; final displayed
+joints (20,-20,35,190,-25,210) and native RC+ output byte 9 = 57 confirmed.
+This task uses two tilted Locals, Here conversions, J4/J6 winding selection and
+TLV/TLW rotations. Original user projects untouched; only owned RAUsbLab/Main.prg
+contains this new repository fixture. No task is currently running.
+
+USB selected, Android Visual Lab/server active. Exporter PID 39096, logs
+.work/local-winding-usb.*.log; no EOF during acceptance. No automatic wireless
+fallback. Horizontal lock remains accelerometer_rotation=0/user_rotation=1.
+Never launch with adb monkey; use Start-AndroidSimulator.ps1 (single-top).
+Evidence: docs/superpowers/reports/2026-12-30-local-winding-acceptance.md and
+2026-12-30-local-winding-reference.md; plan of the same date is checked off.
+
+This increment is complete. Remaining: Local(n), multi-point calibration,
+J4Flag/J6Flag scalar functions/statements, LJM, continuous-path winding
+transitions, broader SPEL and generic scene behavior. Move still rejects a
+configuration/winding change within a linear segment; choose it with Go first.
+Singular configurations remain conservatively limited. Do not claim full RC+
+parity or permanent repair of earlier USB drops. Checkpoints below are historical.
+
 ## Here/tool offsets checkpoint — 20:37, 2026-12-30 (accepted on Android)
 
 Implemented native XY defaults R/A/NF/J4F0/J6F0 in static/runtime paths, current

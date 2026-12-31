@@ -45,38 +45,48 @@ internal object EpsonPointExpressionParser {
             }
         }
         val first=base(); var arithmetic:Pair<Char,TaskPointExpression.Base>?=null
-        val adjustments=mutableListOf<TaskPointExpression.Adjustment>();var local:Int?=null
-        var baseOverrides:Pair<Int?,TaskPointConfiguration>?=null
-        var hand:Int?=null;var elbow:Int?=null;var wrist:Int?=null
+        val modifiers=mutableListOf<TaskPointExpression.Modifier>()
+        val rightModifiers=mutableListOf<TaskPointExpression.Modifier>()
+        var current=modifiers
+        val flagsSeen=mutableSetOf<String>()
         while(true) {
             spaces();if(at==source.length) break
-            require(adjustments.size<64)
+            require(modifiers.size+rightModifiers.size<64)
             val op=source[at++]
-            if(op=='/') {
+            if(op=='@') {
+                current.add(TaskPointExpression.LocalModifier(identifier().toInt(),true))
+            } else if(op=='/') {
                 val flag=identifier().uppercase()
-                when(flag) {
-                    "L","R"->{require(hand==null);hand=if(flag=="R")1 else 2}
-                    "A","B"->{require(elbow==null);elbow=if(flag=="A")1 else 2}
-                    "F","NF"->{require(wrist==null);wrist=if(flag=="NF")1 else 2}
-                    else->{require(local==null);local=flag.toInt();require(local in 0..15)}
+                val kind=when {flag in listOf("L","R")->"hand";flag in listOf("A","B")->"elbow";flag in listOf("F","NF")->"wrist";flag.startsWith("J4F")->"j4";flag.startsWith("J6F")->"j6";else->"local"}
+                if(kind=="local") current.add(TaskPointExpression.LocalModifier(flag.toInt(),false))
+                else {
+                    require(flagsSeen.add(kind)) {"Duplicate point configuration"}
+                    val configuration=when(kind) {
+                        "hand"->TaskPointConfiguration(hand=if(flag=="R")1 else 2)
+                        "elbow"->TaskPointConfiguration(elbow=if(flag=="A")1 else 2)
+                        "wrist"->TaskPointConfiguration(wrist=if(flag=="NF")1 else 2)
+                        "j4"->TaskPointConfiguration(j4=flag.removePrefix("J4F").toInt())
+                        else->TaskPointConfiguration(j6=flag.removePrefix("J6F").toInt())
+                    }
+                    current.add(TaskPointExpression.ConfigurationModifier(configuration))
                 }
             } else {
                 require(op in "+-:") { "Unsupported point modifier" }
                 val saved=at;val name=identifier().uppercase();spaces()
                 if(name.removePrefix("TL") in listOf("X","Y","Z","U","V","W") && at<source.length && source[at]=='(') {
                     require(!name.startsWith("TL") || op!=':') {"Absolute tool offsets are not supported"}
-                    adjustments.add(TaskPointExpression.Adjustment(listOf("X","Y","Z","U","V","W").indexOf(name.removePrefix("TL")),op,operand(group()),name.startsWith("TL")))
+                    current.add(TaskPointExpression.Adjustment(listOf("X","Y","Z","U","V","W").indexOf(name.removePrefix("TL")),op,operand(group()),name.startsWith("TL")))
                 } else {
-                    require(op!=':' && arithmetic==null && adjustments.isEmpty()) { "Unsupported point arithmetic sequence" }
-                    baseOverrides=local to TaskPointConfiguration(hand,elbow,wrist)
-                    local=null;hand=null;elbow=null;wrist=null
+                    require(op!=':' && arithmetic==null && current.none {it is TaskPointExpression.Adjustment}) { "Unsupported point arithmetic sequence" }
+                    current=rightModifiers;flagsSeen.clear()
                     at=saved;arithmetic=op to base()
                 }
             }
         }
-        val expression=TaskPointExpression(first,arithmetic,adjustments,if(baseOverrides!=null) baseOverrides.first else local,baseOverrides?.second ?: TaskPointConfiguration(hand,elbow,wrist))
+        val expression=TaskPointExpression(first,arithmetic,modifiers,rightModifiers)
         // Preserve existing static expansion and rejection timing for the original syntax.
-        if(arithmetic==null && adjustments.isEmpty() && !expression.configuration.isSpecified &&
+        val simpleModifiers=modifiers.isEmpty() || (modifiers.size==1 && modifiers.single().let {it is TaskPointExpression.LocalModifier && !it.convert})
+        if(arithmetic==null && simpleModifiers &&
             ((first is TaskPointExpression.Base.Coordinates && literalSix) ||
              (motion!=null && first is TaskPointExpression.Base.Reference))) return null
         return EpsonStructuredSource.Statement.Command(if(assignment!=null) "@point-set" else if(motion!!.groupValues[1].equals("Move",true)) "@point-move" else "@point-go",values,if(rotation) "ROT" else "",expression)
