@@ -26,5 +26,16 @@ class EpsonPartialInspectionRouteTest {
         assertEquals(262142,final.getValue(299).undefinedMask);assertTrue(final.getValue(200).coordinatesDefined)
         assertTrue(controller.start(peer,"runedit"));repeat(2000){runtime.dispatch(RuntimeCommand.AdvanceSimulation(50))}
         assertEquals(63,IoRuntime.outputByte(runtime.state.ioState,9));assertEquals(TaskStatus.FINISHED,runtime.state.taskState.tasks.values.single().status)
+        // The hardware acceptance also reopens Android after installing an APK.
+        // This entry point must establish a safe joint pose before its linear route.
+        val reopened=AppRuntimeFactory.createDefault(mountSchoolGripper=true).runtime
+        val next=EpsonSourceProgramController(reopened,files)
+        assertTrue(next.lastOpenError,next.open());assertTrue(next.start(Any(),"runedit"))
+        repeat(2000){reopened.dispatch(RuntimeCommand.AdvanceSimulation(50))}
+        val restoredTask=reopened.state.taskState.tasks.values.single()
+        assertEquals(restoredTask.failureMessage,TaskStatus.FINISHED,restoredTask.status)
+        assertNull(reopened.state.collisionStop)
+        assertEquals(63,IoRuntime.outputByte(reopened.state.ioState,9))
+        assertEquals(77,IoRuntime.outputByte(reopened.state.ioState,11))
     }
 }

@@ -198,7 +198,7 @@ class EpsonSavedPointRepositoryTest {
             EpsonPointTable.parse(body.replace("nUndefined=262143", "nUndefined=449").toByteArray())
         }
         assertThrows(IllegalArgumentException::class.java) {
-            EpsonPointTable.parse(body.replace("nLocal=0", "nLocal=0\nnHand=1").toByteArray())
+            EpsonPointTable.parse(body.replace("nLocal=0", "nLocal=0\nnHand=3").toByteArray())
         }
         val full = partial.copy(coordinatesDefined = true, configuration = TaskPointConfiguration.NATIVE_XY)
         assertEquals(mapOf(25 to full), EpsonPointTable.parse(EpsonPointTable.encode(mapOf(25 to full))))

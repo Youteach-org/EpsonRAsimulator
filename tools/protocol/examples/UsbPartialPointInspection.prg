@@ -45,6 +45,7 @@ Function runedit
   AccelS 80,80
   SpeedR 20
   AccelR 80,80
+  Go JA(25,-25,40,40,-30,-25)
   LoadPoints "robot1.pts"
   Call inspectroute
   Out 11,CX(P299)

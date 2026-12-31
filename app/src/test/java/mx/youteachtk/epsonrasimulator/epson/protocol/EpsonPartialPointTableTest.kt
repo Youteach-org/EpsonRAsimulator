@@ -53,7 +53,7 @@ class EpsonPartialPointTableTest {
     }
 
     @Test fun malformedMaskFlagCombinationsAndUnsupportedAdditionalAxesAreRejected() {
-        for (body in listOf(nativePoint(-1), nativePoint(262144), nativePoint(262142, "nHand=1"),
+        for (body in listOf(nativePoint(-1), nativePoint(262144), nativePoint(262142, "nHand=3"),
             nativePoint(261630), nativePoint(253950, "nJ4Flag=128"),
             nativePoint(262142).toString(Charsets.US_ASCII).replace("rR=0", "rR=1").toByteArray())) {
             assertThrows(IllegalArgumentException::class.java) { EpsonPointTable.parse(body) }

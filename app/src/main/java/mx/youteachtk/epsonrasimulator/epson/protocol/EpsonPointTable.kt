@@ -56,9 +56,21 @@ internal object EpsonPointTable {
         require(bytes.size <= 1_048_576)
         require(bytes.all { (it.toInt() and 255) in 32..126 || it.toInt() in listOf(9,10,13) })
         val lines=bytes.toString(Charsets.US_ASCII).lineSequence().map {it.trim()}.filter {it.isNotEmpty()}.toList()
-        require(lines.size<=25000)
+        // A GUI record has 24 fields plus braces; allow 1000 records and its full header.
+        require(lines.size<=26_008)
         var at=if(lines.firstOrNull()?.startsWith("ENVT0100,")==true) 1 else 0
         require(lines.getOrNull(at++)=="sVersion=\"2.0.0\"")
+        val displayFields=mutableSetOf<String>()
+        while(lines.getOrNull(at)?.startsWith("nNumberOfPoints=")!=true) {
+            val line=requireNotNull(lines.getOrNull(at++));val split=line.indexOf('=');require(split>0)
+            val key=line.substring(0,split).trim();val value=line.substring(split+1).trim()
+            require(key in editorHeaderFields && displayFields.add(key))
+            when(key) {
+                "nDisplayMode" -> require(requireNotNull(value.toIntOrNull())>=0)
+                "nNumberOfJoints" -> require(value.toIntOrNull()==6)
+                else -> require(value=="True" || value=="False")
+            }
+        }
         val countLine=requireNotNull(lines.getOrNull(at++));require(countLine.startsWith("nNumberOfPoints="))
         val count=requireNotNull(countLine.removePrefix("nNumberOfPoints=").toIntOrNull())
         require(count in 0..1000)
@@ -77,10 +89,19 @@ internal object EpsonPointTable {
             val undefined=requireNotNull(fields["nUndefined"]?.toIntOrNull())
             require(undefined in 0..TaskPointDefinition.ALL_UNDEFINED)
             val common=setOf("nNumber","sLabel","sDescription","nUndefined","rX","rY","rZ","rU","rV","rW","rR","rS","rT","nLocal")
-            require(fields.keys==common+flagBits.filterValues {undefined and it == 0}.keys)
+            val required=common+flagBits.filterValues {undefined and it == 0}.keys
+            require(fields.keys.containsAll(required) && fields.keys.all {it in common || it in flagBits || it in editorPointFields})
             val index=integer("nNumber");require(index in 0..999 && index !in result)
             require(listOf("rR","rS","rT").all {number(it)==0.0})
-            fun flag(name:String):Int?=if(undefined and flagBits.getValue(name)==0) integer(name) else null
+            for(key in listOf("nJ1Flag","nJ2Flag")) if(key in fields) require(integer(key)==0)
+            for(key in listOf("rJ1Angle","rJ4Angle")) if(key in fields) require(number(key)==0.0)
+            fields["bSimVisible"]?.let {require(it=="True" || it=="False")}
+            fun flag(name:String):Int? {
+                val value=fields[name]?.let {requireNotNull(it.toIntOrNull())}
+                if(value!=null) require(value in if(name=="nJ4Flag" || name=="nJ6Flag") 0..127 else 1..2)
+                // The editor writes backing values even for undefined flags; only the mask defines them.
+                return if(undefined and flagBits.getValue(name)==0) requireNotNull(value) else null
+            }
             val configuration=TaskPointConfiguration(flag("nHand"),flag("nElbow"),flag("nWrist"),flag("nJ4Flag"),flag("nJ6Flag"))
             val local=integer("nLocal");require(local in 0..15)
             val label=quoted("sLabel");quoted("sDescription")
@@ -95,4 +116,6 @@ internal object EpsonPointTable {
 
     private val flagBits = linkedMapOf("nHand" to TaskPointDefinition.HAND, "nElbow" to TaskPointDefinition.ELBOW,
         "nWrist" to TaskPointDefinition.WRIST, "nJ6Flag" to TaskPointDefinition.J6, "nJ4Flag" to TaskPointDefinition.J4)
+    private val editorHeaderFields = setOf("nDisplayMode","bDisplayR","bDisplayS","bDisplayT","nNumberOfJoints")
+    private val editorPointFields = setOf("nJ1Flag","nJ2Flag","rJ1Angle","rJ4Angle","bSimVisible")
 }
