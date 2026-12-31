@@ -2,6 +2,19 @@
 
 ## Current priority and verified increment
 
+Latest checkpoint19:16: diagnostics also implemented and physically verified.
+Full JVM1092 tests:1091pass/1skip/0fail. Final APK installed by normal fast push
+(0.895s), SHA2561905162C286B4B4F2A8601BC0ADCBBC351BB470A7B99AC3DE50950393AFC3304.
+Android connection panel now displays bounded program-open and task-abort
+diagnostics separately from USB errors. Actual Print123 negative fixture was
+rejected19:14:12 with visible Unsupported source statement; USB stayed connected.
+Restored UsbParametricSweep and compiled19:14:41, clearing the diagnostic without
+reconnect/restart. Stop verified19:15:24 with stable pose in two Android samples;
+manual restart19:15:54 finished19:16:36, native byte9=53 and expected return pose.
+Current RAUsbLab/Main.prg is UsbParametricSweep, no tasks running, cell empty
+after APK replacement, RC+ USB connected. Previous roundtrip checkpoint below
+was verified on the preceding APK. No new EOF after19:13:36 deliberate reimport.
+
 User explicitly redirected work away from Emotions-specific development. Make
 the general Android simulator work well from RC+, using varied programs and
 real Android acceptance. Original user programs remain untouched. Retained
@@ -25,8 +38,8 @@ at origin. Current exporter PID1968, logs .work/general-sweep-usb.*.log.
 No EOF since19:01:13 through final verification; historical USB root cause is
 still unresolved. Do not claim complete SPEL/parity or permanent USB repair.
 
-Next general work: improve actionable unsupported-source/runtime diagnostics,
-then complete point/configuration and generic scene behavior with guarded tests.
+Next general work: add precise source locations/start rejection reasons to the
+new diagnostics, then complete point/configuration and generic scene behavior with guarded tests.
 Do not resume the Emotions-only roadmap. Public report records hardware scopes;
 raw captures/vendor binaries/user source stay ignored under .work.
 

@@ -65,6 +65,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     var speedFactor: Int = 100
         private set
     val isOpen: Boolean get() = functions != null
+    var lastOpenError: String? = null
+        private set
 
     fun setSpeedFactor(value: Int): Boolean {
         if (value !in 1..100 || runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) return false
@@ -82,11 +84,18 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     }
 
     fun open(): Boolean {
-        if (runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) return false
+        lastOpenError=null
+        if (runtime.state.taskState.tasks.values.any { it.status in ACTIVE }) {
+            lastOpenError="Stop the active task before opening the project"
+            return false
+        }
         functions=null
         requiredArguments=emptySet()
         pointTables=emptyMap()
-        if (runtime.state.activeRobotId != EpsonRobotCatalog.C4_A601S.id) return false
+        if (runtime.state.activeRobotId != EpsonRobotCatalog.C4_A601S.id) {
+            lastOpenError="RC+ source execution requires the simulated C4-A601S"
+            return false
+        }
         return try {
             val snapshot=files.snapshot()
             val tables=snapshot.filterKeys {it.endsWith(".pts")}.mapValues {EpsonPointTable.parse(it.value)}
@@ -102,7 +111,11 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 digest().joinToString("") {"%02x".format(it.toInt() and 255)}
             }
             pointTables=tables;functions=compiled;true
-        } catch (_: IllegalArgumentException) { false }
+        } catch (error: IllegalArgumentException) {
+            lastOpenError=(error.message?.takeIf { it.isNotBlank() && it!="Failed requirement." }
+                ?: "Source or point data exceeds the supported syntax, values or execution limits").take(250)
+            false
+        }
     }
     /** A reconnected GUI closes the previous project before recompiling.
      * Keep committed files and terminal task identity for a later reopen. */

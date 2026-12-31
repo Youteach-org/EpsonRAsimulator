@@ -9,6 +9,7 @@ data class EpsonServerStatus(
     val sent: Long = 0,
     val lastOpcode: Long? = null,
     val lastError: String? = null,
+    val programError: String? = null,
     val transport: String = "USB",
     val receivedBytes: Long = 0,
     val sentBytes: Long = 0,
@@ -40,6 +41,13 @@ class EpsonTcpServer(
     }
 
     fun status(): EpsonServerStatus = synchronized(lock) { current.copy(log = current.log.toList()) }
+
+    /** Application diagnostics are separate from connection health and never alter the wire reply. */
+    fun reportProgramDiagnostic(message: String?) = synchronized(lock) {
+        val bounded=message?.take(300)?.map { if(it.isISOControl()) ' ' else it }?.joinToString("")
+        current=current.copy(programError=bounded)
+        if(bounded!=null) record("PROGRAM $bounded")
+    }
 
     /** USB enumeration can precede opening RC+ by minutes. Keep the wait bounded
      * and explicit; ordinary callers retain the short timeout. */

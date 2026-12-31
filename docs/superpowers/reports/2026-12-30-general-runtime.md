@@ -52,3 +52,34 @@ Do not equate the example's sampled Cartesian loop with native circular motion.
 Pending scene/Emotions design documents are backlog, not delivered features.
 Private XML captures, logs, binaries and user program files remain in ignored
 .work; none are needed in the published repository.
+
+## Program diagnostics increment
+
+Previously open-project failures discarded the compiler exception and returned
+only the generic4660 response. The controller now retains a bounded explanation;
+the protocol reports it to a dedicated programError field in Android's connection
+panel. This does not change native wire error meanings or close the USB session.
+Runtime task-abort reasons also use this channel. Control characters are replaced,
+messages are capped at300characters, and a successful project open clears the
+program error. Transport lastError remains separate.
+
+Full JVM regression after this change:1092 discovered,1091 passed,1 skipped,
+0 failures/errors. Two new tests cover rejection followed by a valid reopen,
+unchanged protocol ACK/rejection, diagnostic clearing, bounds and separation.
+Final APK SHA256:1905162C286B4B4F2A8601BC0ADCBBC351BB470A7B99AC3DE50950393AFC3304.
+Fast push56195336bytes in0.895s, installation returned Success.
+
+Actual Android acceptance: a three-line owned fixture with unsupported Print123
+was compiled/uploaded from RC+ at19:14:12. RC+ reported compilation cancelled;
+Android displayed "Error del programa: Project rejected: Unsupported source
+statement", while USB and the same peer remained connected. Restored
+UsbParametricSweep, compiled/uploaded successfully19:14:41 without reconnecting
+or restarting; Android's error disappeared. This verifies the negative path and
+recovery rather than silently accepting an unsupported instruction.
+
+On the final APK, a fresh sweep started19:15:13 and was stopped from RC+19:15:24.
+Two Android reads held(44.9,-20,35,54.8,25.1,-54.8)degrees with no replay.
+Manual restart19:15:54 completed19:16:36; Android returned to
+(20,-20,35,20,25,-15)degrees and RC+ Monitor showed byte9=53. No running tasks
+remain. RC+ is USB connected with the valid sweep still loaded. No new exporter
+EOF occurred after the intentional update/reimport19:13:36 through this check.

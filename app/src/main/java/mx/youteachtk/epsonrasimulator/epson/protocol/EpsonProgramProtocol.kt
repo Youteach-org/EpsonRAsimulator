@@ -7,6 +7,7 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskStatus
 
 /** Owner-thread adapter for the verified source-program lifecycle subset. */
 class EpsonProgramProtocol(private val node: Int, private val programs: EpsonSourceProgramController,
+    private val diagnostic: (String?) -> Unit = {},
     private val emit: (List<EpsonFrame>) -> Unit = {}) : AutoCloseable {
     private var closed=false
     private var subscription: RuntimeSubscription? = null
@@ -18,6 +19,8 @@ class EpsonProgramProtocol(private val node: Int, private val programs: EpsonSou
         subscription=programs.observe(this) { slot,task ->
             val status=task.status
             if(status == TaskStatus.READY) return@observe
+            if(status!=previous && status==TaskStatus.ABORTED && task.failureMessage!=null)
+                diagnostic("Execution: ${task.failureMessage}")
             val frames=mutableListOf<EpsonFrame>()
             fun event(op: Long, parameter: Long, body: ByteArray, length: Int=0) =
                 EpsonFrame(0,node,op,parameter,length,body)
@@ -83,7 +86,9 @@ class EpsonProgramProtocol(private val node: Int, private val programs: EpsonSou
             if (request.parameter != 0L) return reject()
             if (request.opcode == 0x16bL) return reply(0x16c,if(programs.isOpen) 1 else 0)
             if (request.opcode == 0x15fL) return if(programs.closeProject()) ack() else reject()
-            return if (programs.open()) ack() else reject()
+            val opened=programs.open()
+            diagnostic(if(opened) null else "Project rejected: ${programs.lastOpenError ?: "Unsupported project"}")
+            return if(opened) ack() else reject()
         }
         if (request.parameter !in 1L..32L) return reject()
         val operation=when(request.opcode) {

@@ -52,7 +52,12 @@ fun EpsonConnectionPanel(
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("SPEL parcial: Integer/Real locales y globales, Global Preserve, arreglos de hasta 3 dimensiones, Redim y UBound. Bucles, funciones, Go/Move calculados, puntos, Local/Tool, velocidad, E/S y pausa/continuación.")
+                Text("SPEL parcial: Integer/Real/Double locales y globales, Global Preserve, arreglos de hasta 3 dimensiones, Redim y UBound. Abs, Sin, Cos, Sqr y Atan2. Bucles, funciones, Go/Move calculados, puntos, Local/Tool, velocidad, E/S y pausa/continuación.")
+                status.programError?.let {
+                    Text("Error del programa: $it", color=MaterialTheme.colorScheme.error,
+                        modifier=Modifier.testTag("epson-program-error"))
+                    Text("Revisa el programa y vuelve a compilar desde RC+. Este mensaje no indica por sí solo una desconexión USB.")
+                }
                 Text("Transporte manual. USB es el predeterminado; no hay cambio automático.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = transport == "USB", enabled = !status.running && !busy,
