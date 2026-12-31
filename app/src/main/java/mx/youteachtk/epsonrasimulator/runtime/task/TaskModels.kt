@@ -41,6 +41,9 @@ sealed interface SimAction {
     data class AssignArray(val target:TaskArrayReference,val indices:List<TaskNumericExpression>,val expression:TaskNumericExpression,override val sourceRange:SourceRange?=null):SimAction {
         init {TaskNumericExpression.StoredElement(target,indices).validate();expression.validate()}
     }
+    data class AssignText(val target:TaskArrayReference,val expression:TaskStringExpression,override val sourceRange:SourceRange?=null):SimAction {
+        init {require(target.name.endsWith('$'));expression.validate()}
+    }
     data class ResizeArray(val target:TaskArrayReference,val bounds:List<TaskNumericExpression>,val preserve:Boolean,override val sourceRange:SourceRange?=null):SimAction {
         init {require(bounds.size in 1..3);bounds.forEach {it.validate()}}
     }
@@ -363,7 +366,7 @@ private fun SimAction.toLegacyTaskAction(): TaskAction =
     when (this) {
         is SimAction.ExecuteMotion -> throw IllegalArgumentException("Runtime motion requires the canonical coordinator")
         is SimAction.JumpTo, is SimAction.BranchTo -> throw IllegalArgumentException("Canonical control flow has no legacy equivalent")
-        is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.EnterLocalFrame, is SimAction.LeaveLocalFrame, is SimAction.AssignArray, is SimAction.ResizeArray, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
+        is SimAction.SetOutputByte, is SimAction.MoveJoints, is SimAction.WaitForGripper, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.EnterLocalFrame, is SimAction.LeaveLocalFrame, is SimAction.AssignText, is SimAction.AssignArray, is SimAction.ResizeArray, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> throw IllegalArgumentException("Canonical actions have no legacy SPEL+ equivalent")
         is SimAction.SetOutput ->
             TaskAction.SetOutput(
                 index = address.value,

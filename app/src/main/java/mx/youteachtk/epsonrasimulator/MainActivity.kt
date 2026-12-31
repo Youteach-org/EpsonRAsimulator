@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 val preservedVariables = mx.youteachtk.epsonrasimulator.runtime.data.FilePreservedVariableRepository(
                     File(app.filesDir, "epson-preserved")
                 )
-                return AppSessionViewModel(bundle, coordinator, preservedVariables) as T
+                return AppSessionViewModel(bundle, coordinator, preservedVariables, mx.youteachtk.epsonrasimulator.epson.protocol.EpsonSavedPointRepository(java.io.File(application.filesDir,"epson-saved-points"))) as T
             }
         }
     }

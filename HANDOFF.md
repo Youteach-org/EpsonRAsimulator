@@ -1,3 +1,20 @@
+## Saved points/labels implementation — 2026-12-30, hardware acceptance pending
+
+SavePoints/PLabel/PLabel$/PNumber, bounded local String expressions and durable
+project point files are implemented. Full JVM+APK passed:1229 discovered,
+1228 passed,1 skipped,0 failures/errors. APK C380A1FD4938FA4A4571ECB7AF5ED3BEACB0060BA0929587E2B0D82A7E3A7A69
+fast-installed successfully with matching device hash. Native reference cleanly
+released11002. Tablet online; horizontal settings0/1 retained. Owned RC+ project
+RAUsbLab/Main.prg contains UsbSavedLabelRoute.prg. Original programs untouched.
+
+Next: actual GUI build/run main, expect60/4/103; restart only the app and run
+restore, expect61/4/103, to verify durable route on hardware. No hardware success
+claimed yet. Use current exporter .work/local-winding-usb.err.log and USB(default).
+Plan/reports:docs/superpowers/plans/2026-12-30-saved-points-labels.md and
+reports/2026-12-30-{point-label-save-reference,saved-points-acceptance}.md.
+See explicit subset limits: partial-point coordinate/flag teaching fails closed,
+local scalar strings only, no ExportPoints/editor sync, descriptions omitted.
+
 ## Point access checkpoint - accepted on Android, 2026-12-30 22:54 UTC-6
 
 Implemented CX/CY/CZ/CU/CV/CW reads and setters, Dist, PDef, PDel and

@@ -28,7 +28,7 @@ class TaskRuntime(
         program: TaskProgram,
         breakpoints: Set<Int> = emptySet()
     ): TaskSnapshot {
-        require(program.actions.none { it is SimAction.ExecuteMotion || it is SimAction.JumpTo || it is SimAction.BranchTo || it is SimAction.SetOutputByte || it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.EnterLocalFrame || it is SimAction.LeaveLocalFrame || it is SimAction.AssignArray || it is SimAction.ResizeArray || it is SimAction.AssignGlobal || it is SimAction.AssignNumeric }) {
+        require(program.actions.none { it is SimAction.ExecuteMotion || it is SimAction.JumpTo || it is SimAction.BranchTo || it is SimAction.SetOutputByte || it is SimAction.MoveJoints || it is SimAction.WaitForGripper || it is SimAction.BranchInput || it is SimAction.BranchCondition || it is SimAction.Jump || it is SimAction.EnterLocalFrame || it is SimAction.LeaveLocalFrame || it is SimAction.AssignText || it is SimAction.AssignArray || it is SimAction.ResizeArray || it is SimAction.AssignGlobal || it is SimAction.AssignNumeric }) {
             "Training motion requires the canonical simulation coordinator"
         }
         require(id !in tasks) {
@@ -252,9 +252,11 @@ class TaskRuntime(
                             when(action) {
                                 is SimAction.MoveJoints -> action.copy(target=JointState(action.target.values.toList()))
                                 is SimAction.ExecuteMotion -> action.copy(command=action.command.copy(operands=java.util.Collections.unmodifiableList(action.command.operands.map {it.snapshot()}),
-                                    pointExpression=action.command.pointExpression?.snapshot(),pointArguments=java.util.Collections.unmodifiableList(action.command.pointArguments.map {it.snapshot()})))
+                                    pointExpression=action.command.pointExpression?.snapshot(),pointArguments=java.util.Collections.unmodifiableList(action.command.pointArguments.map {it.snapshot()}),
+                                    textArguments=java.util.Collections.unmodifiableList(action.command.textArguments.map {it.snapshot()})))
                                 is SimAction.EnterLocalFrame -> action.copy(declarations=java.util.Collections.unmodifiableList(action.declarations.toList()))
                                 is SimAction.AssignArray -> action.copy(indices=java.util.Collections.unmodifiableList(action.indices.map {it.snapshot()}),expression=action.expression.snapshot())
+                                is SimAction.AssignText -> action.copy(expression=action.expression.snapshot())
                                 is SimAction.ResizeArray -> action.copy(bounds=java.util.Collections.unmodifiableList(action.bounds.map {it.snapshot()}))
                                 is SimAction.AssignGlobal -> action.copy(indices=java.util.Collections.unmodifiableList(action.indices.map {it.snapshot()}),expression=action.expression.snapshot())
                                 is SimAction.AssignNumeric -> action.copy(expression=action.expression.snapshot())
@@ -579,7 +581,7 @@ class TaskRuntime(
                     deadline != null && timeMillis >= deadline
                 }
 
-                is SimAction.JumpTo, is SimAction.BranchTo, is SimAction.SetOutputByte, is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.EnterLocalFrame, is SimAction.LeaveLocalFrame, is SimAction.AssignArray, is SimAction.ResizeArray, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> true
+                is SimAction.JumpTo, is SimAction.BranchTo, is SimAction.SetOutputByte, is SimAction.SetOutput, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.EnterLocalFrame, is SimAction.LeaveLocalFrame, is SimAction.AssignText, is SimAction.AssignArray, is SimAction.ResizeArray, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> true
             }
         }
 
@@ -589,6 +591,7 @@ class TaskRuntime(
             timeMillis: Long,
             globals:GlobalFrame
         ): Pair<SimTaskState, IoState> {
+            if(task.motionEnvironment.pendingPointSave!=null) return task to ioState
             if (task.actionIndex >= task.program.actions.size) {
                 return task.copy(
                     status = TaskStatus.FINISHED,
@@ -607,7 +610,9 @@ class TaskRuntime(
                 } else {
                     if(action.command.isQuery) {
                         val values=action.command.operands.map {it.value(task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)}
-                        val value=mx.youteachtk.epsonrasimulator.runtime.motion.TaskFrameOperations.query(task.motionEnvironment,action.command,values,null)
+                        val texts=action.command.textArguments.map {it.value(task.motionEnvironment,task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)}
+                        val value=if(texts.isNotEmpty()) mx.youteachtk.epsonrasimulator.runtime.motion.TaskPointOperations.textQuery(task.motionEnvironment,action.command,texts)
+                            else mx.youteachtk.epsonrasimulator.runtime.motion.TaskFrameOperations.query(task.motionEnvironment,action.command,values,null)
                         task.copy(status=TaskStatus.RUNNING,actionIndex=task.actionIndex+1,numericValues=task.numericValues+(requireNotNull(action.command.name) to value),waitingReason=null,delayDeadlineMillis=null) to ioState
                     } else {
                     val environment=mx.youteachtk.epsonrasimulator.runtime.motion.RuntimeMotionPlanner.configure(task.motionEnvironment,action.command,task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)
@@ -627,10 +632,12 @@ class TaskRuntime(
                     require(action.scope in task.localFrames) {"Local frame is not active"}
                     task.copy(status=TaskStatus.RUNNING,actionIndex=task.actionIndex+1,localFrames=task.localFrames-action.scope,waitingReason=null,delayDeadlineMillis=null) to ioState
                 }
-                is SimAction.AssignArray, is SimAction.ResizeArray -> {
-                    val target=if(action is SimAction.AssignArray) action.target else (action as SimAction.ResizeArray).target
+                is SimAction.AssignText, is SimAction.AssignArray, is SimAction.ResizeArray -> {
+                    val target=when(action) {is SimAction.AssignText->action.target;is SimAction.AssignArray->action.target;else->(action as SimAction.ResizeArray).target}
                     val store=target.store(globals.store,globals.preserved,task.localFrames)
-                    val updated=if(action is SimAction.AssignArray) {
+                    val updated=if(action is SimAction.AssignText) {
+                        store.write(target.name,SpelValue.Text(action.expression.value(task.motionEnvironment,task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)))
+                    } else if(action is SimAction.AssignArray) {
                         val indices=action.indices.map {checkedArrayIndex(it.value(task.numericValues,ioState,globals.store,globals.preserved,task.localFrames))}
                         store.write(target.name,SpelValue.Number(action.expression.value(task.numericValues,ioState,globals.store,globals.preserved,task.localFrames)),indices)
                     } else {
@@ -754,9 +761,9 @@ class TaskRuntime(
                 }
             } } catch (failure: IllegalArgumentException) {
                 val failedAction=task.program.actions[task.actionIndex]
-                if(failedAction !is SimAction.ExecuteMotion && failedAction !is SimAction.BranchTo && failedAction !is SimAction.EnterLocalFrame && failedAction !is SimAction.LeaveLocalFrame && failedAction !is SimAction.AssignArray && failedAction !is SimAction.ResizeArray && failedAction !is SimAction.AssignGlobal && failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
+                if(failedAction !is SimAction.ExecuteMotion && failedAction !is SimAction.BranchTo && failedAction !is SimAction.EnterLocalFrame && failedAction !is SimAction.LeaveLocalFrame && failedAction !is SimAction.AssignText && failedAction !is SimAction.AssignArray && failedAction !is SimAction.ResizeArray && failedAction !is SimAction.AssignGlobal && failedAction !is SimAction.AssignNumeric && failedAction !is SimAction.BranchCondition && failedAction !is SimAction.SetOutputByte) throw failure
                 task.copy(status=TaskStatus.ABORTED,localFrames=emptyMap(),pendingMotionPlan=null,pendingMotionSegment=0,waitingReason=null,delayDeadlineMillis=null,
-                    motionEnvironment=(failure as? mx.youteachtk.epsonrasimulator.runtime.motion.PointDeletionFailure)?.environment ?: task.motionEnvironment,
+                    motionEnvironment=(failure as? mx.youteachtk.epsonrasimulator.runtime.motion.PointMutationFailure)?.environment ?: task.motionEnvironment,
                     statusBeforePause=null,failureMessage=failure.message ?: "Numeric execution failed") to ioState
             }
         }
@@ -769,6 +776,7 @@ class TaskRuntime(
             budget: TaskExecutionBudget,
             globals:GlobalFrame
         ): Pair<SimTaskState, IoState> {
+            if(task.motionEnvironment.pendingPointSave!=null) return task to ioState
             if (
                 task.status != TaskStatus.RUNNING &&
                 task.status != TaskStatus.WAITING
@@ -818,9 +826,9 @@ class TaskRuntime(
                     is SimAction.ExecuteMotion -> {
                         val result=executeCanonicalActionOnce(current,currentIo,timeMillis,globals)
                         current=result.first;currentIo=result.second
-                        if(current.status==TaskStatus.WAITING) break
+                        if(current.status==TaskStatus.WAITING || current.motionEnvironment.pendingPointSave!=null) break
                     }
-                    is SimAction.JumpTo, is SimAction.BranchTo, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.EnterLocalFrame, is SimAction.LeaveLocalFrame, is SimAction.AssignArray, is SimAction.ResizeArray, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> {
+                    is SimAction.JumpTo, is SimAction.BranchTo, is SimAction.BranchInput, is SimAction.BranchCondition, is SimAction.Jump, is SimAction.EnterLocalFrame, is SimAction.LeaveLocalFrame, is SimAction.AssignText, is SimAction.AssignArray, is SimAction.ResizeArray, is SimAction.AssignGlobal, is SimAction.AssignNumeric -> {
                         val result = executeCanonicalActionOnce(current, currentIo, timeMillis, globals)
                         current = result.first
                     }

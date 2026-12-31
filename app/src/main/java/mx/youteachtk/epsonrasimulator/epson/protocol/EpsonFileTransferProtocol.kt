@@ -8,24 +8,59 @@ import java.util.Locale
 /** Bounded controller-owned storage. Never resolves controller paths on the host filesystem.
  * Volatile for this app session; committed files survive a peer disconnect.
  */
-class EpsonProjectFileStore {
+class EpsonProjectFileStore(private val savedRepository:SavedPointRepository?=null) {
     private val files = linkedMapOf<String,ByteArray>()
     private val information = mutableMapOf<String,ByteArray>()
     private var writer: Any? = null
     private var projectName:String? = null
+    private var savedProject:String? = null
+    private var savedPoints:Map<String,ByteArray> = emptyMap()
+    private val runtimeSavedNames=mutableSetOf<String>()
+    private fun restoreSavedPoints() {
+        val project=projectName ?: return
+        if(savedProject!=project) {
+            val restored=savedRepository?.load(project).orEmpty()
+            restored.values.forEach {EpsonPointTable.parse(it)}
+            savedPoints=restored;savedProject=project
+        }
+    }
     @Synchronized fun activeProjectName():String? = projectName
-    @Synchronized fun snapshot(): Map<String,ByteArray> = files.mapValues { it.value.copyOf() }
+    @Synchronized fun snapshot(): Map<String,ByteArray> {restoreSavedPoints();return (savedPoints+files).mapValues { it.value.copyOf() }}
+    /** SavePoints is synchronous with the runtime's continuation barrier. */
+    @Synchronized internal fun savePoints(name:String,bytes:ByteArray) {
+        require(writer==null) {"Project upload is active"}
+        EpsonPointTable.parse(bytes)
+        restoreSavedPoints()
+        val next=savedPoints+(name to bytes.copyOf())
+        val combined=savedPoints+files+(name to bytes)
+        require(bytes.size<=MAX_FILE_BYTES && fits(combined)) {"Point storage limit exceeded"}
+        val info=ByteArray(82).also {ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(0,32).putInt(4,bytes.size)}
+        savedRepository?.save(requireNotNull(projectName) {"SavePoints requires an uploaded project"},next)
+        savedPoints=next
+        files[name]=bytes.copyOf();information[name]=info;runtimeSavedNames.add(name)
+    }
     @Synchronized internal fun acquire(owner: Any): Boolean {
         if (writer != null && writer !== owner) return false
         writer = owner
         return true
     }
     @Synchronized internal fun release(owner: Any) { if (writer === owner) writer = null }
-    @Synchronized internal fun fileInformation(name: String): ByteArray? = information[name]?.copyOf()
+    @Synchronized internal fun fileInformation(name: String): ByteArray? {
+        information[name]?.let {return it.copyOf()}
+        restoreSavedPoints()
+        val bytes=savedPoints[name] ?: return null
+        return ByteArray(82).also {ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(0,32).putInt(4,bytes.size)}
+    }
     @Synchronized internal fun commit(owner: Any, name: String, bytes: ByteArray, metadata: ByteArray? = null): Boolean {
-        if (writer !== owner || bytes.size > MAX_FILE_BYTES ||
-            (name !in files && files.size >= 64) ||
-            files.values.sumOf { it.size } - (files[name]?.size ?: 0) + bytes.size > 4*MAX_FILE_BYTES) return false
+        if (writer !== owner || bytes.size > MAX_FILE_BYTES) return false
+        val nextProject=if(name.endsWith(".sprj",true)) name.lowercase(Locale.ROOT) else projectName
+        val changesProject=nextProject!=projectName
+        val restored=try {
+            if(changesProject) savedRepository?.load(requireNotNull(nextProject)).orEmpty().also {data->data.values.forEach {EpsonPointTable.parse(it)}}
+            else {restoreSavedPoints();savedPoints}
+        } catch(_:Exception) {return false}
+        val kept=if(changesProject) files-runtimeSavedNames else files
+        if(!fits(restored+kept+(name to bytes))) return false
         val info=ByteArray(82)
         if (metadata != null) {
             require(metadata.size == 40)
@@ -33,11 +68,18 @@ class EpsonProjectFileStore {
             metadata.copyInto(info,16,16,40) // three FILETIME values; omit reserved bytes
         } else ByteBuffer.wrap(info).order(ByteOrder.LITTLE_ENDIAN).putInt(0,32)
         ByteBuffer.wrap(info).order(ByteOrder.LITTLE_ENDIAN).putInt(4,bytes.size)
+        if(changesProject) {
+            // Runtime-created files belong to their project, even before an app restart.
+            runtimeSavedNames.forEach {files.remove(it);information.remove(it)}
+            runtimeSavedNames.clear();savedPoints=restored;savedProject=nextProject
+            projectName=nextProject
+        }
+        if(owner!==this) runtimeSavedNames.remove(name)
         files[name] = bytes.copyOf()
-        if(name.endsWith(".sprj",true)) projectName=name.lowercase(Locale.ROOT)
         information[name] = info
         return true
     }
+    private fun fits(view:Map<String,ByteArray>)=view.size<=64 && view.values.sumOf {it.size.toLong()}<=4L*MAX_FILE_BYTES
     companion object { const val MAX_FILE_BYTES = 1024*1024 }
 }
 

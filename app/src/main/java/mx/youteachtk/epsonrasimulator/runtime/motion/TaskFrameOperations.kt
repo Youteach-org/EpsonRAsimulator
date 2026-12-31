@@ -15,7 +15,7 @@ object TaskFrameOperations {
             val n=if(reference.label!=null) requireNotNull(e.points.entries.singleOrNull {it.value.label.equals(reference.label,true)}).key else {
                 val number=v[requireNotNull(reference.operand)];require(number.isFinite() && number==kotlin.math.floor(number) && number in 0.0..999.0);number.toInt()
             }
-            val point=requireNotNull(e.points[n]) {"Undefined winding point"};val flags=point.configuration
+            val point=requireNotNull(e.points[n]) {"Undefined winding point"};require(point.coordinatesDefined) {"Define all coordinates with P first"};val flags=point.configuration
             e.copy(points=e.points+(n to point.copy(configuration=if(c.operation==TaskMotionOperation.SET_J4FLAG) flags.copy(j4=flag.coerceAtLeast(0)) else flags.copy(j6=flag.coerceAtLeast(0)))))
         }
         TaskMotionOperation.SET_LOCAL -> {

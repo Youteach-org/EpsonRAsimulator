@@ -13,15 +13,16 @@ internal object EpsonStructuredSource {
         data class Resize(val name:String,val bounds:List<EpsonNumericExpression>,val preserve:Boolean):Statement
         data class AssignGlobal(val name:String,val indices:List<EpsonNumericExpression>,val expression:EpsonNumericExpression):Statement
         data class Assign(val name: String,val expression: EpsonNumericExpression): Statement
+        data class AssignText(val name:String,val expression:EpsonStringExpression):Statement
         data class OutputByte(val port: EpsonNumericExpression,val expression: EpsonNumericExpression): Statement
         data class Loop(val name: String,val start: EpsonNumericExpression,val end: EpsonNumericExpression,
             val step: EpsonNumericExpression,val body: List<Statement>): Statement
-        data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String="",val pointExpression:TaskPointExpression?=null,val pointArguments:List<TaskPointExpression> = emptyList()): Statement
+        data class Command(val prefix: String,val values: List<EpsonNumericExpression>,val suffix: String="",val pointExpression:TaskPointExpression?=null,val pointArguments:List<TaskPointExpression> = emptyList(),val texts:List<EpsonStringExpression> = emptyList()): Statement
         data class Call(val name: String,val arguments: List<EpsonNumericExpression> = emptyList(),val explicitArguments: Boolean = false): Statement
         data class Conditional(val condition: EpsonInputCondition,
             val yes: List<Statement>, val no: List<Statement>): Statement
     }
-    private val intrinsicNames=setOf("in","out","sw","ubound","abs","sin","cos","sqr","atan2","localdef","j4flag","j6flag","autoljm")+EpsonPointAccessParser.queryNames
+    private val intrinsicNames=setOf("in","out","sw","ubound","abs","sin","cos","sqr","atan2","localdef","j4flag","j6flag","autoljm","pnumber","plabel$")+EpsonPointAccessParser.queryNames
     private fun numericType(name:String)=TaskNumericType.valueOf(name.uppercase(Locale.ROOT))
     private fun variableType(name:String)=SpelVariableType.valueOf(name.uppercase(Locale.ROOT))
     private class NeedsRuntime: RuntimeException()
@@ -46,7 +47,7 @@ internal object EpsonStructuredSource {
     }
     private fun regex(pattern: String)=Regex(pattern,RegexOption.IGNORE_CASE)
     private val function=regex("Function\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\((.*)\\))?(?:\\s+As\\s+(Integer|Real|Double))?")
-    private val declaration=regex("(Integer|Real|Double)\\s+(.+)")
+    private val declaration=regex("(Integer|Real|Double|String)\\s+(.+)")
     private val loop=regex("For\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+?)\\s+To\\s+(.+?)(?:\\s+Step\\s+(.+))?")
     private val next=regex("Next(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?")
     private val assignment=regex("([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.+)")
@@ -76,7 +77,7 @@ internal object EpsonStructuredSource {
         for((path,bytes) in snapshot) if(path.endsWith(".prg")) {
             var inside=false
             for(raw in bytes.toString(Charsets.US_ASCII).lineSequence()) {
-                val line=raw.substringBefore('\'').trim()
+                val line=EpsonStringExpression.stripComment(raw).trim()
                 if(line.isNotEmpty()) require(++sourceLines<=4096) {"Source line budget exceeded"}
                 if(function.matches(line)) inside=true
                 if(line.equals("Fend",true)) inside=false
@@ -106,7 +107,7 @@ internal object EpsonStructuredSource {
         val expanded=snapshot.mapValues { (path,bytes) ->
             if(!path.endsWith(".prg")) return@mapValues bytes
             require(bytes.all { (it.toInt() and 255) in 32..126 || it.toInt() in listOf(9,10,13) })
-            val lines=bytes.toString(Charsets.US_ASCII).lineSequence().map {it.substringBefore('\'').trim()}.filter {it.isNotEmpty() && globalDeclaration.matchEntire(it)==null}.toList()
+            val lines=bytes.toString(Charsets.US_ASCII).lineSequence().map {EpsonStringExpression.stripComment(it).trim()}.filter {it.isNotEmpty() && globalDeclaration.matchEntire(it)==null}.toList()
             linesRead+=lines.size; require(linesRead<=4096)
             var at=0; val output=StringBuilder()
             while(at<lines.size) {
@@ -131,10 +132,13 @@ internal object EpsonStructuredSource {
                 while(at<lines.size) {
                     val decl=declaration.matchEntire(lines[at]) ?: break
                     for(raw in splitExpressions(decl.groupValues[2])) {
-                        val item=requireNotNull(regex("([A-Za-z_][A-Za-z0-9_]{0,63})(?:\\s*\\((.*)\\))?").matchEntire(raw))
+                        val item=requireNotNull(regex("([A-Za-z_][A-Za-z0-9_]{0,63}\\$?)(?:\\s*\\((.*)\\))?").matchEntire(raw))
                         val name=item.groupValues[1].lowercase(Locale.ROOT)
                         require(name !in intrinsicNames && name !in types && name !in arrays && types.size+arrays.size<128)
-                        if(item.groups[2]==null) types[name]=numericType(decl.groupValues[1])
+                        if(decl.groupValues[1].equals("String",true)) {
+                            require(name.endsWith('$') && item.groups[2]==null) {"Only scalar String locals are supported"}
+                            arrays[name]=SpelVariableDeclaration(name,SpelVariableType.STRING)
+                        } else if(item.groups[2]==null) {require(!name.endsWith('$'));types[name]=numericType(decl.groupValues[1])}
                         else {
                             val bounds=splitExpressions(item.groupValues[2]).map {require(Regex("[0-9]+").matches(it));it.toInt()};require(bounds.isNotEmpty())
                             arrays[name]=SpelVariableDeclaration(name,variableType(decl.groupValues[1]),bounds)
@@ -145,7 +149,7 @@ internal object EpsonStructuredSource {
                 require(SpelVariableStore(SpelVariableLifetime.LOCAL).declare(*arrays.values.toTypedArray()).numericCellCount+types.size<=2000)
                 fun register(value: EpsonNumericExpression) {
                     when(value) {
-                        is EpsonNumericExpression.MotionQuery -> value.operands.forEach(::register)
+                        is EpsonNumericExpression.MotionQuery -> {value.operands.forEach(::register);value.texts.forEach {it.numericOperands().forEach(::register)}}
                         is EpsonNumericExpression.Indexed -> {val d=requireNotNull(arrays[value.name] ?: globals[value.name]);require(value.name !in types && d.upperBounds.size==value.indices.size && value.indices.isNotEmpty());value.indices.forEach(::register)}
                         is EpsonNumericExpression.UpperBound -> {val d=requireNotNull(arrays[value.name] ?: globals[value.name]);require(value.name !in types && d.upperBounds.isNotEmpty());register(value.dimension)}
                         is EpsonNumericExpression.Variable -> if(value.name !in types) require((arrays[value.name] ?: globals.getValue(value.name)).upperBounds.isEmpty())
@@ -158,6 +162,7 @@ internal object EpsonStructuredSource {
                     }
                 }
                 fun expr(text: String)=EpsonNumericExpression.parse(text.trim(),types.keys+arrays.keys+globals.keys).also(::register)
+                fun textExpr(text:String)=EpsonStringExpression.parse(text.trim(),types.keys+arrays.keys+globals.keys,::expr)
                 fun registerCondition(value: EpsonInputCondition) {
                     when(value) {
                         is EpsonInputCondition.Comparison -> {register(value.left);register(value.right)}
@@ -176,6 +181,30 @@ internal object EpsonStructuredSource {
                     while(at<lines.size && !lines[at].equals("Fend",true) && next.matchEntire(lines[at])==null &&
                         loopEnd.matchEntire(lines[at])==null && !lines[at].equals("Else",true) && !lines[at].equals("EndIf",true) && elseIf.matchEntire(lines[at])==null) {
                         val line=lines[at++]
+                        val textAssignment=regex("([A-Za-z_][A-Za-z0-9_]*\\$)\\s*=\\s*(.+)").matchEntire(line)
+                        if(textAssignment!=null) {
+                            val name=textAssignment.groupValues[1].lowercase(Locale.ROOT)
+                            require(arrays[name]?.type==SpelVariableType.STRING && arrays.getValue(name).upperBounds.isEmpty())
+                            result.add(Statement.AssignText(name,textExpr(textAssignment.groupValues[2])));continue
+                        }
+                        val pointText=regex("(SavePoints|LoadPoints|PLabel)\\s+(.+)").matchEntire(line)
+                        if(pointText!=null) {
+                            val operation=pointText.groupValues[1].lowercase(Locale.ROOT)
+                            // Keep existing literal loads on the static validation path;
+                            // computed filenames and newly normalized forms run at execution.
+                            if(operation=="loadpoints" && EpsonMotionStatement.parse(line) is EpsonMotionStatement.LoadPoints) {
+                                result.add(Statement.Command(line,emptyList()));continue
+                            }
+                            val args=EpsonStringExpression.splitArguments(pointText.groupValues[2])
+                            if(operation=="plabel") {
+                                require(args.size==2)
+                                result.add(Statement.Command("@plabel",listOf(expr(args[0])),texts=listOf(textExpr(args[1]))))
+                            } else {
+                                require(args.size==1 || operation=="loadpoints" && args.size==2 && args[1].equals("Merge",true))
+                                result.add(Statement.Command("@$operation",emptyList(),suffix=if(args.size==2) "Merge" else "",texts=listOf(textExpr(args[0]))))
+                            }
+                            continue
+                        }
                         val doMatch=doLoop.matchEntire(line)
                         if(doMatch!=null) {
                             fun predicate(m: MatchResult): EpsonInputCondition? {
@@ -327,7 +356,7 @@ internal object EpsonStructuredSource {
                                 output.append("@Action ").append(actions.size).append('\n')
                                 actions.add(SimAction.SetOutputByte(port.toInt(),s.expression.runtime(functionName,variables)))
                             }
-                            is Statement.Resize, is Statement.AssignGlobal -> throw NeedsRuntime()
+                            is Statement.Resize, is Statement.AssignGlobal, is Statement.AssignText -> throw NeedsRuntime()
                             is Statement.Assign -> {
                                 val expression=s.expression.runtime(functionName,variables)
                                 val value=s.expression.knownValue(variables)
@@ -379,7 +408,7 @@ internal object EpsonStructuredSource {
                     is EpsonInputCondition.Binary -> hasCalls(value.left) || hasCalls(value.right)
                 }
                 fun containsRuntimeControl(body: List<Statement>): Boolean = body.any {when(it) {
-                    is Statement.Resize, is Statement.AssignGlobal, is Statement.DoLoop, is Statement.Exit -> true
+                    is Statement.Resize, is Statement.AssignGlobal, is Statement.AssignText, is Statement.DoLoop, is Statement.Exit -> true
                     is Statement.Assign -> it.expression.hasUserCall()
                     is Statement.OutputByte -> it.port.hasUserCall() || it.expression.hasUserCall()
                     is Statement.Call -> it.explicitArguments || it.arguments.isNotEmpty()

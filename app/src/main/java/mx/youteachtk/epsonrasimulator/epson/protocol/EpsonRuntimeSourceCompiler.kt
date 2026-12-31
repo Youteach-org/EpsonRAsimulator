@@ -3,6 +3,7 @@ import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonStructuredSource.Funct
 import mx.youteachtk.epsonrasimulator.epson.protocol.EpsonStructuredSource.Statement
 import mx.youteachtk.epsonrasimulator.runtime.io.DigitalIoAddress
 import mx.youteachtk.epsonrasimulator.runtime.task.*
+import mx.youteachtk.epsonrasimulator.runtime.data.*
 import kotlin.math.ceil
 import kotlin.math.floor
 internal object EpsonRuntimeSourceCompiler {
@@ -13,7 +14,7 @@ internal object EpsonRuntimeSourceCompiler {
   private var nextId=0
   private val zero=TaskNumericExpression.Number(0.0)
   private data class LoopScope(val kind:String,val exits:MutableList<Int> = mutableListOf())
-  private data class Frame(val definition:FunctionDefinition,val scope:String,val stack:Set<String>,val loops:MutableList<LoopScope> = mutableListOf(),val exits:MutableList<Int> = mutableListOf())
+  private data class Frame(val definition:FunctionDefinition,val scope:String,val stack:Set<String>,val loops:MutableList<LoopScope> = mutableListOf(),val exits:MutableList<Int> = mutableListOf(),val temporaryStrings:MutableList<SpelVariableDeclaration> = mutableListOf())
   fun run(entry:FunctionDefinition):List<SimAction> {function(entry,entry.name,List(entry.parameters.size){zero},emptySet());return code.toList()}
   private fun emit(action:SimAction):Int {require(code.size<4096);code.add(action);return code.lastIndex}
   private fun patch(index:Int,target:Int) {code[index]=when(val old=code[index]) {is SimAction.BranchTo->old.copy(falseTargetIndex=target);is SimAction.JumpTo->old.copy(targetIndex=target);else->error("Invalid patch")}}
@@ -21,14 +22,40 @@ internal object EpsonRuntimeSourceCompiler {
   private fun variable(f:Frame,n:String)=TaskNumericExpression.Variable("${f.scope}:$n")
   private fun assign(f:Frame,n:String,v:TaskNumericExpression,t:TaskNumericType=type(f,n),initial:Boolean=false) {emit(SimAction.AssignNumeric("${f.scope}:$n",t,v,initial))}
   private fun capture(v:TaskNumericExpression,f:Frame):TaskNumericExpression {val n="@temporary${nextId++}";assign(f,n,v,TaskNumericType.DOUBLE);return variable(f,n)}
+  private fun captureText(value:TaskStringExpression,f:Frame):TaskStringExpression {
+   var name:String
+   do {name="_text${nextId++}$"} while(name in f.definition.arrays || f.temporaryStrings.any {it.name==name})
+   f.temporaryStrings.add(SpelVariableDeclaration(name,SpelVariableType.STRING))
+   require(f.temporaryStrings.size+f.definition.arrays.values.count {it.type==SpelVariableType.STRING}<=200) {"String temporary budget exceeded"}
+   val target=TaskArrayReference(name,f.scope)
+   emit(SimAction.AssignText(target,value))
+   return TaskStringExpression.Stored(target)
+  }
+  private fun text(value:EpsonStringExpression,f:Frame):TaskStringExpression=when(value) {
+   is EpsonStringExpression.Literal -> TaskStringExpression.Literal(value.text)
+   is EpsonStringExpression.Variable -> TaskStringExpression.Stored(reference(value.name,f))
+   is EpsonStringExpression.PointLabel -> {
+    val operands=value.operands.map {numeric(it,f).let {v->if(value.operands.any {it.hasUserCall()}) capture(v,f) else v}}
+    TaskStringExpression.PointLabel(value.point,operands)
+   }
+   is EpsonStringExpression.Concat -> {
+    val capture=value.numericOperands().any {it.hasUserCall()}
+    TaskStringExpression.Concat(value.parts.map {part->text(part,f).let {if(capture && part !is EpsonStringExpression.Literal) captureText(it,f) else it}})
+   }
+  }
+  private fun texts(values:List<EpsonStringExpression>,f:Frame):List<TaskStringExpression> {
+   val capture=values.any {it.numericOperands().any {v->v.hasUserCall()}}
+   return values.map {text(it,f).let {v->if(capture) captureText(v,f) else v}}
+  }
   private fun function(d:FunctionDefinition,scope:String,args:List<TaskNumericExpression>,stack:Set<String>):TaskNumericExpression? {
    budget.visit()
    require(d.name !in stack && stack.size<32) { "Recursive functions are not supported" };require(args.size==d.parameters.size)
    val f=Frame(d,scope,stack+d.name)
-   emit(SimAction.EnterLocalFrame(scope,d.arrays.values.toList(),d.types.size))
+   val entry=emit(SimAction.EnterLocalFrame(scope,d.arrays.values.toList(),d.types.size))
    d.types.keys.forEach {assign(f,it,zero,initial=true)}
    d.parameters.zip(args).forEach {(p,v)->assign(f,p.name,v,p.type)}
    statements(d.body,f);f.exits.forEach {patch(it,code.size)};emit(SimAction.LeaveLocalFrame(scope))
+   code[entry]=(code[entry] as SimAction.EnterLocalFrame).copy(declarations=d.arrays.values.toList()+f.temporaryStrings)
    return d.returnType?.let {variable(f,d.name)}
   }
   private fun call(name:String,args:List<EpsonNumericExpression>,f:Frame,needsValue:Boolean):TaskNumericExpression? {
@@ -41,7 +68,8 @@ internal object EpsonRuntimeSourceCompiler {
    is EpsonNumericExpression.MotionQuery -> {
     val operands=v.operands.map {capture(numeric(it,f),f)}
     val result="${f.scope}:@query${nextId++}"
-    emit(SimAction.ExecuteMotion(TaskMotionCommand(v.operation,operands,name=result,pointExpression=v.point,pointArguments=v.points,options=v.options)))
+    val textArguments=texts(v.texts,f)
+    emit(SimAction.ExecuteMotion(TaskMotionCommand(v.operation,operands,name=result,pointExpression=v.point,pointArguments=v.points,options=v.options,textArguments=textArguments)))
     TaskNumericExpression.Variable(result)
    }
    is EpsonNumericExpression.Intrinsic -> TaskNumericExpression.Intrinsic(v.function,v.arguments.map {numeric(it,f).let {n->if(v.hasUserCall()) capture(n,f) else n}})
@@ -75,9 +103,13 @@ internal object EpsonRuntimeSourceCompiler {
   }
   private fun motion(s:Statement.Command,f:Frame):TaskMotionCommand {
    val prefix=s.prefix.trim().lowercase(java.util.Locale.ROOT)
-   val captures=s.values.any {it.hasUserCall()}
+   val captures=s.values.any {it.hasUserCall()} || s.texts.any {it.numericOperands().any {v->v.hasUserCall()}}
    val values=s.values.map {numeric(it,f).let {v->if(captures) capture(v,f) else v}}
+   val textArguments=texts(s.texts,f)
    when(prefix) {
+    "@plabel" -> return TaskMotionCommand(TaskMotionOperation.SET_POINTLABEL,values,textArguments=textArguments)
+    "@savepoints" -> return TaskMotionCommand(TaskMotionOperation.SAVE_POINTS,textArguments=textArguments)
+    "@loadpoints" -> return TaskMotionCommand(TaskMotionOperation.LOAD_POINTS,merge=s.suffix.equals("Merge",true),textArguments=textArguments)
     "@coordinate" -> return TaskMotionCommand(TaskMotionOperation.SET_COORDINATE,values,pointExpression=s.pointArguments.single(),options=s.suffix)
     "@pdel" -> return TaskMotionCommand(TaskMotionOperation.DELETE_POINTS,values)
     "@clearpoints" -> return TaskMotionCommand(TaskMotionOperation.CLEAR_POINTS)
@@ -110,6 +142,7 @@ internal object EpsonRuntimeSourceCompiler {
    for(s in body) {
     budget.visit()
     when(s) {
+    is Statement.AssignText -> emit(SimAction.AssignText(reference(s.name,f),text(s.expression,f)))
     is Statement.Resize -> {val bounds=s.bounds.map {capture(numeric(it,f),f)};emit(SimAction.ResizeArray(reference(s.name,f),bounds,s.preserve))}
     is Statement.AssignGlobal -> {
      val indices=s.indices.map {capture(numeric(it,f),f)}

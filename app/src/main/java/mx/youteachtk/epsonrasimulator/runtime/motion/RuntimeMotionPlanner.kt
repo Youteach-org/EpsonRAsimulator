@@ -13,7 +13,7 @@ object RuntimeMotionPlanner {
  fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap(),seed:JointState?=null):TaskMotionEnvironment {
   require(!c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)}
   if(c.operation in TaskFrameOperations.operations) return TaskFrameOperations.configure(e,c,v,seed)
-  if(c.operation in TaskPointOperations.writes) return TaskPointOperations.configure(e,c,v)
+  if(c.operation in TaskPointOperations.writes) return TaskPointOperations.configure(e,c,v,c.textArguments.map {it.value(e,variables,io,globals,preserved,localFrames)})
   return when(c.operation) {
    TaskMotionOperation.DEFINE_POINT -> {
     val pointIndex=c.index ?: index(v.first(),999)
@@ -28,7 +28,7 @@ object RuntimeMotionPlanner {
    TaskMotionOperation.SPEED_R -> e.copy(rotationSpeed=v.single().also {require(it in 0.1..1000.0)})
    TaskMotionOperation.ACCEL_S -> {require(v.all {it.isFinite() && it>0.0});e.copy(linearAcceleration=v[0],linearDeceleration=v.getOrElse(1){v[0]})}
    TaskMotionOperation.ACCEL_R -> {require(v.all {it in 0.1..5000.0});e.copy(rotationAcceleration=v[0],rotationDeceleration=v.getOrElse(1){v[0]})}
-   TaskMotionOperation.LOAD_POINTS -> {val loaded=requireNotNull(e.pointTables[c.name]);val points=(if(c.merge) e.points else emptyMap())+loaded;val labels=points.values.map {it.label.lowercase(java.util.Locale.ROOT)}.filter {it.isNotEmpty()};require(labels.distinct().size==labels.size);e.copy(points=points)}
+   TaskMotionOperation.LOAD_POINTS -> {val file=if(c.textArguments.isEmpty()) c.name else TaskPointOperations.fileName(c.textArguments.single().value(e,variables,io,globals,preserved,localFrames));val loaded=requireNotNull(e.pointTables[file]);val points=(if(c.merge) e.points else emptyMap())+loaded;val labels=points.values.map {it.label.lowercase(java.util.Locale.ROOT)}.filter {it.isNotEmpty()};require(labels.distinct().size==labels.size);e.copy(points=points)}
    else -> error("Motion cannot be applied as configuration")
   }
  }
@@ -37,6 +37,7 @@ object RuntimeMotionPlanner {
   require(c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)};val duration=ceil(2000.0*100.0/e.speedPercent).toLong()
   val result=if(c.operation==TaskMotionOperation.GO_JOINTS) listOf(SimAction.MoveJoints(JointState(v.toList()).also {require(v.size==6 && v.indices.all {i->v[i].isFinite() && EpsonRobotCatalog.C4_A601S.joints[i].contains(v[i])})},duration)) else {
    var point=c.pointExpression?.evaluate(v,e,seed) ?: when(c.operation) {TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE -> TaskMotionPoint(pose(v),configuration=TaskPointConfiguration.NATIVE_XY);else -> requireNotNull(if(c.name!=null) e.points.values.singleOrNull {it.label.equals(c.name,true)} else e.points[index(v.single(),999)]) { "Undefined motion point" }}
+   require(point.coordinatesDefined) {"Point coordinates are undefined"}
    if(c.local!=null) point=point.copy(local=c.local)
    if(e.autoLjm) point=C4LeastJointMotion.convert(point,null,e,seed)
    val target=SimulationFrames.cadToSimulationTransform.inverseRigid()*SimulationPoseTransforms.fromPose(LocalFrameOperations.toBase(e,point))

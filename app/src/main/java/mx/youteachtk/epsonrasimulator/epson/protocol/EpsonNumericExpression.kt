@@ -7,7 +7,7 @@ import mx.youteachtk.epsonrasimulator.runtime.task.TaskMathFunction
 /** Bounded arithmetic and input reads. Static evaluation never samples live inputs. */
 internal sealed interface EpsonNumericExpression {
     data class MotionQuery(val operation:mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation,val operands:List<EpsonNumericExpression>,val point:mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression?=null,
-        val points:List<mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression> = emptyList(),val options:String=""):EpsonNumericExpression {
+        val points:List<mx.youteachtk.epsonrasimulator.runtime.task.TaskPointExpression> = emptyList(),val options:String="",val texts:List<EpsonStringExpression> = emptyList()):EpsonNumericExpression {
         override fun value(variables:Map<String,Double>):Double=throw IllegalArgumentException("Point/configuration query requires runtime execution")
     }
     data class Intrinsic(val function:TaskMathFunction,val arguments:List<EpsonNumericExpression>):EpsonNumericExpression {
@@ -103,6 +103,23 @@ internal sealed interface EpsonNumericExpression {
                 val name=Regex("[A-Za-z_][A-Za-z0-9_]*").find(source,at)?.takeIf {it.range.first==at}
                 require(name!=null); at+=name.value.length
                 val key=name.value.lowercase(Locale.ROOT)
+                if(key=="pnumber") {
+                    require(take('(')) {"PNumber requires a label"}
+                    val begin=at;var nesting=1;var quoted=false
+                    while(at<source.length && nesting>0) {
+                        val character=source[at]
+                        if(character=='"') {
+                            if(quoted && at+1<source.length && source[at+1]=='"') at++ else quoted=!quoted
+                        } else if(!quoted) when(character) {'('->{nesting++;require(nesting<=16)};')'->nesting--}
+                        at++
+                    }
+                    require(nesting==0 && !quoted)
+                    val text=source.substring(begin,at-1).trim()
+                    val label=if(Regex("[A-Za-z_][A-Za-z0-9_]*").matches(text) && text.lowercase(Locale.ROOT) !in names)
+                        EpsonStringExpression.Literal(text)
+                    else EpsonStringExpression.parse(text,names) {parse(it,names)}
+                    return MotionQuery(mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation.READ_POINTNUMBER,emptyList(),texts=listOf(label))
+                }
                 if(key in EpsonPointAccessParser.queryNames) {
                     require(take('(')) {"Point query requires arguments"}
                     val start=at;var nesting=1

@@ -26,6 +26,8 @@ class SharedRuntime(
 ) {
     private var preservedCommitHandler:((String,mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore)->Unit)?=null
     fun setPreservedCommitHandler(handler:((String,mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore)->Unit)?) {preservedCommitHandler=handler}
+    private var pointSaveCommitHandler:((mx.youteachtk.epsonrasimulator.runtime.task.TaskProgram,mx.youteachtk.epsonrasimulator.runtime.task.PendingPointSave)->Unit)?=null
+    fun setPointSaveCommitHandler(handler:((mx.youteachtk.epsonrasimulator.runtime.task.TaskProgram,mx.youteachtk.epsonrasimulator.runtime.task.PendingPointSave)->Unit)?) {pointSaveCommitHandler=handler}
     private val listeners = linkedSetOf<(SharedRuntimeState) -> Unit>()
 
     var state: SharedRuntimeState = initialState
@@ -502,6 +504,22 @@ class SharedRuntime(
                 next=current.copy(taskState=current.taskState.copy(order=(current.taskState.order+failed.keys).distinct(),tasks=current.taskState.tasks+failed),
                     motion=null,motionOwner=null,motionSingleStep=false,clockState=mx.youteachtk.epsonrasimulator.runtime.clock.SimulationClock.pause(current.clockState))
             }
+        }
+        // SavePoints stops the task drain until durable storage accepts this snapshot.
+        // Later outputs/motions cannot run while this write is pending.
+        for((id,task) in next.taskState.tasks) {
+            val saved=task.motionEnvironment.pendingPointSave ?: continue
+            val updated=try {
+                requireNotNull(pointSaveCommitHandler) {"Point persistence is unavailable"}.invoke(task.program,saved)
+                task.copy(motionEnvironment=task.motionEnvironment.copy(pendingPointSave=null,
+                    pointTables=task.motionEnvironment.pointTables+(saved.file to saved.points.toMap())))
+            } catch(failure:Exception) {
+                task.copy(status=TaskStatus.ABORTED,localFrames=emptyMap(),waitingReason=null,
+                    pendingMotionPlan=null,pendingMotionSegment=0,delayDeadlineMillis=null,statusBeforePause=null,
+                    motionEnvironment=task.motionEnvironment.copy(pendingPointSave=null),failureMessage="Point persistence failed: ${failure.message ?: "storage error"}")
+            }
+            next=next.copy(taskState=next.taskState.copy(tasks=next.taskState.tasks+(id to updated)))
+            if(updated.status==TaskStatus.ABORTED && next.motionOwner==id) next=next.copy(motion=null,motionOwner=null,motionSingleStep=false)
         }
         if (next != current) {
             state = next

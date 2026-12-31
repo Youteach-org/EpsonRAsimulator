@@ -71,7 +71,7 @@ data class TaskPointExpression(
                 val n = if(truncatePointIndices) kotlin.math.truncate(raw) else raw
                 require(n.isFinite() && n == floor(n) && n in 0.0..999.0) { "Invalid point index" }
                 environment.points[n.toInt()]
-            }) { "Undefined expression point" }
+            }) { "Undefined expression point" }.also {require(it.coordinatesDefined) {"Point coordinates are undefined"}}
             is Base.Coordinates -> TaskMotionPoint(fromCoordinates(base.operands.map { values[it] }),configuration=TaskPointConfiguration.NATIVE_XY)
         }
         fun apply(point:TaskMotionPoint, modifiers:List<Modifier>):TaskMotionPoint {

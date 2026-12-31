@@ -47,15 +47,15 @@ internal sealed interface EpsonInputCondition {
                 skip()
                 val end=at+value.length
                 if(end>source.length || !source.regionMatches(at,value,0,value.length,true) ||
-                    end<source.length && (source[end].isLetterOrDigit() || source[end]=='_')) return false
+                    end<source.length && (source[end].isLetterOrDigit() || source[end] in "_$")) return false
                 at=end;return true
             }
             fun booleanOperatorAt(index: Int): Boolean {
-                if(index>0 && (source[index-1].isLetterOrDigit() || source[index-1]=='_')) return false
+                if(index>0 && (source[index-1].isLetterOrDigit() || source[index-1] in "_$")) return false
                 return listOf("And","Or").any {word ->
                     val end=index+word.length
                     end<=source.length && source.regionMatches(index,word,0,word.length,true) &&
-                        (end==source.length || !source[end].isLetterOrDigit() && source[end]!='_')
+                        (end==source.length || !source[end].isLetterOrDigit() && source[end] !in "_$")
                 }
             }
             fun node(value: EpsonInputCondition): EpsonInputCondition {require(++nodes<=64);return value}
@@ -71,9 +71,14 @@ internal sealed interface EpsonInputCondition {
                 // a comparison at this Boolean level before treating '(' as a Boolean group.
                 skip()
                 val beginNumeric=at
-                var scan=at;var nesting=0;var comparisonAt=-1;var operator=""
+                var scan=at;var nesting=0;var comparisonAt=-1;var operator="";var quoted=false
                 while(scan<source.length) {
                     val c=source[scan]
+                    if(c=='"') {
+                        if(quoted && scan+1<source.length && source[scan+1]=='"') scan++ else quoted=!quoted
+                        scan++;continue
+                    }
+                    if(quoted) {scan++;continue}
                     if(c==')' && nesting==0 || nesting==0 && booleanOperatorAt(scan)) break
                     if(nesting==0 && c in "=<>") {
                         comparisonAt=scan
@@ -88,18 +93,32 @@ internal sealed interface EpsonInputCondition {
                     Regex("(?i)^Sw\\s*\\(").containsMatchIn(source.substring(beginNumeric,comparisonAt).trimStart()) &&
                     Regex("(?i)^(On|Off)\\b").containsMatchIn(source.substring(comparisonAt+operator.length).trimStart())
                 if(comparisonAt>=0 && !legacyInputComparison) {
-                    val left=EpsonNumericExpression.parse(source.substring(beginNumeric,comparisonAt).trim(),names)
+                    val leftSource=source.substring(beginNumeric,comparisonAt).trim()
                     at=comparisonAt+operator.length
-                    val beginRight=at;nesting=0
+                    val beginRight=at;nesting=0;quoted=false
                     while(at<source.length) {
                         val c=source[at]
+                        if(c=='"') {
+                            if(quoted && at+1<source.length && source[at+1]=='"') at++ else quoted=!quoted
+                            at++;continue
+                        }
+                        if(quoted) {at++;continue}
                         if(c==')' && nesting==0) break
                         if(nesting==0 && booleanOperatorAt(at)) break
                         if(c=='(') {nesting++;require(nesting<=32)}
                         if(c==')') nesting--
                         at++
                     }
-                    val right=EpsonNumericExpression.parse(source.substring(beginRight,at).trim(),names)
+                    require(!quoted)
+                    val rightSource=source.substring(beginRight,at).trim()
+                    val stringStart=Regex("^[\\s(]*(?:\"|[A-Za-z_][A-Za-z0-9_]*\\$)")
+                    if(stringStart.containsMatchIn(leftSource) || stringStart.containsMatchIn(rightSource)) {
+                        val texts=listOf(leftSource,rightSource).map {EpsonStringExpression.parse(it,names) {text->EpsonNumericExpression.parse(text,names)}}
+                        val query=EpsonNumericExpression.MotionQuery(mx.youteachtk.epsonrasimulator.runtime.task.TaskMotionOperation.COMPARE_TEXT,emptyList(),options=operator,texts=texts)
+                        return node(Comparison(query,NumericComparison.NOT_EQUAL,EpsonNumericExpression.Number(0.0)))
+                    }
+                    val left=EpsonNumericExpression.parse(leftSource,names)
+                    val right=EpsonNumericExpression.parse(rightSource,names)
                     val op=when(operator) {
                         "="->NumericComparison.EQUAL;"<>"->NumericComparison.NOT_EQUAL
                         "<"->NumericComparison.LESS;"<="->NumericComparison.LESS_EQUAL

@@ -1,5 +1,22 @@
 # Native source-program interoperability test
 
+## Saved point files and labels — 2026-12-30
+
+SavePoints, PLabel, PLabel$ and PNumber now share the point memory used by
+Here/motion. File saves use app-private project snapshots and a task continuation
+barrier; disconnects and app recreation retain committed files. Label-only
+points retain undefined coordinates and cannot silently become motion targets.
+Local scalar String expressions, concatenation and comparisons support computed
+filenames and labels. Source order and temporary values are preserved across
+numeric function calls. Legacy static LoadPoints validation is retained.
+
+The new [labelled rack route](examples/UsbSavedLabelRoute.prg) visits three
+stations with six-axis joint changes, returns home, and has a separate restore
+entry point. Main expects I/O bytes60/4/103, restore61/4/103.
+[Acceptance and scope](../../docs/superpowers/reports/2026-12-30-saved-points-acceptance.md)
+records the actual software/hardware gates; no full SPEL parity is implied.
+
+
 ## Point access and administration - 2026-12-30
 
 Source CX/CY/CZ/CU/CV/CW(point) and coordinate assignments are implemented,

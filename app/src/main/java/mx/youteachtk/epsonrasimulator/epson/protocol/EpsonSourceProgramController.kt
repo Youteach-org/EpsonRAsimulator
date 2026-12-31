@@ -32,6 +32,15 @@ enum class EpsonTaskControl { PAUSE, HALT, RESUME, ABORT }
  */
 class EpsonSourceProgramController(private val runtime: SharedRuntime, private val files: EpsonProjectFileStore, private val preservedRepository:PreservedVariableRepository?=null) {
     private val id=TaskId("epson-source-program")
+    init {
+        runtime.setPointSaveCommitHandler {program,save ->
+            require(program===ownedProgram && program.id==id) {"Point save belongs to a different program owner"}
+            require(files.activeProjectName()==startedProjectName) {"Project changed during task execution"}
+            val points=save.points.mapValues {(_,p)->EpsonPointData(p.pose,p.local,p.label,p.configuration,p.coordinatesDefined)}
+            files.savePoints(save.file,EpsonPointTable.encode(points))
+            pointTables=pointTables+(save.file to points)
+        }
+    }
     private sealed interface Step {
         data class ActionBlock(val actions: List<SimAction>): Step
         data class Action(val action: SimAction): Step
@@ -61,6 +70,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
     private var functions: Map<String,List<Step>>? = null
     private var pointTables: Map<String,Map<Int,EpsonPointData>> = emptyMap()
     private var ownedProgram: TaskProgram? = null
+    private var startedProjectName:String? = null
     private var owner: Any? = null
     var speedFactor: Int = 100
         private set
@@ -111,6 +121,8 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 digest().joinToString("") {"%02x".format(it.toInt() and 255)}
             }
             pointTables=tables;functions=compiled;true
+        } catch (error: java.io.IOException) {
+            lastOpenError="Point storage could not be read: ${error.message}";false
         } catch (error: IllegalArgumentException) {
             lastOpenError=(error.message?.takeIf { it.isNotBlank() && it!="Failed requirement." }
                 ?: "Source or point data exceeds the supported syntax, values or execution limits").take(250)
@@ -245,7 +257,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
                 } else it
             }
         } catch(_:IllegalArgumentException) { return false }
-        val tables=pointTables.mapValues {(_,points)->points.mapValues {(_,point)->TaskMotionPoint(point.pose,point.local,point.label,point.configuration)}}
+        val tables=pointTables.mapValues {(_,points)->points.mapValues {(_,point)->TaskMotionPoint(point.pose,point.local,point.label,point.configuration,point.coordinatesDefined)}}
         val tcp=state.toolState.activeToolId?.let {state.toolState.definitions.getValue(it).tool.tcp} ?: CartesianPose(0.0,0.0,0.0)
         val environment=TaskMotionEnvironment(tool=SimulationPoseTransforms.fromPose(tcp),points=tables["robot1.pts"].orEmpty(),pointTables=tables,nativeSpeedFactor=speedFactor)
         val next=TaskProgram(id,function,scaled,sourceName="RC+ uploaded source",functionName=function,initialMotionEnvironment=environment)
@@ -268,6 +280,7 @@ class EpsonSourceProgramController(private val runtime: SharedRuntime, private v
             }
             runtime.dispatch(if (existing == null) RuntimeCommand.LoadTask(next,globals,globalProjectId,preserved) else RuntimeCommand.ReloadTerminalTask(existing,next,globals,globalProjectId,preserved))
             ownedProgram=runtime.state.taskState.tasks.getValue(id).program
+            startedProjectName=files.activeProjectName()
             owner=peer
             if(runtime.state.taskState.tasks[id]?.failureMessage?.startsWith("Preserved persistence failed")==true) return false
             runtime.dispatch(RuntimeCommand.StartTask(id))
