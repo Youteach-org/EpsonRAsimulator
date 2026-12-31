@@ -74,6 +74,8 @@ internal object EpsonRuntimeSourceCompiler {
    val scalar=mapOf("speed" to TaskMotionOperation.SPEED,"speeds" to TaskMotionOperation.SPEED_S,"speedr" to TaskMotionOperation.SPEED_R,"accels" to TaskMotionOperation.ACCEL_S,"accelr" to TaskMotionOperation.ACCEL_R,"tool" to TaskMotionOperation.SELECT_TOOL)
    scalar[prefix]?.let {return TaskMotionCommand(it,values)}
    val suffix=Regex("\\)(?:/(\\d+))?(?:\\s+(ROT))?",RegexOption.IGNORE_CASE).matchEntire(s.suffix)
+   if(prefix=="p(") return TaskMotionCommand(TaskMotionOperation.DEFINE_POINT,values,
+       local=requireNotNull(suffix).groupValues[1].takeIf {it.isNotEmpty()}?.toInt())
    Regex("(go|move)\\s+(ja|xy|p)\\(").matchEntire(prefix)?.let {
     val linear=it.groupValues[1]=="move";val kind=it.groupValues[2]
     require(kind!="ja" || !linear)

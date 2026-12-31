@@ -13,7 +13,11 @@ object RuntimeMotionPlanner {
  fun configure(e:TaskMotionEnvironment,c:TaskMotionCommand,variables:Map<String,Double>,io:IoState,globals:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_GLOBAL,preserved:mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore=mx.youteachtk.epsonrasimulator.runtime.data.SpelVariableStore.EMPTY_PRESERVED,localFrames:Map<String,TaskLocalFrame> = emptyMap()):TaskMotionEnvironment {
   require(!c.isMotion);val v=c.operands.map {it.value(variables,io,globals,preserved,localFrames)}
   return when(c.operation) {
-   TaskMotionOperation.DEFINE_POINT -> e.copy(points=e.points+(c.index!! to TaskMotionPoint(pose(v),c.local ?: 0,e.points[c.index]?.label.orEmpty())))
+   TaskMotionOperation.DEFINE_POINT -> {
+    val pointIndex=c.index ?: index(v.first(),999)
+    val coordinates=if(c.index==null) v.drop(1) else v
+    e.copy(points=e.points+(pointIndex to TaskMotionPoint(pose(coordinates),c.local ?: 0,e.points[pointIndex]?.label.orEmpty())))
+   }
    TaskMotionOperation.DEFINE_TOOL -> {val tool=SimulationPoseTransforms.fromPose(pose(v));e.copy(tools=e.tools+(c.index!! to tool),tool=if(e.selectedTool==c.index) tool else e.tool)}
    TaskMotionOperation.DEFINE_LOCAL -> e.copy(locals=e.locals+(c.index!! to SimulationPoseTransforms.fromPose(pose(v))))
    TaskMotionOperation.SELECT_TOOL -> {val n=index(v.single(),15);e.copy(selectedTool=n,tool=requireNotNull(e.tools[n]) { "Undefined tool" })}

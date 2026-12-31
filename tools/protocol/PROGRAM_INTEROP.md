@@ -1,5 +1,20 @@
 # Native source-program interoperability test
 
+## Indexed points — 2026-12-30
+
+Source now accepts `P(expression)=XY(x,y,z,u,v,w)/local` and
+`Go P(expression)` / `Move P(expression)`, with optional Local override and ROT
+on Move. The index and coordinates are evaluated at runtime in source order,
+once per statement. Indices must be integral0..999; invalid definitions or
+undefined movement targets abort without the following motion/I/O effects.
+Fixed Pn and labels retain their existing behavior. Local and Tool transforms,
+speed profiles and collision checks use the same runtime planner.
+
+`examples/UsbIndexedPoints.prg` builds a five-point table in a loop and follows
+a raised four-sided path with Tool1 and Local1, finishing with byte9=54.
+See the indexed-points report for software and actual Android acceptance;
+this feature does not imply support for point arithmetic or IK branch flags.
+
 ## General numeric and motion increment — 2026-12-30
 
 Source `Double` now supports local/global/preserved scalars, arrays, parameters

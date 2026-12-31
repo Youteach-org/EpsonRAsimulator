@@ -53,6 +53,8 @@ internal object EpsonStructuredSource {
     private val call=regex("Call\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\((.*)\\))?")
     private val move=regex("(Go|Move)\\s+(JA|XY)\\s*\\((.*)\\)(?:\\s*/(\\d+))?(?:\\s+(ROT))?")
     private val pointSet=regex("P(\\d+)\\s*=\\s*XY\\s*\\((.*)\\)(?:\\s*/(\\d+))?")
+    private val indexedPointSet=regex("P\\s*\\((.+)\\)\\s*=\\s*XY\\s*\\((.*)\\)(?:\\s*/(\\d+))?")
+    private val indexedPointMove=regex("(Go|Move)\\s+P\\s*\\((.+)\\)(?:\\s*/(\\d+))?(?:\\s+(ROT))?")
     private val pointMove=regex("(Go|Move)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*/(\\d+))?(?:\\s+(ROT))?")
     private val localSet=regex("Local\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
     private val toolSet=regex("TLSet\\s+(\\d+)\\s*,\\s*XY\\s*\\((.*)\\)")
@@ -235,12 +237,25 @@ internal object EpsonStructuredSource {
                         val wait=input.matchEntire(line)
                         val value=scalar.matchEntire(line)
                         val point=pointSet.matchEntire(line)
+                        val indexedPoint=indexedPointSet.matchEntire(line)
+                        val indexedTarget=indexedPointMove.matchEntire(line)
                         val pointTarget=pointMove.matchEntire(line)
                         val tool=toolSet.matchEntire(line)
                         val local=localSet.matchEntire(line)
                         val byteOutput=outputByte.matchEntire(line)
                         val accel=acceleration.matchEntire(line)
                         result.add(when {
+                            indexedPoint!=null -> {
+                                val args=arguments(indexedPoint.groupValues[2]);require(args.size==6)
+                                Statement.Command("P(",listOf(expr(indexedPoint.groupValues[1]))+args,
+                                    ")"+(indexedPoint.groupValues[3].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: ""))
+                            }
+                            indexedTarget!=null -> {
+                                require(indexedTarget.groupValues[4].isEmpty() || indexedTarget.groupValues[1].equals("Move",true))
+                                Statement.Command("${indexedTarget.groupValues[1]} P(",listOf(expr(indexedTarget.groupValues[2])),
+                                    ")"+(indexedTarget.groupValues[3].takeIf {it.isNotEmpty()}?.let {"/$it"} ?: "")+
+                                        if(indexedTarget.groupValues[4].isNotEmpty()) " ROT" else "")
+                            }
                             accel!=null -> {val args=arguments(accel.groupValues[2]);require(args.size in 1..2);Statement.Command(accel.groupValues[1]+" ",args)}
                             byteOutput!=null -> {val args=arguments(byteOutput.groupValues[1]);require(args.size==2);Statement.OutputByte(args[0],args[1])}
                             point!=null || tool!=null || local!=null -> {
@@ -360,7 +375,8 @@ internal object EpsonStructuredSource {
                     is Statement.Assign -> it.expression.hasUserCall()
                     is Statement.OutputByte -> it.port.hasUserCall() || it.expression.hasUserCall()
                     is Statement.Call -> it.explicitArguments || it.arguments.isNotEmpty()
-                    is Statement.Command -> it.values.any {v -> v.hasUserCall()}
+                    is Statement.Command -> it.prefix.trim().equals("P(",true) ||
+                        Regex("(Go|Move) P\\(",RegexOption.IGNORE_CASE).matches(it.prefix) || it.values.any {v -> v.hasUserCall()}
                     is Statement.Loop -> it.start.hasUserCall() || it.end.hasUserCall() || it.step.hasUserCall() || containsRuntimeControl(it.body)
                     is Statement.Conditional -> hasCalls(it.condition) || containsRuntimeControl(it.yes) || containsRuntimeControl(it.no)
                 }}

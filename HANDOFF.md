@@ -1,3 +1,16 @@
+## Indexed points checkpoint — 19:29, 2026-12-30
+
+P(expression)=XY(...) and Go/Move P(expression) now execute with runtime indices,
+Tool and Local. New UsbIndexedPoints creates five points in a loop, traverses
+an elevated quadrilateral and returns. Invalid and undefined indices fail before
+motion; side-effecting indices evaluate once. Full JVM 1096:1095 pass/1 skip.
+APK installed by fast push (0.928s). Actual RC+ USB compile 19:28:44 succeeded;
+Android execution 19:29:09–19:29:26 finished with byte9=54 and expected pose
+(20,-20,35,20,25,-15). Current owned RAUsbLab contains UsbIndexedPoints; no task
+running. Original user projects untouched. See indexed-points report for hash.
+Still pending: IK branch configuration semantics, general point arithmetic,
+Here/PDef, wider SPEL and generic scene behavior. Do not claim full parity or
+permanent USB repair. Earlier checkpoints below are historical.
 # Epson RA Simulator — general RC+ runtime, 2026-12-30
 
 ## Current priority and verified increment

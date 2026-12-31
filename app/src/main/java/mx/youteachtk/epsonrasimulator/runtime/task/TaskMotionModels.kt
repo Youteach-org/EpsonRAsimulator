@@ -12,14 +12,15 @@ data class TaskMotionCommand(val operation:TaskMotionOperation,val operands:List
   operands.forEach {it.validate()};require(local==null || local in 0..15)
   require(!rotation || operation in setOf(TaskMotionOperation.MOVE_POSE,TaskMotionOperation.MOVE_POINT))
   when(operation) {
-   TaskMotionOperation.GO_JOINTS,TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE,TaskMotionOperation.DEFINE_POINT,TaskMotionOperation.DEFINE_TOOL,TaskMotionOperation.DEFINE_LOCAL -> require(operands.size==6)
+   TaskMotionOperation.GO_JOINTS,TaskMotionOperation.GO_POSE,TaskMotionOperation.MOVE_POSE,TaskMotionOperation.DEFINE_TOOL,TaskMotionOperation.DEFINE_LOCAL -> require(operands.size==6)
+   TaskMotionOperation.DEFINE_POINT -> require(operands.size==if(index==null) 7 else 6)
    TaskMotionOperation.GO_POINT,TaskMotionOperation.MOVE_POINT -> require((operands.size==1 && name==null) || (operands.isEmpty() && name!=null && name.length in 1..128))
    TaskMotionOperation.ACCEL_S,TaskMotionOperation.ACCEL_R -> require(operands.size in 1..2)
    TaskMotionOperation.LOAD_POINTS -> require(operands.isEmpty() && name!=null && name.length in 1..128)
    else -> require(operands.size==1)
   }
   when(operation) {
-   TaskMotionOperation.DEFINE_POINT -> require(index!=null && index in 0..999)
+   TaskMotionOperation.DEFINE_POINT -> require(index==null || index in 0..999)
    TaskMotionOperation.DEFINE_TOOL,TaskMotionOperation.DEFINE_LOCAL -> require(index!=null && index in 1..15)
    else -> require(index==null)
   }
