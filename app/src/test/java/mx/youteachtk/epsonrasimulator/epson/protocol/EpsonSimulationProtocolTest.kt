@@ -6,6 +6,31 @@ import org.junit.Test
 class EpsonSimulationProtocolTest {
     private fun request(op: Long, parameter: Long = 1) = EpsonFrame(7, 0, op, parameter, 0, ByteArray(4))
 
+    @Test fun nativeUsbConnectRequestsGreetingAgainOnTheExistingTransport() {
+        val protocol = EpsonSimulationProtocol(1234)
+        val start = EpsonFrame(0, 0, 0x0f, 1, 0, ByteArray(4))
+        repeat(3) {
+            val hello = requireNotNull(protocol.respond(start))
+            assertArrayEquals(EpsonFrameCodec.encode(protocol.greeting()), EpsonFrameCodec.encode(hello))
+            // The native disconnect is one-way; a subsequent start needs a new greeting.
+            assertNull(protocol.respond(start.copy(parameter=4, wireBody=byteArrayOf(1,0,0,0))))
+        }
+    }
+
+    @Test fun malformedSessionControlsCannotStartOrEndALogicalSession() {
+        val protocol = EpsonSimulationProtocol(1234)
+        for (control in listOf(
+            EpsonFrame(0,0,0x0f,1,0,ByteArray(4)),
+            EpsonFrame(0,0,0x0f,4,0,byteArrayOf(1,0,0,0))
+        )) {
+            for (bad in listOf(control.copy(fieldA=1), control.copy(fieldB=1),
+                control.copy(parameter=3), control.copy(declaredLength=4),
+                control.copy(wireBody=byteArrayOf()), control.copy(wireBody=byteArrayOf(2,0,0,0)))) {
+                assertEquals(0x66L, requireNotNull(protocol.respond(bad)).opcode)
+            }
+        }
+    }
+
     @Test fun controllerClockAdvancesFromAcceptedUtcFileTimeWithoutChangingHostTime() {
         var elapsed=100L
         val protocol=EpsonSimulationProtocol(123,clockMillis={ elapsed })

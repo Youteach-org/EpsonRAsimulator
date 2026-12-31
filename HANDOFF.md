@@ -1,3 +1,78 @@
+## PAUSED at user request — USB 1807 cause confirmed; WIP, tests RED (2026-12-31)
+
+The user is taking back the computer and tablet. No more UI/hardware operations
+until asked to resume. This checkpoint is **not an accepted fix**. Last accepted
+version remains 6831458 and the APK documented below.
+
+### Confirmed cause and current code
+
+Actual RC+ GUI Disconnect/Connect on one USB/IP import reproduced 1807 while ADB
+remained device (transport8). Connect sends exact A=0 B=0 opcode0x0f parameter1
+length0 body=00 00 00 00. Android rejected it with0x66/4660. Initial connection
+worked using the unsolicited TCP greeting; reconnect lacked a greeting. The
+bridge delivered the rejection correctly and had empty buffers: not an ADB or
+UNLINK defect. Disconnect sends exact A=0 B=0 opcode0x0f parameter4 length0
+body=01 00 00 00. It releases channels3/1 but leaves channel2 and peer state.
+See docs/superpowers/reports/2026-12-31-usb-logical-reconnect.md. Private metadata
+captures: .work/reconnect-trace2.err.log and .work/reconnect-trace3.err.log.
+
+EpsonSimulationProtocol.kt now answers exact f/1 with its own greeting,
+idempotently; strict isSessionDisconnect validates the full f/4 envelope.
+Two new base tests first failed as expected:12 tests/2 failures. **No GREEN run
+of those base tests yet.** Code review found no issue in these predicates.
+
+EpsonLogicalSessionTest.kt adds five regressions: same-TCP replacement,
+non-reset controls, stale emit/abort callbacks, queued old replies with blocked
+writer, real project/points/I/O/upload retention. RED actually ran:5 tests,
+4 failures,0 errors,8.27s; .work/logical-session-red.log. The printed Kotlin
+daemon marker AccessDenied warning did not prevent execution of these tests.
+**EpsonTcpServer.kt is UNCHANGED.** No build remains active from the agent.
+No new APK assembled/installed; do not call this branch green or accepted.
+
+### Next implementation and acceptance
+
+1. On exact f/4, invalidate the old logical generation before closing its
+   handler; discard queued old-generation batches and suppress old emit/abort
+   callbacks. Recreate via sessionFactory on the same TCP connection. Do not
+   reuse closed handlers, reset on f/1 or individual0xa8 releases, or alter
+   USB UNLINK. An already-writing frame may finish; queued old frames must not
+   leak into the replacement generation.
+2. Preserve AppSessionViewModel owner-thread ordering. Existing session.close
+   cancels pending runtime actions, releases staging and disconnects owned
+   tasks without resetting project/points/pose. A motion.cancel callback must
+   not abort the replacement TCP session. Get the five regressions GREEN.
+3. Run focused tests and full :app:testDebugUnitTest :app:assembleDebug using
+   quoted '-Pkotlin.compiler.execution.strategy=in-process', established JBR/
+   Gradle paths, --no-daemon and normal BATMAN profile. No concurrent Gradles.
+   Base RED tool session16373 retained a pipe after launcher exit; this is not
+   evidence of an active compilation.
+4. Install once by fast ADB transfer; use Start-AndroidSimulator.ps1, never
+   monkey; verify landscape0/1. Record Android/RC+ PIDs after installation.
+5. On one USB/IP import, test initial Connect plus at least two native GUI
+   Disconnect/Connect cycles, compile and execute the owned task in Android.
+   Verify no app restart, detach/reimport or replay, preserved point files,
+   observed motion and native I/O. Test first Connect too: it can receive both
+   the initial TCP greeting and the explicit f/1 reply. Hardware gate pending.
+6. Update report, inventory29 and HANDOFF, then commit/push. Recurring ADB
+   authorization (item16) remains separate and unresolved.
+
+### Environment at pause
+
+- RC+ PID37528 remains on owned RAUsbLab/robot1.pts; last commanded state
+  Sin conexión, no task running. Original user program never edited.
+- Owned Main.prg SHA256 remains
+  C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B.
+  runedit uses savedX91 route; main overwrites P299 with77.
+- Android PID6231 observed before tests; installed APK unchanged. USB server
+  started through panel, orientation unchanged. ADB PID40576/device8. No
+  daemon/key/authorization changes or permission prompts this increment.
+- Temporary exporters43016/42660/41460 retired. Normal exporter **PID24540**,
+  .work/reconnect-acceptance-usb.err.log, started08:28:09 UTC-6. Last log only
+  listener startup: do not assume imported or negotiated. Check on resume;
+  do not create a second exporter. No hardware commands after user pause.
+- Full inventory: docs/KNOWN-REMAINING.md,29 stable IDs/27 pending categories.
+  This WIP does not close item29.
+
 ## Partial points/editor checkpoint — functional acceptance passed, direct USB reconnect remains open (2026-12-31 01:51 UTC-6)
 
 Current work implements independent coordinate/flag definitions, native partial .pts,

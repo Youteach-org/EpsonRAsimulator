@@ -32,7 +32,7 @@ class EpsonSimulationProtocol(
     @Volatile private var controllerClock =
         (System.currentTimeMillis()*10000L + 116444736000000000L) to clockMillis()
 
-    /** Observed greeting profile; only validated with the isolated Ethernet COM probe. */
+    /** Observed greeting profile; also used by native RC+ USB session start. */
     fun greeting() = EpsonFrame(0, nodeField, 0x0f, 2, 0, byteArrayOf(0xdc.toByte(), 5, 0, 0))
 
     fun respond(request: EpsonFrame): EpsonFrame? {
@@ -54,8 +54,13 @@ class EpsonSimulationProtocol(
             val body=java.nio.ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN).putLong(ticks+delta*10000).array()
             return EpsonFrame(request.fieldA,nodeField,0x81,0,8,body)
         }
-        if (request.opcode == 0x0fL && request.parameter == 4L && request.declaredLength == 0 &&
-            request.wireBody.contentEquals(byteArrayOf(1,0,0,0))) return null
+        // USB keeps the transport open across RC+ Disconnect/Connect. Its
+        // explicit start request needs a fresh greeting on that same stream.
+        // This is idempotent and does not reset project, motion or transfer state.
+        if (request.opcode == 0x0fL && request.fieldA == 0 && request.fieldB == 0 &&
+            request.parameter == 1L && request.declaredLength == 0 &&
+            request.wireBody.contentEquals(ByteArray(4))) return greeting()
+        if (isSessionDisconnect(request)) return null
         if (request.opcode == 0x83L && request.parameter in setOf(0L, 2L) &&
             request.declaredLength == 0 && request.wireBody.size == 4) {
             // This loopback-only simulator has no configured password and no
@@ -124,6 +129,13 @@ class EpsonSimulationProtocol(
             return EpsonFrame(request.fieldA, nodeField, 0x71, 0, body.size, body.copyOf(maxOf(4, body.size)))
         }
         return EpsonFrame(request.fieldA, nodeField, 0x66, 4660, 0, ByteArray(4))
+    }
+
+    internal companion object {
+        fun isSessionDisconnect(request: EpsonFrame): Boolean =
+            request.opcode == 0x0fL && request.fieldA == 0 && request.fieldB == 0 &&
+                request.parameter == 4L && request.declaredLength == 0 &&
+                request.wireBody.contentEquals(byteArrayOf(1,0,0,0))
     }
 }
 
