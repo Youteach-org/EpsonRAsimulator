@@ -1,4 +1,71 @@
-## PAUSED at user request — USB 1807 cause confirmed; WIP, tests RED (2026-12-31)
+## USB 1807 corrected; two native reconnect/compile/run cycles accepted (2027-01-01, UTC-6)
+
+The user resumed RC+ and tablet access. Current implementation is committed and
+pushed as **60bf29c** on feature/epson-controller-emulation. This supersedes the
+paused RED checkpoint below, which remains historical evidence.
+
+Exact global start f/1 now receives the simulator greeting. Exact global end
+f/4 replaces the logical handler on the same TCP stream, fencing old emit/abort
+callbacks and queued replies before cleanup. Project/points/I/O survive;
+staged uploads and peer registrations are released. No automatic task replay.
+Focused tests24/24; full unit/APK build1302 discovered,1301 passed,1 skipped,
+zero failures/errors, BUILD SUCCESSFUL2m1s. See
+.work/reconnect-full-green.log and the reconnect report. Fast APK installation
+passed:56,215,386 bytes in0.245s, local/device SHA256
+608CE608729F6944B42D965820A1591DC7F50D937E423FD0E2A8DC3EFB6663F4.
+
+### Hardware acceptance
+
+- One USB/IP import at10:03:58, exporter53784,
+  .work/reconnect-jan1-acceptance.err.log. Initial f/1 at10:05:56.949 received
+  an immediate greeting; native GUI Recompile passed at10:08:25.
+- First native GUI Disconnect f/4 at10:08:57.424; reconnect f/1 at10:09:15.673
+  received an immediate greeting. GUI Recompile passed at10:10:26 without1807.
+- The user manually accepted the run confirmation after Computer Use could
+  not activate its ghosted modal. `runedit` then ran10:19:10.188–10:19:19.463.
+  Actual Android UI samples in .work/reconnect-jan1-user-confirm.jsonl include
+  joints(14.3,-14.3,22.9,22.9,-20.7,-17.7), then
+  (24.4,-38.7,68.2,26.3,-45.2,-11.8), then home(25,-25,40,40,-30,-25).
+  Native RC+ I/O Monitor showed bytes9/10/11=63/4/91.
+- Second native Disconnect f/4 at10:21:01.312 and reconnect f/1 at10:21:36.723
+  also received the immediate greeting. Native GUI Recompile completed at
+  10:23:01 with zero errors. Root accepted the second run confirmation using
+  Space; `runedit` start request10:25:32.439, Started10:25:32.459 and
+  Finished10:25:41.361. Android .work/reconnect-jan1-run2.jsonl captured
+  (19.4,-17.0,31.9,13.2,-23.9,1.0) at10:25:35.447639 and final home.
+  Native GUI I/O again showed63/4/91. **Item29 is accepted for idle logical
+  Disconnect/Connect followed by compile/run on one USB/IP import.**
+- No app restart or USB/IP detach/reimport after the acceptance baseline:
+  RC+48116, Android17472, ADB49024, transport13. Earlier RC+17608 disappeared
+  before this baseline and was opened again before the test; do not include
+  that preparation phase in a no-restart claim.
+- Saved points hash verified unchanged again at10:26:
+  d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58.
+  Owned Main.prg hash unchanged:
+  C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B.
+  Original user programs were not edited. `runedit` uses savedX91;
+  `main` would rewrite P299 to77, so continue with `runedit`.
+- Actual orientation settings are accelerometer_rotation1/user_rotation3,
+  unchanged by this work. Automatic rotation was enabled at the baseline.
+  Android remained Awake. This is **not** a fresh locked-landscape0/1
+  acceptance test. An attempted speed-factor25 UI edit did not take effect;
+  actual factor was100, so do not claim a factor25 execution.
+
+Sanitized evidence:
+docs/superpowers/reports/evidence/2027-01-01/usb-reconnect-hardware.json.
+The metadata wrapper .work/reconnect_trace.py/exporter53784 is intentionally
+left active to preserve the delivered connection. It was not replaced with a
+different exporter after acceptance. Never start a second exporter.
+
+### Next step
+
+Investigate the RC+ UI stalls/ghosted controls and speed-factor field behavior
+under inventory25/26, and recurring ADB authorization under16. Active-task
+disconnect and repeated physical drops remain separate acceptance work; they
+were not certified by these idle logical reconnections. Full inventory keeps
+29 stable IDs:1/21/29 closed with scoped acceptance and26 pending categories.
+
+## Historical pause — USB 1807 cause confirmed; WIP, tests RED (2026-12-31)
 
 The user is taking back the computer and tablet. No more UI/hardware operations
 until asked to resume. This checkpoint is **not an accepted fix**. Last accepted

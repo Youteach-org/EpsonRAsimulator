@@ -80,7 +80,60 @@ The APK was installed through the normal fast ADB path:56,215,386 bytes in
 and package installation reported Success. This installation precedes the
 no-restart acceptance baseline.
 
-Active-task disconnect behavior, the initial unsolicited plus explicit
-greeting and native RC+ reconnect/compile/run on Android still require actual
-hardware acceptance, currently in progress. Passing tests and installing the
-APK alone do not establish that error1807 is fixed on the device.
+At installation, active-task disconnect behavior, initial unsolicited plus
+explicit greeting and native RC+ reconnect/compile/run on Android remained
+hardware gates. The subsequent evidence is recorded below. Passing tests and
+installing the APK alone do not establish that error1807 is fixed on the device.
+
+## Native Android acceptance passed — 2027-01-01
+
+The implementation and full-suite correction are pushed as60bf29c. A single
+USB/IP import was accepted at10:03:58.810 (UTC-6), using exporter53784 and
+.work/reconnect-jan1-acceptance.err.log. The initial explicit start at
+10:05:56.949 received its greeting immediately; GUI Recompile passed10:08:25.
+
+First native GUI Disconnect at10:08:57.424 and Connect at10:09:15.673 stayed on
+that import. The start received its greeting immediately and GUI Recompile
+passed10:10:26, without1807. The run confirmation could not be activated by
+Computer Use because its modal remained ghosted; the user accepted Sí manually.
+`runedit` ran10:19:10.188–10:19:19.463 and finished. Actual Android UI capture
+.work/reconnect-jan1-user-confirm.jsonl shows intermediate joints
+(14.3,-14.3,22.9,22.9,-20.7,-17.7), then
+(24.4,-38.7,68.2,26.3,-45.2,-11.8), and final(25,-25,40,40,-30,-25).
+Native RC+ I/O Monitor displayed bytes9/10/11=63/4/91.
+
+Second native Disconnect at10:21:01.312 and Connect at10:21:36.723 also received
+the greeting immediately. Native GUI Recompile completed10:23:01 with zero
+errors. Root accepted this run confirmation with Space; the start request
+was10:25:32.439, Started10:25:32.459 and Finished10:25:41.361. Android capture
+.work/reconnect-jan1-run2.jsonl shows intermediate joints
+(19.4,-17.0,31.9,13.2,-23.9,1.0) at10:25:35.447639, followed by
+home(25,-25,40,40,-30,-25). Native GUI I/O again showed bytes9/10/11=63/4/91.
+The attempted speed-factor25 UI change did not take effect; actual factor100
+was used. No factor25 execution is claimed.
+
+The baseline processes remain RC+48116,
+Android17472 and ADB49024/transport13, with no app restart or USB/IP reimport
+since the acceptance baseline. An earlier RC+17608 disappeared during setup
+and was reopened before the baseline; that preparation phase is excluded.
+
+Saved points retained SHA256
+`d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58`
+at10:21 and again10:26. The owned Main.prg fixture remained
+`C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B`.
+Original user programs were not edited. Android orientation settings stayed
+accelerometer_rotation1/user_rotation3: automatic rotation was enabled at baseline.
+Android remained Awake. This run preserves those settings; it does not
+constitute a fresh0/1 locked-landscape acceptance test.
+
+**Item29 is accepted for native idle logical Disconnect/Connect followed by
+compilation and execution on Android, twice within one USB/IP import.** No
+1807 recurred in these cycles, and no EOF, reimport or app restart was needed.
+The evidence does not certify active-task disconnect, repeated physical USB
+drops, recurring ADB authorization or the observed RC+ UI stalls. The UI stalls
+and speed-factor field remain follow-up work under inventory25/26; ADB remains16.
+
+The exporter53784 metadata wrapper (.work/reconnect_trace.py) is left active
+to avoid disrupting the delivered connection; no exporter swap followed the
+acceptance. Sanitized results are stored in
+[hardware evidence](evidence/2027-01-01/usb-reconnect-hardware.json).

@@ -1,0 +1,81 @@
+{
+  "date": "2027-01-01",
+  "timezone": "UTC-06:00",
+  "scope": "Native RC+ logical USB disconnect/reconnect, compile and source execution on Android simulation only",
+  "implementation_commit": "60bf29c77d6b3b645cc4b1d3e7e0cbbd1dacd326",
+  "apk_sha256": "608CE608729F6944B42D965820A1591DC7F50D937E423FD0E2A8DC3EFB6663F4",
+  "apk_bytes": 56215386,
+  "install": {"push_seconds": 0.245, "device_hash_match": true, "result": "Success"},
+  "unit_tests": {"discovered": 1302, "passed": 1301, "skipped": 1, "failures": 0, "errors": 0},
+  "usbip_tests": {"passed": 9, "failures": 0},
+  "baseline_after_install_and_initial_launch": {
+    "rcplus_pid": 48116,
+    "android_pid": 17472,
+    "adb_daemon_pid": 49024,
+    "exporter_pid": 53784,
+    "pids_unchanged_at_final_verification": true,
+    "usbip_imports_during_acceptance": 1,
+    "usb_set_configuration_count": 1,
+    "detach_or_reimport_during_acceptance": false,
+    "app_restarts_during_acceptance": false,
+    "initial_import_time": "10:03:58",
+    "initial_explicit_greeting_request": "10:05:56.949",
+    "initial_explicit_greeting_reply": "10:05:56.949",
+    "initial_gui_rebuild_complete": "10:08:25"
+  },
+  "cycles": [
+    {
+      "disconnect": "10:08:57.424",
+      "connect_request": "10:09:15.673",
+      "greeting_reply": "10:09:15.673",
+      "gui_rebuild_complete_without_errors": "10:10:26",
+      "run_request": "10:19:10.157",
+      "run_started": "10:19:10.188",
+      "run_finished": "10:19:19.463",
+      "function": "runedit",
+      "gui_speed_factor": 100,
+      "observed_joint_samples_degrees": [
+        [14.3, -14.3, 22.9, 22.9, -20.7, -17.7],
+        [24.4, -38.7, 68.2, 26.3, -45.2, -11.8],
+        [25.0, -25.0, 40.0, 40.0, -30.0, -25.0]
+      ],
+      "native_io_monitor_bytes_9_10_11": [63, 4, 91],
+      "manual_assistance": "User accepted the native start confirmation after Computer Use rejected its DWM ghost window. All execution and trajectory evidence is from the actual Android run."
+    },
+    {
+      "disconnect": "10:21:01.312",
+      "connect_request": "10:21:36.723",
+      "greeting_reply": "10:21:36.723",
+      "gui_rebuild_complete_without_errors": "10:23:01",
+      "run_request": "10:25:32.439",
+      "run_started": "10:25:32.459",
+      "run_finished": "10:25:41.361",
+      "function": "runedit",
+      "gui_speed_factor": 100,
+      "observed_joint_samples_degrees": [
+        [19.4, -17.0, 31.9, 13.2, -23.9, 1.0],
+        [25.0, -25.0, 40.0, 40.0, -30.0, -25.0]
+      ],
+      "native_io_monitor_bytes_9_10_11": [63, 4, 91],
+      "manual_assistance": null
+    }
+  ],
+  "retention": {
+    "saved_point_snapshot_sha256_before_and_after": "d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58",
+    "owned_fixture_main_sha256_unchanged": "C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B",
+    "original_user_program_modified": false,
+    "automatic_task_replay_observed": false,
+    "rotation_settings_before_and_after": {"accelerometer_rotation": 1, "user_rotation": 3},
+    "orientation_settings_modified_by_agent": false,
+    "final_android_wakefulness": "Awake"
+  },
+  "result": "PASS for two idle logical reconnect cycles with native GUI compilation and Android execution on one USB/IP import",
+  "limits": [
+    "No claim of physical USB dropout recovery or permanent ADB authorization repair.",
+    "Active-task disconnect and physical cable removal were not exercised in this acceptance.",
+    "The device had auto-rotation enabled at baseline; this is not a fresh locked-landscape acceptance test.",
+    "Intermittent RC+ GUI stalls/DWM ghost windows remain a separate UI issue; no outstanding controller request was found at the examined stall.",
+    "The attempted speed-factor edit was not accepted by the native numeric field; both runs used 100.",
+    "The metadata-only exporter remains active to avoid interrupting the delivered connection. Raw private logs are not committed."
+  ]
+}
