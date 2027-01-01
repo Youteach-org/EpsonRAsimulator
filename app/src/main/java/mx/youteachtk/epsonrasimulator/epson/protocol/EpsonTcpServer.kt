@@ -106,6 +106,8 @@ class EpsonTcpServer(
             run {
                 var session: EpsonPeerSession? = null
                 var writer: Thread? = null
+                var invalidateSession: (() -> Unit)? = null
+                var createSession: (() -> EpsonPeerSession)? = null
                 try {
                     peer.setReadTimeout(synchronized(lock) { idleTimeoutMillis })
                     fun send(frame: EpsonFrame) {
@@ -119,7 +121,19 @@ class EpsonTcpServer(
                     greeting?.let { send(it()) }
                     val factory = synchronized(lock) { sessionFactory }
                     if (factory != null) {
-                        val outgoing = java.util.concurrent.ArrayBlockingQueue<List<EpsonFrame>>(32)
+                        // RC+ can end its logical session without closing the USB/TCP
+                        // stream. Fence every asynchronous callback and queued reply so
+                        // the retired handler cannot affect its replacement.
+                        val generationLock = Any()
+                        var generation = Any()
+                        data class ReplyBatch(val generation: Any, val frames: List<EpsonFrame>)
+                        val outgoing = java.util.concurrent.ArrayBlockingQueue<ReplyBatch>(32)
+                        invalidateSession = {
+                            synchronized(generationLock) {
+                                generation = Any()
+                                outgoing.clear()
+                            }
+                        }
                         fun abort() {
                             synchronized(lock) {
                                 if (!peer.isClosed) {
@@ -131,14 +145,36 @@ class EpsonTcpServer(
                         }
                         writer = Thread({
                             try {
-                                while (!peer.isClosed) outgoing.take().forEach { send(it) }
+                                while (!peer.isClosed) {
+                                    val batch = outgoing.take()
+                                    for (frame in batch.frames) {
+                                        // Claim one frame before writing. A write already
+                                        // in flight may finish, but later frames are fenced.
+                                        val active = synchronized(generationLock) {
+                                            batch.generation === generation && !peer.isClosed
+                                        }
+                                        if (!active) break
+                                        send(frame)
+                                    }
+                                }
                             } catch (_: InterruptedException) {
                                 Thread.currentThread().interrupt()
                             } catch (_: Exception) { abort() }
                         }, "Epson-simulation-writer").apply { isDaemon = true; start() }
-                        session = factory({ batch ->
-                            if (batch.isNotEmpty() && !peer.isClosed && !outgoing.offer(batch.toList())) abort()
-                        }, ::abort)
+                        createSession = {
+                            val owner = synchronized(generationLock) { generation }
+                            factory({ batch ->
+                                synchronized(generationLock) {
+                                    if (owner === generation && batch.isNotEmpty() && !peer.isClosed &&
+                                        !outgoing.offer(ReplyBatch(owner, batch.toList()))) abort()
+                                }
+                            }, {
+                                synchronized(generationLock) {
+                                    if (owner === generation) abort()
+                                }
+                            })
+                        }
+                        session = createSession.invoke()
                     }
                     while (!server.isClosed) {
                         val request = EpsonFrameCodec.read(peer.input, maxPayload = 65536) ?: break
@@ -147,7 +183,19 @@ class EpsonTcpServer(
                                 receivedBytes = current.receivedBytes + EpsonFrameCodec.encode(request).size, lastActivityMillis = System.currentTimeMillis())
                             record("RX 0x${request.opcode.toString(16)} A=${request.fieldA} B=${request.fieldB} param=${request.parameter} len=${request.declaredLength}")
                         }
-                        if (session != null) session.receive(request)
+                        if (session != null && EpsonSimulationProtocol.isSessionDisconnect(request)) {
+                            // Invalidate before close: cancellation may synchronously
+                            // emit or abort. close dispatches owner-thread cleanup before
+                            // any requests reach the newly created handler.
+                            invalidateSession?.invoke()
+                            val retired = session
+                            session = null
+                            retired.close()
+                            session = requireNotNull(createSession).invoke()
+                            synchronized(lock) {
+                                record("Logical session ended; stream and simulation state retained")
+                            }
+                        } else if (session != null) session.receive(request)
                         else handler(request).forEach { send(it) }
                     }
                 } catch (error: Exception) {
@@ -158,6 +206,7 @@ class EpsonTcpServer(
                         }
                     }
                 } finally {
+                    invalidateSession?.invoke()
                     runCatching { peer.close() }
                     writer?.interrupt()
                     runCatching { session?.close() }

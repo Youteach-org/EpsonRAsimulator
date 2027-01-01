@@ -38,7 +38,11 @@ class EpsonControllerIdentityProtocolTest {
         val response = protocol.respond(request(0xbf))!!
         assertEquals(0xc0L,response.opcode)
         assertEquals(0L,response.parameter)
-        assertNull(protocol.respond(request(0xf).copy(parameter=4,wireBody=byteArrayOf(1,0,0,0))))
+        // The native USB global disconnect uses channel zero, not the identity
+        // queries' channel three. A channel-scoped packet must not end a session.
+        val disconnect = EpsonFrame(0,0,0xf,4,0,byteArrayOf(1,0,0,0))
+        assertNull(protocol.respond(disconnect))
+        assertEquals(0x66L,protocol.respond(disconnect.copy(fieldA=3))!!.opcode)
     }
 
     @Test fun malformedIdentityQueriesStayRejected() {

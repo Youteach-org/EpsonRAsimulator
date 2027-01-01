@@ -30,24 +30,57 @@ channel 2 and other peer-owned transient state after the logical disconnect.
 
 ## Correction and validation
 
-Paused at user request before implementation was complete. The exact start
-request now returns the simulator's own greeting idempotently in source; its
-post-change GREEN run is pending. Still to implement: end only the exact
-observed global-disconnect envelope; recreate
-peer handlers while retaining the TCP connection, project, points and pose.
-Invalidate outgoing batches and abort callbacks from retired logical sessions.
-Do not treat individual console release or USB UNLINK as a global disconnect.
+Resumed on 2027-01-01 after the user made RC+ and Android available again.
+The exact start request now returns the simulator's own greeting idempotently.
+The exact observed global-disconnect envelope invalidates the old logical
+generation before closing its handler, clears queued old replies and recreates
+the peer handler on the same TCP stream. Retired emit/abort callbacks cannot
+affect the replacement. The writer checks the generation before each frame;
+one write already admitted may finish, but later frames from that generation
+are discarded. Individual console release, malformed controls and USB UNLINK
+do not trigger this replacement.
+
+Handler cleanup retains the existing owner-thread order: the retired handler's
+cleanup is dispatched before requests reach the new handler. Shared project,
+points and I/O remain; staged uploads and peer-owned transient registrations
+are released. No task is automatically replayed by the replacement.
 
 Initial base-protocol RED:12 tests,2 expected failures (start rejected and
 malformed disconnect silently accepted). Five logical-session regressions were
-added; RED ran5 with4 failures and0 errors. The server does not yet replace the
-handler on logical disconnect. EpsonTcpServer.kt is unchanged. A Kotlin daemon
-marker AccessDenied warning appeared, but all five tests actually executed.
+added; RED ran5 with4 failures and0 errors before the server implementation.
+A Kotlin daemon marker AccessDenied warning appeared in that historical RED
+run, but all five tests actually executed.
 Logs: .work/reconnect-base-red.log and .work/logical-session-red.log.
 The existing Python USB/IP suite passed9/9 before changes; it does not cover
 the missing Android logical-session lifecycle.
 
-No new APK was assembled or installed. Full regression and hardware acceptance
-remain pending. The user took back the computer and tablet, so no more UI/device
-operations during this pause. Reproduction alone is not acceptance; this
-checkpoint is explicitly WIP with failing regression tests.
+The focused post-change run passed **24/24 tests, zero failures/errors**:
+EpsonSimulationProtocolTest12, EpsonLogicalSessionTest5 and EpsonTcpServerTest7.
+BUILD SUCCESSFUL in1m15s; .work/reconnect-focused-green.log and the three JUnit
+XML reports verify the result. The run includes real loopback replacement,
+strict control matching, stale callback isolation, blocked-writer queue
+discarding and real handler retention of project/points/I/O with upload release.
+An existing unnecessary-non-null-assertion warning in
+EpsonProgramDiagnosticsTest.kt was printed during test compilation.
+
+Independent static review found no actionable defect. The blocked-writer test
+does not explicitly exercise the remainder of an already-dequeued multi-frame
+batch, although production checks each frame.
+
+The first full-suite run exposed one older identity test expecting a global
+disconnect on channel3. The fixture now uses the observed native channel0,
+with channel3 retained as a negative case. The subsequent complete
+`:app:testDebugUnitTest :app:assembleDebug` run passed: **1302 discovered,
+1301 passed, 1 skipped, zero failures/errors**, exit0, BUILD SUCCESSFUL in2m1s.
+Evidence: .work/reconnect-full-green.log and the full JUnit XML set.
+
+The APK was installed through the normal fast ADB path:56,215,386 bytes in
+0.245s, matching local/device SHA256
+`608CE608729F6944B42D965820A1591DC7F50D937E423FD0E2A8DC3EFB6663F4`,
+and package installation reported Success. This installation precedes the
+no-restart acceptance baseline.
+
+Active-task disconnect behavior, the initial unsolicited plus explicit
+greeting and native RC+ reconnect/compile/run on Android still require actual
+hardware acceptance, currently in progress. Passing tests and installing the
+APK alone do not establish that error1807 is fixed on the device.
