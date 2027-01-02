@@ -31,7 +31,8 @@ class EpsonLogicalSessionTest {
                 socket.soTimeout=2000
                 val first=next(created)
                 send(socket,query());assertEquals(1L,read(socket).parameter)
-                send(socket,disconnect())
+                // RC+ may carry a nonzero per-peer fieldB on global controls.
+                send(socket,disconnect().copy(fieldB=301))
                 assertTrue("Old logical session was not closed",first.closed.await(2,TimeUnit.SECONDS))
                 val second=next(created)
                 assertEquals(1,first.closeCount.get())
@@ -57,7 +58,7 @@ class EpsonLogicalSessionTest {
                 val frames=listOf(
                     disconnect().copy(parameter=1,wireBody=ByteArray(4)),
                     EpsonFrame(1,0,0xa8,0,0,ByteArray(4)),
-                    disconnect().copy(fieldA=1),disconnect().copy(fieldB=1),
+                    disconnect().copy(fieldA=1),
                     disconnect().copy(parameter=3),disconnect().copy(declaredLength=4),
                     disconnect().copy(wireBody=ByteArray(4)),
                     disconnect().copy(wireBody=byteArrayOf(1,1,0,0)))

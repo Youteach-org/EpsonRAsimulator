@@ -17,13 +17,37 @@ class EpsonSimulationProtocolTest {
         }
     }
 
+    @Test fun nativeUsbStartAcceptsPeerHeaderMetadataWithoutEchoingItAsControllerIdentity() {
+        val protocol = EpsonSimulationProtocol(1234)
+        // RC+ used B=301 in the 2027-01-01 native USB trace; older sessions used 0.
+        // B is an unsigned wire field, not the global-control channel selector.
+        for (peerField in listOf(0, 1, 301, 65535)) {
+            val hello = requireNotNull(protocol.respond(EpsonFrame(0, peerField, 0x0f, 1, 0, ByteArray(4))))
+            assertEquals(0x0fL, hello.opcode)
+            assertEquals(2L, hello.parameter)
+            assertEquals(0, hello.fieldA)
+            assertEquals(1234, hello.fieldB)
+            assertEquals(0, hello.declaredLength)
+            assertArrayEquals(byteArrayOf(0xdc.toByte(), 5, 0, 0), hello.wireBody)
+        }
+    }
+
+    @Test fun nativeUsbEndRecognizesPeerHeaderMetadataWithoutSendingAReply() {
+        val protocol = EpsonSimulationProtocol(1234)
+        for (peerField in listOf(0, 1, 301, 65535)) {
+            val end = EpsonFrame(0, peerField, 0x0f, 4, 0, byteArrayOf(1, 0, 0, 0))
+            assertTrue(EpsonSimulationProtocol.isSessionDisconnect(end))
+            assertNull(protocol.respond(end))
+        }
+    }
+
     @Test fun malformedSessionControlsCannotStartOrEndALogicalSession() {
         val protocol = EpsonSimulationProtocol(1234)
         for (control in listOf(
             EpsonFrame(0,0,0x0f,1,0,ByteArray(4)),
             EpsonFrame(0,0,0x0f,4,0,byteArrayOf(1,0,0,0))
         )) {
-            for (bad in listOf(control.copy(fieldA=1), control.copy(fieldB=1),
+            for (bad in listOf(control.copy(fieldA=1), control.copy(fieldB=-1), control.copy(fieldB=65536),
                 control.copy(parameter=3), control.copy(declaredLength=4),
                 control.copy(wireBody=byteArrayOf()), control.copy(wireBody=byteArrayOf(2,0,0,0)))) {
                 assertEquals(0x66L, requireNotNull(protocol.respond(bad)).opcode)

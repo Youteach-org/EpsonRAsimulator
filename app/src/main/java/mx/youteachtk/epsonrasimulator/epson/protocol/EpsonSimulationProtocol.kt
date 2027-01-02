@@ -57,7 +57,9 @@ class EpsonSimulationProtocol(
         // USB keeps the transport open across RC+ Disconnect/Connect. Its
         // explicit start request needs a fresh greeting on that same stream.
         // This is idempotent and does not reset project, motion or transfer state.
-        if (request.opcode == 0x0fL && request.fieldA == 0 && request.fieldB == 0 &&
+        // Native RC+ sends both zero and nonzero B values (observed: 301). B is
+        // opaque peer header metadata, not the channel selector or authentication.
+        if (request.opcode == 0x0fL && request.fieldA == 0 && request.fieldB in 0..65535 &&
             request.parameter == 1L && request.declaredLength == 0 &&
             request.wireBody.contentEquals(ByteArray(4))) return greeting()
         if (isSessionDisconnect(request)) return null
@@ -133,7 +135,7 @@ class EpsonSimulationProtocol(
 
     internal companion object {
         fun isSessionDisconnect(request: EpsonFrame): Boolean =
-            request.opcode == 0x0fL && request.fieldA == 0 && request.fieldB == 0 &&
+            request.opcode == 0x0fL && request.fieldA == 0 && request.fieldB in 0..65535 &&
                 request.parameter == 4L && request.declaredLength == 0 &&
                 request.wireBody.contentEquals(byteArrayOf(1,0,0,0))
     }
