@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "time_offset": "-06:00",
+  "result": "passed_scoped_native_acceptance",
+  "scope": {
+    "action": "Remove the owned loopback virtual USB import on port 1 during runedit, then explicitly reimport and reconnect",
+    "physical_cable_cut": false,
+    "native_logical_f4_requested_for_cut": false,
+    "same_import_test": false,
+    "intentional_usb_reimport": true,
+    "simulation_only": true,
+    "original_user_program_modified": false,
+    "new_product_code_or_apk_change_for_this_test": false
+  },
+  "sources": {
+    "cut_action": ".work/ui-speed-transport-cut.json",
+    "precut_and_cut_pose": ".work/ui-speed-transport-cut-pose.jsonl",
+    "recovered_pose": ".work/ui-speed-transport-recovered-pose.jsonl",
+    "filtered_protocol_metadata": ".work/ui-speed-jan2-recovery.err.log",
+    "task_event_mapping": "app/src/main/java/mx/youteachtk/epsonrasimulator/epson/protocol/EpsonProgramProtocol.kt:34-42",
+    "native_ui_and_continuity": "Root-agent observations in the same session; explicitly distinguished from file-parsed evidence below"
+  },
+  "task_event_mapping": {
+    "opcode_hex": "0x2ef",
+    "parameter_formula": "(slot << 16) | event_kind",
+    "event_kind": {
+      "1": "Started",
+      "2": "Aborted",
+      "3": "Finished"
+    },
+    "slot_1_parameters": {
+      "65537": "Started",
+      "65538": "Aborted",
+      "65539": "Finished"
+    },
+    "mapping_verified_in_source": true
+  },
+  "timeline": [
+    {
+      "time": "2027-01-02T00:48:25.165-06:00",
+      "event": "Original owned runedit Started",
+      "basis": "metadata TaskEvent 0x2ef/65537"
+    },
+    {
+      "time": "2027-01-02T00:49:26.2205854-06:00",
+      "event": "Owned loopback virtual USB port 1 removed",
+      "exit_code": 0,
+      "basis": "cut action JSON"
+    },
+    {
+      "time": "2027-01-02T00:49:26.237-06:00",
+      "event": "USB/IP client stream EOF at command-header",
+      "basis": "filtered metadata log"
+    },
+    {
+      "time": "2027-01-02T00:49:51.392-06:00",
+      "event": "Replacement laboratory USB import accepted",
+      "basis": "filtered metadata log"
+    },
+    {
+      "time": "2027-01-02T00:49:51.428177-06:00",
+      "event": "Reimport transport-ready",
+      "basis": "root-verified transport observation"
+    },
+    {
+      "time": "2027-01-02T00:49:59-06:00",
+      "event": "Native disconnect modal acknowledged",
+      "basis": "root UI observation; second-level time"
+    },
+    {
+      "time": "2027-01-02T00:50:07-06:00",
+      "event": "Native F5 reconnect; speed factor GET returned 10",
+      "basis": "root native/protocol observation; second-level time"
+    },
+    {
+      "time": "2027-01-02T00:50:25-06:00",
+      "event": "Native Ctrl+Shift+B compilation complete with zero errors",
+      "basis": "root screenshot observation; second-level time"
+    },
+    {
+      "time": "2027-01-02T00:51:11.807-06:00",
+      "event": "Explicit positive runedit Started",
+      "basis": "metadata TaskEvent 0x2ef/65537"
+    },
+    {
+      "time": "2027-01-02T00:52:22.192-06:00",
+      "event": "Positive runedit Finished",
+      "basis": "metadata TaskEvent 0x2ef/65539; event 3 is Finished, not Aborted"
+    },
+    {
+      "time": "2027-01-02T00:52:29-06:00",
+      "event": "Saved-point and owned-main hashes matched unchanged values",
+      "basis": "root hash verification"
+    },
+    {
+      "time_approximate": "2027-01-02T00:53-06:00",
+      "event": "Native I/O Monitor bytes 9/10/11 were 63/4/91",
+      "basis": "root screenshot; minute-level approximation"
+    },
+    {
+      "time": "2027-01-02T00:53:24.5208610-06:00",
+      "event": "Final same-process, ADB transport and orientation check passed",
+      "basis": "root process/device observation"
+    }
+  ],
+  "active_motion_cut": {
+    "precut_pose_samples": [
+      {
+        "time": "2027-01-02T00:49:21.273746-06:00",
+        "joint_degrees": [
+          26.2,
+          -40.8,
+          72.2,
+          28.1,
+          -44.5,
+          -14.9
+        ]
+      },
+      {
+        "time": "2027-01-02T00:49:24.635008-06:00",
+        "joint_degrees": [
+          23.3,
+          -37.7,
+          66.5,
+          25.2,
+          -45.9,
+          -9.8
+        ]
+      }
+    ],
+    "started_before_cut": true,
+    "recorded_finished_or_aborted_events_between_start_and_cut": 0,
+    "recorded_native_f4_requests_between_original_start_and_positive_restart": 0,
+    "cut_elapsed_from_started_seconds": "61.0555854",
+    "postcut_displayed_joint_degrees": [
+      23.2,
+      -37.6,
+      66.2,
+      25.1,
+      -46.0,
+      -9.5
+    ],
+    "stop_latency_measured": false
+  },
+  "no_automatic_replay": {
+    "sample_count": 31,
+    "first_sample": {
+      "time": "2027-01-02T00:49:27.825332-06:00",
+      "joint_degrees": [
+        23.2,
+        -37.6,
+        66.2,
+        25.1,
+        -46.0,
+        -9.5
+      ]
+    },
+    "last_sample": {
+      "time": "2027-01-02T00:51:10.038281-06:00",
+      "joint_degrees": [
+        23.2,
+        -37.6,
+        66.2,
+        25.1,
+        -46.0,
+        -9.5
+      ]
+    },
+    "sample_timestamp_span_seconds": "102.212949",
+    "distinct_displayed_poses": 1,
+    "includes_reimport_and_native_reconnect": true,
+    "held_until_explicit_positive_start": true,
+    "qualification": "No automatic replay was observed in the sampled poses or received task-start metadata; this is not continuous sub-sample motion telemetry."
+  },
+  "positive_recovery": {
+    "started_time": "2027-01-02T00:51:11.807-06:00",
+    "finished_time": "2027-01-02T00:52:22.192-06:00",
+    "task_event_duration_seconds": "70.385",
+    "first_changed_pose_after_explicit_start": {
+      "time": "2027-01-02T00:51:12.876631-06:00",
+      "joint_degrees": [
+        23.3,
+        -36.8,
+        64.6,
+        26.0,
+        -45.0,
+        -10.4
+      ]
+    },
+    "postfinish_pose_sample_count": 14,
+    "first_final_pose_sample": {
+      "time": "2027-01-02T00:52:24.492762-06:00",
+      "joint_degrees": [
+        25.0,
+        -25.0,
+        40.0,
+        40.0,
+        -30.0,
+        -25.0
+      ]
+    },
+    "last_final_pose_sample": {
+      "time": "2027-01-02T00:53:04.059343-06:00",
+      "joint_degrees": [
+        25.0,
+        -25.0,
+        40.0,
+        40.0,
+        -30.0,
+        -25.0
+      ]
+    },
+    "distinct_postfinish_poses": 1,
+    "native_run_all_tasks_stopped": true,
+    "native_run_speed_factor": 10,
+    "native_io_bytes": {
+      "9": 63,
+      "10": 4,
+      "11": 91
+    },
+    "native_io_basis": "root screenshot verification around 00:53"
+  },
+  "continuity": {
+    "final_check_time": "2027-01-02T00:53:24.5208610-06:00",
+    "root_verified_unchanged_process_ids": {
+      "native_rc_plus": 76284,
+      "android_simulator": 18584,
+      "adb_server": 56844,
+      "owned_exporter": 74368
+    },
+    "app_or_exporter_restart_during_comparison": false,
+    "adb_state": "device",
+    "adb_transport_id": 16,
+    "orientation": {
+      "accelerometer_rotation": 0,
+      "user_rotation": 1,
+      "unchanged": true
+    },
+    "hash_check_time": "2027-01-02T00:52:29-06:00",
+    "unchanged_hashes": {
+      "saved_point_snapshot_sha256": "d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58",
+      "owned_lab_main_sha256": "C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B"
+    },
+    "root_reported_final_state": "RC+ minimized after the final check, connected, no active task; samplers finished"
+  },
+  "pose_source_summary": {
+    "cut_file_samples": 53,
+    "recovered_file_samples": 48,
+    "raw_ui_text_omitted": true,
+    "joint_numeric_values_only": true,
+    "timestamp_semantics": "Sampler timestamps precede UI hierarchy acquisition and are not exact motion-stop or response latency timestamps."
+  },
+  "calculations": {
+    "sample_span": "last retained-pose sample timestamp - first retained-pose sample timestamp",
+    "positive_run_duration": "Finished TaskEvent timestamp - explicit Started TaskEvent timestamp",
+    "decimal_precision": "Source fractional-second precision retained; timeline GUI times are explicitly coarser where provided."
+  },
+  "not_certified": [
+    "Physical USB cable unplug/replug, electrical fault or tablet USB/ADB loss",
+    "Recovery from arbitrary physical USB-driver faults",
+    "Same-import transport continuity: this experiment intentionally removed and recreated the virtual import",
+    "Permanent RC+ UI-stall or retained-memory repair",
+    "Repeated stress or long-duration transport-loss reliability",
+    "Exact emergency-stop or safety latency"
+  ],
+  "all_requested_final_acceptance_checks_complete": true
+}

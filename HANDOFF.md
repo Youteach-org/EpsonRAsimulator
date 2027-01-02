@@ -1,4 +1,79 @@
-## Active-motion logical disconnect/reconnect and speed retention accepted (2027-01-02, UTC-6)
+## Current checkpoint: active virtual USB cut accepted; RC+ UI load isolated (2027-01-02, UTC-6)
+
+Latest product-code commit remains **64b77a4** on feature/epson-controller-emulation.
+The same installed APK and full 1304-pass/1-skip suite below apply; no product
+code or APK changed during these additional hardware/diagnostic checks.
+UIA evidence is already pushed as **764be70**. Original user programs were not
+edited, no physical robot was connected, and horizontal lock remained 0/1.
+
+### New native RC+ to Android transport acceptance
+
+This is separate from the successful same-import logical disconnect below.
+The owned loopback USB/IP import itself was deliberately removed during motion:
+
+- Native runedit Started 00:48:25.165. Android joint samples changed during
+  the Cartesian inspection route. Only loopback port 1 was detached at
+  00:49:26.2205854; exporter recorded EOF 00:49:26.237. There was no native
+  global f/4 or Finished event before this cut. This was NOT a physical cable cut.
+- Android stopped at displayed joints (23.2,-37.6,66.2,25.1,-46,-9.5).
+  31 samples retained them from 00:49:27.825332 through 00:51:10.038281,
+  including the reimport, native reconnect and recompilation; no automatic replay.
+- Existing one-shot recovery restored the import at 00:49:51.428177.
+  After acknowledging RC+'s notice, F5 reconnected and GET factor returned 10.
+  Native Ctrl+Shift+B completed at 00:50:25 with zero errors.
+- Explicit positive runedit Started 00:51:11.807 and Finished 00:52:22.192.
+  Native I/O Monitor showed bytes 9/10/11 = 63/4/91; Android reached
+  (25,-25,40,40,-30,-25). Saved-point and owned Main.prg hashes below are unchanged.
+- Final check 00:53:24.5208610: RC+ PID 76284, Android PID 18584, ADB PID 56844,
+  exporter PID 74368, ADB transport 16, rotation 0/1. No app, ADB or exporter
+  restart occurred during this test. Reimport was intentional; do not describe
+  this test as retaining the same USB import. RC+ is connected, minimized and
+  has no running task; Run still selects runedit and factor 10.
+
+See docs/superpowers/reports/2027-01-02-active-virtual-usb-cut.md and its JSON.
+Raw local traces are .work/ui-speed-jan2-recovery.err.log,
+.work/ui-speed-transport-cut-pose.jsonl and
+.work/ui-speed-transport-recovered-pose.jsonl. UI timestamps precede acquisition;
+they do not measure precise stop latency. USB physical faults remain unverified.
+
+### Native UI finding and operating rule for the next agent
+
+Successful bounded ETW captures supersede the failed earlier WPR attempt below.
+UIAutomationCore occurs in 73.72% of 3543 target CPU samples. A separate targeted
+UIA metadata capture identifies our codex-computer-use helper as the requesting
+client. Minimized -> restored -> minimized counter intervals measured RC+ at
+0.00644 -> 0.35921 -> 0.01416 core. Private memory stayed near 2.873 GB.
+This demonstrates active UIA/COM CPU work and a reversible mitigation, NOT a
+permanent memory or UI-stall fix. No helper-inactive comparison was performed.
+
+Keep RC+ minimized during long shell/analysis work while Computer Use is active.
+Restore only for short necessary native actions; avoid broad accessibility
+tree/point-grid reads. Use screenshot-only observations and native shortcuts
+when appropriate. In Run, select runedit (not main), Alt+I opens confirmation,
+then Return accepts the already-focused Yes button. Coordinate actions still
+require a fresh observation; modal captures worked. If a minimized capture is
+an icon, activate, rehydrate the returned window and reobserve before input.
+Do not terminate or patch the Computer Use helper or RC+, inject into them,
+or use the unsupported passive ClrMD probe. No Windows power settings changed.
+See docs/superpowers/reports/2027-01-02-rc-uia-mitigation.md.
+
+### Recovery earlier in this resumed session (different baseline)
+
+Exporter 78700 disappeared after its last recorded heartbeat 00:18:44.957;
+the cause is unknown. Android/RC+/ADB stayed alive. Before the new cut test,
+owned exporter 74368 was started 00:27:34 and USB reimported 00:27:46.020.
+Native Recompile passed 00:31:41 and runedit completed 00:33:43.587–00:34:53.980
+with final pose and I/O 63/4/91. This recovery is not the earlier same-import
+acceptance and must not be represented as an uninterrupted exporter session.
+
+Next: investigate retained native/interop memory and ordinary visible-window
+responsiveness with supported diagnostics; do not repeat accepted motion merely
+to claim progress. Pre-run factor and both disconnect paths are accepted within
+their bounds. Live speed override is still unsupported. Full numbered inventory
+remains docs/KNOWN-REMAINING.md (29 stable IDs, 1/21/29 scoped closed, 26 pending
+categories). No whole-project percentage is implied by that category count.
+
+## Earlier acceptance: active-motion logical disconnect/reconnect and speed retention (2027-01-02, UTC-6)
 
 Current implementation is committed and pushed as **64b77a4** on
 feature/epson-controller-emulation. This checkpoint supersedes the older

@@ -227,6 +227,27 @@ promise of uninterrupted execution through disconnected hardware.
 
 ## RC+ native automatic connection
 
+### GUI responsiveness during automated testing
+
+The January 2 target-filtered traces identified our Computer Use client's UIA
+requests as an active RC+ CPU workload. In a short repeated comparison,
+minimizing RC+ reduced its CPU use while the USB session stayed alive. It did
+not reclaim the retained private memory or establish a permanent UI fix.
+Keep RC+ minimized during long non-UI work while that tool is active; restore
+it for deliberate native actions. Prefer screenshot-only observations and
+documented native shortcuts over walking the entire point/grid accessibility
+tree. Do not restart apps or change Windows power settings to hide a stall.
+See [measurements and limits](../../docs/superpowers/reports/2027-01-02-rc-uia-mitigation.md).
+
+The speed factor is currently a **pre-run** setting (1–100). Commit the edit
+before Start and verify the displayed value; the native numeric field can ignore
+Unicode-injected text, so a visible edit is not evidence that a SET was sent.
+The accepted GUI tests used native numeric keys and focus commit. Changes during
+an active task remain unsupported. Logical reconnection and virtual USB-import
+loss both retained factor 10 in the accepted tests.
+
+### Reconnect from the native interface
+
 In **Setup / PC to Controller Communications**, select USB, enable **Auto Connect**
 and Apply. This uses RC+'s existing connection preference; it does not modify a
 SPEL program. With RC+ 7.5.3, after the bridge returns and the disconnect notice
