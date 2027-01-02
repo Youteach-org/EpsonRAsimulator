@@ -1,4 +1,56 @@
-## Current checkpoint: active virtual USB cut accepted; RC+ UI load isolated (2027-01-02, UTC-6)
+## Current checkpoint: retained UIA classes identified; native run passed, memory fix OPEN (2027-01-02 09:27, UTC-6)
+
+The active user request is to fix retained memory and RC+ stalls with its window
+visible, test on Android without restarting apps, preserve the original program
+and landscape lock, and explain all remaining work. **The memory/stall fix has
+not been delivered.** This checkpoint adds diagnostics and bounded hardware
+acceptance; product code/APK still remain at **64b77a4**.
+
+- Before using Computer Use, its previous helper process was absent, but RC+
+  PID 76284 still held about 2.870 GB private memory and 413,644 CCWs. This was
+  not an observed visible-window baseline. Query-only address-space metadata
+  found only about 143.7 MB free in the 32-bit address space.
+- A PID-filtered CLR full GC completed in 60.6 ms without releasing that CCW
+  population. Metadata directly observed 233,130 FragmentUIAProviderProxy and
+  170,009 ValueListItemUIAProviderStub objects, plus many other Infragistics
+  UIA classes. Each metadata trace lost 277 events: the capture is partial and
+  does NOT attribute all private bytes or identify the exact reference owner.
+- Closing and reopening only the owned RAUsbLab project did not release
+  retention. RC+ stayed PID 76284. Installed Infragistics 19.2.20192.302 has
+  a static Coded UI testing property but no discovered external hot-cleanup
+  interface; its setter does not free existing providers. Do not inject,
+  patch installed DLLs or call GC/minimization a permanent repair.
+- Android PID 18584 was alive but its server was stopped at initial inspection.
+  Starting the server from Visual Lab at 09:09:07 preserved pose and horizontal
+  lock. This is server recovery, not an uninterrupted overnight connection.
+- Native F5 reconnected USB and compiled without errors at 09:20:23. Factor
+  remained 10. Native runedit Started 09:23:49.312 and Finished 09:24:59.665;
+  all six Android joints changed and final pose was (25,-25,40,40,-30,-25).
+  Native I/O Monitor showed 63/4/91. Main.prg and saved-point hashes below are
+  unchanged. No app restart, source edit, installation or rotation change.
+- No minimize action was issued in this test. Start/end/I/O were observed
+  visible, but some tool captures returned only an icon/titlebar; focus
+  recovery was imperfect. Pause was not verified before completion and is
+  NOT a passed new test. Do not claim sustained native responsiveness fixed.
+- Final 09:26:50 private memory 2,876,088,320 bytes and **428,570 CCWs**. RC+
+  remains connected, visible in Run, selecting runedit, factor 10, no task.
+  Android/RC+/ADB/exporter PIDs remain 18584/76284/56844/74368; no deliberate
+  restart of these apps/services occurred during this resumed work. No new
+  physical USB cut was tested.
+
+Evidence and limits: docs/superpowers/reports/2027-01-02-rc-retained-uia.md
+and its sanitized JSON. Raw ETLs remain ignored in .work. Avoid further broad
+metadata traces: changing buffer sizes did not remove the fixed loss count.
+The supported repair boundary is the automation-client/provider lifecycle;
+there is no demonstrated Android bridge ownership of these UIA references.
+Do not spend another turn repeating the same motion or GC to imply a fix.
+
+The complete numbered work inventory is docs/KNOWN-REMAINING.md.
+**docs/PENDING-EXPLAINED.md** now explains all 29 IDs: what works, what remains,
+the practical consequence, and the closure test. IDs 1/21/29 stay scoped closed;
+26 categories remain. This is not a whole-project completion percentage.
+
+## Earlier checkpoint: active virtual USB cut accepted; RC+ UI load isolated (2027-01-02, UTC-6)
 
 Latest product-code commit remains **64b77a4** on feature/epson-controller-emulation.
 The same installed APK and full 1304-pass/1-skip suite below apply; no product

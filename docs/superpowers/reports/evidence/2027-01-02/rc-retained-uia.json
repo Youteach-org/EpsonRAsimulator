@@ -1,0 +1,1101 @@
+{
+  "schemaVersion": 1,
+  "date": "2027-01-02",
+  "timezone": "UTC-6",
+  "status": "retention_unresolved",
+  "productCodeCommit": "64b77a498fe2c898567fabbfce0f667e0edfd732",
+  "helperInactiveBaseline": [
+    {
+      "time": "2027-01-02T09:03:42.9001189-06:00",
+      "pid": 76284,
+      "cpuSeconds": 2789.53125,
+      "privateBytes": 2870366208,
+      "automationHelperPresent": false
+    },
+    {
+      "time": "2027-01-02T09:03:46.0006655-06:00",
+      "pid": 76284,
+      "cpuSeconds": 2789.53125,
+      "privateBytes": 2870366208,
+      "automationHelperPresent": false
+    },
+    {
+      "time": "2027-01-02T09:03:49.0510365-06:00",
+      "pid": 76284,
+      "cpuSeconds": 2789.5625,
+      "privateBytes": 2870366208,
+      "automationHelperPresent": false
+    },
+    {
+      "time": "2027-01-02T09:03:52.0831900-06:00",
+      "pid": 76284,
+      "cpuSeconds": 2789.5625,
+      "privateBytes": 2870366208,
+      "automationHelperPresent": false
+    },
+    {
+      "time": "2027-01-02T09:03:55.1197287-06:00",
+      "pid": 76284,
+      "cpuSeconds": 2789.5625,
+      "privateBytes": 2870366208,
+      "automationHelperPresent": false
+    }
+  ],
+  "baselineVisibilityObserved": false,
+  "clrBefore": {
+    "time": "2027-01-02T09:05:46.1898030-06:00",
+    "process": {
+      "Id": 76284,
+      "CPU": 2790.109375,
+      "PrivateMemorySize64": 2870288384
+    },
+    "ccwCount": 413644.0
+  },
+  "queryOnlyAddressMap": {
+    "queryRights": "PROCESS_QUERY_INFORMATION only",
+    "processMemoryContentsRead": false,
+    "processPrivateBytes": 2870444032,
+    "regionGroups": [
+      {
+        "Kind": "state=0x1000;type=0x20000;protect=0x4",
+        "Regions": 25896,
+        "Bytes": 2748411904
+      },
+      {
+        "Kind": "state=0x2000;type=0x20000;protect=0x0",
+        "Regions": 8645,
+        "Bytes": 895434752
+      },
+      {
+        "Kind": "state=0x1000;type=0x1000000;protect=0x20",
+        "Regions": 148,
+        "Bytes": 206315520
+      },
+      {
+        "Kind": "state=0x10000;type=0x0;protect=0x1",
+        "Regions": 345,
+        "Bytes": 143712256
+      },
+      {
+        "Kind": "state=0x1000;type=0x40000;protect=0x2",
+        "Regions": 83,
+        "Bytes": 91848704
+      },
+      {
+        "Kind": "state=0x1000;type=0x1000000;protect=0x2",
+        "Regions": 403,
+        "Bytes": 82935808
+      },
+      {
+        "Kind": "state=0x1000;type=0x20000;protect=0x1",
+        "Regions": 16941,
+        "Bytes": 69390336
+      },
+      {
+        "Kind": "state=0x2000;type=0x40000;protect=0x0",
+        "Regions": 4,
+        "Bytes": 22245376
+      },
+      {
+        "Kind": "state=0x1000;type=0x1000000;protect=0x8",
+        "Regions": 244,
+        "Bytes": 16236544
+      },
+      {
+        "Kind": "state=0x1000;type=0x20000;protect=0x404",
+        "Regions": 3,
+        "Bytes": 7086080
+      },
+      {
+        "Kind": "state=0x1000;type=0x20000;protect=0x40",
+        "Regions": 94,
+        "Bytes": 4739072
+      },
+      {
+        "Kind": "state=0x1000;type=0x1000000;protect=0x4",
+        "Regions": 355,
+        "Bytes": 3919872
+      },
+      {
+        "Kind": "state=0x1000;type=0x20000;protect=0x104",
+        "Regions": 110,
+        "Bytes": 1126400
+      },
+      {
+        "Kind": "state=0x1000;type=0x40000;protect=0x4",
+        "Regions": 12,
+        "Bytes": 626688
+      },
+      {
+        "Kind": "state=0x2000;type=0x1000000;protect=0x0",
+        "Regions": 71,
+        "Bytes": 614400
+      },
+      {
+        "Kind": "state=0x1000;type=0x40000;protect=0x8",
+        "Regions": 1,
+        "Bytes": 294912
+      },
+      {
+        "Kind": "state=0x1000;type=0x20000;protect=0x2",
+        "Regions": 3,
+        "Bytes": 12288
+      },
+      {
+        "Kind": "state=0x1000;type=0x20000;protect=0x402",
+        "Regions": 3,
+        "Bytes": 12288
+      },
+      {
+        "Kind": "state=0x1000;type=0x1000000;protect=0x40",
+        "Regions": 1,
+        "Bytes": 4096
+      }
+    ]
+  },
+  "completedFullGc": {
+    "start": "2027-01-02T09:11:02.3967350-06:00",
+    "stop": "2027-01-02T09:11:02.4573301-06:00",
+    "durationMs": 60.5951,
+    "depth": 2,
+    "processAfter": {
+      "Id": 76284,
+      "CPU": 2791.359375,
+      "PrivateMemorySize64": 2870222848
+    },
+    "ccwCountAfter": 413644,
+    "providerDisableStatus": 87,
+    "sessionStopStatus": 0,
+    "eventsLost": 0,
+    "buffersLost": 0,
+    "releaseDemonstrated": false
+  },
+  "typeMetadata": {
+    "status": "partial_metadata_capture",
+    "complete": false,
+    "eventsLost": 277,
+    "buffersLost": 0,
+    "targetGcMatched": true,
+    "unexpectedTargetProviderPidCount": 0,
+    "distinctTypeMappings": 2023,
+    "objectCount": 1324322,
+    "managedObjectBytes": 45189204,
+    "ccwCount": 1467,
+    "rcwCount": 1135,
+    "nodeEventCount": 569,
+    "nodeSequenceComplete": true,
+    "lastNodeIndex": 568,
+    "duplicateNodeIndices": 0,
+    "unresolvedTypeRowCount": 0,
+    "ccwTypes": [
+      {
+        "TypeName": "Infragistics.Win.UIAutomation.Proxies.FragmentUIAProviderProxy",
+        "ClrInstance": 7,
+        "ObjectCount": 233130,
+        "ManagedBytes": 2797560,
+        "CCWCount": 732,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "7": 723,
+          "0": 9
+        },
+        "CCWPeggedRefs": {
+          "0": 732
+        },
+        "CCWFlags": {
+          "1": 723,
+          "0": 9
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "ValueListItemUIAProviderStub",
+        "ClrInstance": 7,
+        "ObjectCount": 170009,
+        "ManagedBytes": 8160432,
+        "CCWCount": 602,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "7": 602
+        },
+        "CCWPeggedRefs": {
+          "0": 602
+        },
+        "CCWFlags": {
+          "1": 602
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "EditAreaUIAProviderStub",
+        "ClrInstance": 7,
+        "ObjectCount": 16005,
+        "ManagedBytes": 768240,
+        "CCWCount": 49,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "7": 49
+        },
+        "CCWPeggedRefs": {
+          "0": 49
+        },
+        "CCWFlags": {
+          "1": 49
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "EditorWithTextUIAProviderStub",
+        "ClrInstance": 7,
+        "ObjectCount": 9000,
+        "ManagedBytes": 720000,
+        "CCWCount": 28,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "7": 28
+        },
+        "CCWPeggedRefs": {
+          "0": 28
+        },
+        "CCWFlags": {
+          "1": 28
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "EditorWithComboUIAProviderStub",
+        "ClrInstance": 7,
+        "ObjectCount": 7001,
+        "ManagedBytes": 616088,
+        "CCWCount": 21,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "21": 21
+        },
+        "CCWPeggedRefs": {
+          "0": 21
+        },
+        "CCWFlags": {
+          "1": 21
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "Infragistics.Win.UIAutomation.Proxies.FragmentRootUIAProviderProxy",
+        "ClrInstance": 7,
+        "ObjectCount": 43,
+        "ManagedBytes": 516,
+        "CCWCount": 10,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "0": 10
+        },
+        "CCWPeggedRefs": {
+          "0": 10
+        },
+        "CCWFlags": {
+          "0": 10
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "ValueListDropDownItemUIAProviderStub",
+        "ClrInstance": 7,
+        "ObjectCount": 9,
+        "ManagedBytes": 432,
+        "CCWCount": 9,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "0": 9
+        },
+        "CCWPeggedRefs": {
+          "0": 9
+        },
+        "CCWFlags": {
+          "0": 9
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "System.Windows.Forms.InternalAccessibleObject",
+        "ClrInstance": 7,
+        "ObjectCount": 231,
+        "ManagedBytes": 24024,
+        "CCWCount": 5,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "3": 5
+        },
+        "CCWPeggedRefs": {
+          "0": 5
+        },
+        "CCWFlags": {
+          "1": 5
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "RowUiaProviderStub",
+        "ClrInstance": 7,
+        "ObjectCount": 1004,
+        "ManagedBytes": 60240,
+        "CCWCount": 3,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "7": 3
+        },
+        "CCWPeggedRefs": {
+          "0": 3
+        },
+        "CCWFlags": {
+          "1": 3
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "OleInterfaces",
+        "ClrInstance": 7,
+        "ObjectCount": 12,
+        "ManagedBytes": 192,
+        "CCWCount": 2,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "0": 2
+        },
+        "CCWPeggedRefs": {
+          "0": 2
+        },
+        "CCWFlags": {
+          "0": 2
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "AxProgEdit70.AxProgeditEventMulticaster",
+        "ClrInstance": 7,
+        "ObjectCount": 11,
+        "ManagedBytes": 132,
+        "CCWCount": 2,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "0": 2
+        },
+        "CCWPeggedRefs": {
+          "0": 2
+        },
+        "CCWFlags": {
+          "0": 2
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "AxContainer",
+        "ClrInstance": 7,
+        "ObjectCount": 12,
+        "ManagedBytes": 576,
+        "CCWCount": 2,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "0": 2
+        },
+        "CCWPeggedRefs": {
+          "0": 2
+        },
+        "CCWFlags": {
+          "0": 2
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      },
+      {
+        "TypeName": "UltraGridUIAProviderStub",
+        "ClrInstance": 7,
+        "ObjectCount": 18,
+        "ManagedBytes": 936,
+        "CCWCount": 2,
+        "RCWCount": 0,
+        "CCWRefs": {
+          "0": 2
+        },
+        "CCWPeggedRefs": {
+          "0": 2
+        },
+        "CCWFlags": {
+          "0": 2
+        },
+        "RCWRefs": {},
+        "RCWFlags": {}
+      }
+    ]
+  },
+  "metadataLimit": "Observed aggregates only. Lost events prevent a complete heap/CCW census or attribution of all native private bytes.",
+  "projectClosed": {
+    "time": "2027-01-02T09:19:51.7472643-06:00",
+    "process": {
+      "Id": 76284,
+      "CPU": 2826.734375,
+      "PrivateMemorySize64": 2871676928
+    },
+    "ccwCount": 414667.0
+  },
+  "projectCloseReleasedRetention": false,
+  "installedInfragisticsVersion": "19.2.20192.302",
+  "originalProgramModified": false,
+  "appRestartPerformed": false,
+  "vendorDllOrConfigModified": false,
+  "physicalRobotConnected": false,
+  "nativeRun": {
+    "project": "CodexRALab/RAUsbLab",
+    "function": "runedit",
+    "compileUiTime": "2027-01-02T09:20:23-06:00",
+    "compileUiResult": "complete_without_errors",
+    "started": "2027-01-02T09:23:49.312-06:00",
+    "finished": "2027-01-02T09:24:59.665-06:00",
+    "durationSeconds": 70.353,
+    "eventMetadata": [
+      "2027-01-02 09:23:49,312 ANDROID op=2ef a=0 b=63572 param=65537 length=212",
+      "2027-01-02 09:24:59,665 ANDROID op=2ef a=0 b=63572 param=65539 length=0"
+    ],
+    "factorBeforeRun": 10,
+    "nativeIoObserved": {
+      "9": 63,
+      "10": 4,
+      "11": 91
+    },
+    "androidPid": 18584,
+    "androidRotation": {
+      "accelerometer_rotation": 0,
+      "user_rotation": 1
+    },
+    "mainSha256": "c4e958737b051b4c66f779007be338bb6463f2a8104063e675f57affc85a2e1b",
+    "androidSavedPointSnapshotSha256": "d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58",
+    "poseSamples": [
+      {
+        "time": "2027-01-02T09:23:15.794485-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:18.757165-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:21.693453-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:25.415597-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:28.370538-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:31.263608-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:34.176494-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:37.091308-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:40.016293-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:42.943104-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:45.875353-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:48.779667-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:52.160831-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:55.248057-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:23:58.333779-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:01.419805-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:04.504947-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:07.610973-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:10.695401-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:13.790209-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:16.943249-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:20.057466-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:23.232271-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:26.364032-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:29.524846-06:00",
+        "texts": [
+          "+24.3°",
+          "-23.8°",
+          "+38.7°",
+          "+37.5°",
+          "-28.9°",
+          "-22.6°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:33.055339-06:00",
+        "texts": [
+          "+20.6°",
+          "-18.4°",
+          "+33.2°",
+          "+19.7°",
+          "-24.4°",
+          "-4.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:36.497091-06:00",
+        "texts": [
+          "+19.6°",
+          "-17.5°",
+          "+32.7°",
+          "+14.1°",
+          "-24.2°",
+          "-0.1°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:39.815407-06:00",
+        "texts": [
+          "+23.4°",
+          "-27.0°",
+          "+47.8°",
+          "+25.3°",
+          "-32.0°",
+          "-12.7°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:43.452632-06:00",
+        "texts": [
+          "+26.4°",
+          "-41.1°",
+          "+72.7°",
+          "+28.4°",
+          "-44.3°",
+          "-15.3°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:46.712341-06:00",
+        "texts": [
+          "+25.3°",
+          "-39.6°",
+          "+70.0°",
+          "+27.2°",
+          "-44.8°",
+          "-13.4°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:49.998143-06:00",
+        "texts": [
+          "+22.5°",
+          "-37.1°",
+          "+65.4°",
+          "+24.4°",
+          "-46.5°",
+          "-8.2°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:53.318384-06:00",
+        "texts": [
+          "+22.7°",
+          "-34.5°",
+          "+60.0°",
+          "+26.0°",
+          "-43.4°",
+          "-9.9°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:24:56.892605-06:00",
+        "texts": [
+          "+24.8°",
+          "-25.8°",
+          "+41.6°",
+          "+38.2°",
+          "-31.1°",
+          "-23.1°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:25:00.250534-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:25:03.287632-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:25:06.294958-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      },
+      {
+        "time": "2027-01-02T09:25:09.284275-06:00",
+        "texts": [
+          "+25.0°",
+          "-25.0°",
+          "+40.0°",
+          "+40.0°",
+          "-30.0°",
+          "-25.0°",
+          "RC+ · SIM"
+        ]
+      }
+    ],
+    "poseReadFailures": [
+      {
+        "time": "2027-01-02T09:23:15.012357-06:00",
+        "operation": "Android UI dump",
+        "error": "exit_status_137",
+        "beforeNativeStart": true
+      },
+      {
+        "time": "2027-01-02T09:23:24.629555-06:00",
+        "operation": "Android UI dump",
+        "error": "exit_status_137",
+        "beforeNativeStart": true
+      }
+    ],
+    "rcMemorySamples": [
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:23:34.1818028-06:00",
+        "cpu": 2857.3125,
+        "pid": 76284,
+        "privateBytes": 2871578624
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:23:39.2180482-06:00",
+        "cpu": 2857.390625,
+        "pid": 76284,
+        "privateBytes": 2871578624
+      },
+      {
+        "handles": 1371,
+        "time": "2027-01-02T09:23:44.2333597-06:00",
+        "cpu": 2857.5,
+        "pid": 76284,
+        "privateBytes": 2871500800
+      },
+      {
+        "handles": 1372,
+        "time": "2027-01-02T09:23:49.2427877-06:00",
+        "cpu": 2857.703125,
+        "pid": 76284,
+        "privateBytes": 2871590912
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:23:54.2500975-06:00",
+        "cpu": 2859.546875,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:23:59.2517527-06:00",
+        "cpu": 2861.5625,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:04.2551247-06:00",
+        "cpu": 2863.71875,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:09.2708790-06:00",
+        "cpu": 2865.78125,
+        "pid": 76284,
+        "privateBytes": 2871668736
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:14.2881211-06:00",
+        "cpu": 2867.671875,
+        "pid": 76284,
+        "privateBytes": 2871668736
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:19.3075676-06:00",
+        "cpu": 2869.5625,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:24.3082781-06:00",
+        "cpu": 2871.5625,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:29.3221083-06:00",
+        "cpu": 2873.609375,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:34.3345384-06:00",
+        "cpu": 2875.25,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:39.3535334-06:00",
+        "cpu": 2877.15625,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1378,
+        "time": "2027-01-02T09:24:44.3612430-06:00",
+        "cpu": 2878.9375,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:49.3752173-06:00",
+        "cpu": 2880.765625,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:24:54.3785313-06:00",
+        "cpu": 2882.5,
+        "pid": 76284,
+        "privateBytes": 2871668736
+      },
+      {
+        "handles": 1377,
+        "time": "2027-01-02T09:24:59.3831985-06:00",
+        "cpu": 2884.3125,
+        "pid": 76284,
+        "privateBytes": 2871672832
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:25:04.3969108-06:00",
+        "cpu": 2885.78125,
+        "pid": 76284,
+        "privateBytes": 2871812096
+      },
+      {
+        "handles": 1376,
+        "time": "2027-01-02T09:25:09.4132436-06:00",
+        "cpu": 2887.125,
+        "pid": 76284,
+        "privateBytes": 2871812096
+      }
+    ],
+    "sampledCpuCoreEquivalent": 0.313053122865168,
+    "sampledDurationSeconds": 95.231441,
+    "window": "Observed visible at native start, finish and I/O verification; no minimize action issued. Some tool captures returned a small icon/titlebar and are not continuous visibility evidence.",
+    "pauseContinueAcceptance": false,
+    "pauseAttemptLimit": "Focus/capture behavior prevented verification before the task finished; no pause acceptance claimed.",
+    "retainedMemoryFixed": false
+  },
+  "final": {
+    "time": "2027-01-02T09:26:50.8227755-06:00",
+    "process": {
+      "Id": 76284,
+      "CPU": 2943.75,
+      "PrivateMemorySize64": 2876088320
+    },
+    "ccwCount": 428570.0
+  }
+}
