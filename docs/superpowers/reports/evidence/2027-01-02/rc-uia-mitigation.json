@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "report_date": "2027-01-02",
+  "time_offset": "-06:00",
+  "finding": "Active accessibility/COM CPU work involving our Computer Use helper is demonstrated for this RC+ session; minimizing RC+ mitigates CPU work while the helper remains active. Retained memory is not fixed.",
+  "sanitization": {
+    "role_labels_replace_process_ids": true,
+    "contains_ui_values": false,
+    "contains_user_paths_or_command_lines": false,
+    "contains_raw_trace_records": false,
+    "contains_heap_data": false,
+    "allowed_content": "Aggregate counts, method metadata names, timing, CPU totals and process-private byte statistics only."
+  },
+  "identity_scope": {
+    "target_role": "native_rc_plus",
+    "client_role": "codex_computer_use",
+    "client_registered_name": "codex-computer-use",
+    "client_identity_basis": "Root agent verified the UIA client process registration. The filtered metadata file records only the two process identities represented by these roles.",
+    "same_recorded_target_and_helper_process_ids_across_all_cpu_series": true,
+    "process_restart_claim": "The aggregate proves identical recorded IDs and nondecreasing CPU counters; the no-restart observation is session context, not inferred solely from IDs."
+  },
+  "formulas": {
+    "elapsed_seconds": "t_last - t_first, retaining all seven fractional-second digits from the UTC-06:00 source timestamps",
+    "cpu_delta_seconds": "CPU_last - CPU_first",
+    "mean_core_equivalents": "cpu_delta_seconds / elapsed_seconds",
+    "percent_of_one_logical_processor": "100 * mean_core_equivalents; not normalized across all machine processors",
+    "restored_to_minimized_cpu_ratio": "mean_core_equivalents_restored / mean_core_equivalents_minimized",
+    "minimized_cpu_reduction_percent": "100 * (1 - mean_core_equivalents_minimized / mean_core_equivalents_restored)",
+    "sample_share_percent": "100 * uni_inclusive_hits / total_cpu_stack_hits; inclusive shares overlap",
+    "memory_gb_decimal": "private_bytes / 1000000000",
+    "numeric_encoding": "Derived Decimal values are strings to preserve their explicit precision; ratios are rounded to 28 significant decimal digits."
+  },
+  "uia_metadata": {
+    "source": ".work/rc-uia-target-events.json",
+    "requested_capture_seconds": 12,
+    "first_selected_event_time": "2027-01-02T00:38:28.4179622-06:00",
+    "last_selected_event_time": "2027-01-02T00:38:39.6004742-06:00",
+    "selected_event_span_seconds": "11.1825120",
+    "selected_record_count": 25213,
+    "event_id_counts": {
+      "509": 4944,
+      "510": 4944,
+      "544": 4943,
+      "545": 8671,
+      "546": 858,
+      "547": 853
+    },
+    "event_role_pair_counts": [
+      {
+        "event_id": 509,
+        "emitting_role": "codex_computer_use",
+        "peer_role": "native_rc_plus",
+        "record_count": 4944
+      },
+      {
+        "event_id": 510,
+        "emitting_role": "codex_computer_use",
+        "peer_role": "native_rc_plus",
+        "record_count": 4944
+      },
+      {
+        "event_id": 544,
+        "emitting_role": "codex_computer_use",
+        "peer_role": "native_rc_plus",
+        "record_count": 4943
+      },
+      {
+        "event_id": 545,
+        "emitting_role": "native_rc_plus",
+        "peer_role": "codex_computer_use",
+        "record_count": 8671
+      },
+      {
+        "event_id": 546,
+        "emitting_role": "native_rc_plus",
+        "peer_role": "codex_computer_use",
+        "record_count": 858
+      },
+      {
+        "event_id": 547,
+        "emitting_role": "codex_computer_use",
+        "peer_role": "native_rc_plus",
+        "record_count": 853
+      }
+    ],
+    "method_record_counts_by_event_id": {
+      "509": {
+        "Protocol_MethodId_UiaNode_GetPropertiesAndPatterns": 78,
+        "Static_GetNodeFromProviderEntryPoint": 244,
+        "Static_ReleaseObject": 4087,
+        "UiaNode_BulkFetch": 79,
+        "UiaNode_DrillForPointOrFocus": 3,
+        "UiaNode_GetPatternProvider": 274,
+        "UiaNode_GetPropertyValues": 167,
+        "UiaNode_GetRuntimeId": 12
+      },
+      "510": {
+        "Protocol_MethodId_UiaNode_GetPropertiesAndPatterns": 78,
+        "Static_GetNodeFromProviderEntryPoint": 243,
+        "Static_ReleaseObject": 4086,
+        "UiaNode_BulkFetch": 79,
+        "UiaNode_DrillForPointOrFocus": 3,
+        "UiaNode_GetPatternProvider": 275,
+        "UiaNode_GetPropertyValues": 168,
+        "UiaNode_GetRuntimeId": 12
+      }
+    },
+    "interpretation": "Event records are not distinct requests. Method counts from IDs 509 and 510 are reported separately; bounded capture edges can leave mismatches. No UI values or exact request IDs are retained."
+  },
+  "cpu_window_comparison": [
+    {
+      "window_state": "minimized_first",
+      "source": ".work/rc-minimized-cpu.json",
+      "sample_count": 5,
+      "first_sample_time": "2027-01-02T00:40:32.9390638-06:00",
+      "last_sample_time": "2027-01-02T00:40:45.0730649-06:00",
+      "elapsed_seconds": "12.1340011",
+      "process_aggregates": {
+        "native_rc_plus": {
+          "cpu_seconds_first": "2300.15625",
+          "cpu_seconds_last": "2300.234375",
+          "cpu_delta_seconds": "0.078125",
+          "mean_core_equivalents": "0.006438519277866226664508873334",
+          "percent_of_one_logical_processor": "0.6438519277866226664508873334",
+          "private_bytes_first": 2873159680,
+          "private_bytes_last": 2873315328,
+          "private_bytes_min": 2873159680,
+          "private_bytes_max": 2873315328
+        },
+        "codex_computer_use": {
+          "cpu_seconds_first": "232.65625",
+          "cpu_seconds_last": "232.9375",
+          "cpu_delta_seconds": "0.28125",
+          "mean_core_equivalents": "0.02317866940031841599223194400",
+          "percent_of_one_logical_processor": "2.317866940031841599223194400",
+          "private_bytes_first": 43659264,
+          "private_bytes_last": 43974656,
+          "private_bytes_min": 43659264,
+          "private_bytes_max": 43974656
+        }
+      }
+    },
+    {
+      "window_state": "restored",
+      "source": ".work/rc-restored-cpu.json",
+      "sample_count": 5,
+      "first_sample_time": "2027-01-02T00:41:48.8888125-06:00",
+      "last_sample_time": "2027-01-02T00:42:01.0249838-06:00",
+      "elapsed_seconds": "12.1361713",
+      "process_aggregates": {
+        "native_rc_plus": {
+          "cpu_seconds_first": "2301.59375",
+          "cpu_seconds_last": "2305.953125",
+          "cpu_delta_seconds": "4.359375",
+          "mean_core_equivalents": "0.3592051308636357168096333644",
+          "percent_of_one_logical_processor": "35.92051308636357168096333644",
+          "private_bytes_first": 2873225216,
+          "private_bytes_last": 2873303040,
+          "private_bytes_min": 2873225216,
+          "private_bytes_max": 2873303040
+        },
+        "codex_computer_use": {
+          "cpu_seconds_first": "234.03125",
+          "cpu_seconds_last": "237.453125",
+          "cpu_delta_seconds": "3.421875",
+          "mean_core_equivalents": "0.2819567156241441648075616731",
+          "percent_of_one_logical_processor": "28.19567156241441648075616731",
+          "private_bytes_first": 41840640,
+          "private_bytes_last": 41897984,
+          "private_bytes_min": 41840640,
+          "private_bytes_max": 41897984
+        }
+      }
+    },
+    {
+      "window_state": "minimized_repeat",
+      "source": ".work/rc-minimized-repeat-cpu.json",
+      "sample_count": 5,
+      "first_sample_time": "2027-01-02T00:45:02.9875591-06:00",
+      "last_sample_time": "2027-01-02T00:45:15.1295623-06:00",
+      "elapsed_seconds": "12.1420032",
+      "process_aggregates": {
+        "native_rc_plus": {
+          "cpu_seconds_first": "2374.296875",
+          "cpu_seconds_last": "2374.46875",
+          "cpu_delta_seconds": "0.171875",
+          "mean_core_equivalents": "0.01415540723955664910383156545",
+          "percent_of_one_logical_processor": "1.415540723955664910383156545",
+          "private_bytes_first": 2873290752,
+          "private_bytes_last": 2873290752,
+          "private_bytes_min": 2873290752,
+          "private_bytes_max": 2873290752
+        },
+        "codex_computer_use": {
+          "cpu_seconds_first": "289.40625",
+          "cpu_seconds_last": "289.5625",
+          "cpu_delta_seconds": "0.15625",
+          "mean_core_equivalents": "0.01286855203596059009439233223",
+          "percent_of_one_logical_processor": "1.286855203596059009439233223",
+          "private_bytes_first": 41390080,
+          "private_bytes_last": 43413504,
+          "private_bytes_min": 41390080,
+          "private_bytes_max": 43413504
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "baseline": "restored",
+      "comparison": "minimized_first",
+      "restored_to_minimized_cpu_ratio": "55.79002179871999664342246060",
+      "minimized_cpu_reduction_percent": "98.20756477993894020851366728"
+    },
+    {
+      "baseline": "restored",
+      "comparison": "minimized_repeat",
+      "restored_to_minimized_cpu_ratio": "25.37582457252470479788719769",
+      "minimized_cpu_reduction_percent": "96.05924135729273967992908698"
+    }
+  ],
+  "cpu_stack_profile": {
+    "source": ".work/rc-cpu-stack.txt",
+    "scope": "Already target-PID-filtered xperf report, parsed offline",
+    "total_cpu_stack_hits": 3543,
+    "uiautomationcore_uni_inclusive_hits": 2612,
+    "uiautomationcore_uni_inclusive_percent": 73.72,
+    "selected_functions": [
+      {
+        "function": "UIAutomationCore.dll!HookMessageWndProc",
+        "uni_inclusive_hits": 1461,
+        "exclusive_hits": 3,
+        "uni_inclusive_sample_percent": 41.24
+      },
+      {
+        "function": "UIAutomationCore.dll!RemoteUiaNodeStub::Incoming_BulkFetch",
+        "uni_inclusive_hits": 836,
+        "exclusive_hits": 0,
+        "uni_inclusive_sample_percent": 23.6
+      },
+      {
+        "function": "UIAutomationCore.dll!UiaNodeTraverser::Traverse",
+        "uni_inclusive_hits": 746,
+        "exclusive_hits": 3,
+        "uni_inclusive_sample_percent": 21.06
+      },
+      {
+        "function": "clr.dll!COMToCLRDispatchHelper",
+        "uni_inclusive_hits": 1305,
+        "exclusive_hits": 2,
+        "uni_inclusive_sample_percent": 36.83
+      },
+      {
+        "function": "clr.dll!SimpleComCallWrapper::InitDispatchExInfo",
+        "uni_inclusive_hits": 236,
+        "exclusive_hits": 0,
+        "uni_inclusive_sample_percent": 6.66
+      }
+    ],
+    "top_named_exclusive_function": {
+      "function": "COMBASE.DLL!CInternalPageAllocator::GetEntryIndex",
+      "exclusive_hits": 139,
+      "sample_percent": 3.92,
+      "observed_caller_chain": [
+        "UIAutomationCore.dll!UiaNodeFactory::ConstructUiaNode",
+        "UIAutomationCore.dll!ComInvoker::Init",
+        "COMBASE.DLL!CGIPTable::RegisterInterfaceInGlobal",
+        "COMBASE.DLL!CGIPTable::RegisterInterfaceInGlobalHlp",
+        "COMBASE.DLL!CInternalPageAllocator::GetEntryIndex"
+      ]
+    },
+    "validation": {
+      "exclusive_rows_sum_to_total": true,
+      "validated_call_graph_groups": 433
+    },
+    "limitations": [
+      "Sample hits are not call or request counts.",
+      "Inclusive percentages overlap.",
+      "Many managed frames remain unresolved; the inclusive/caller tables contain a truncation marker.",
+      "The stack capture and UIA identity capture occurred at different times; they are complementary session evidence, not per-event/per-sample correlation."
+    ]
+  },
+  "status": {
+    "active_cpu_source": "demonstrated_session_scoped",
+    "minimization_workaround": "observed_twice_while_helper_active",
+    "retained_private_memory": "not_fixed",
+    "retained_ccw_types_or_owner": "not_identified",
+    "permanent_rc_ui_stall_fix": "not_established",
+    "android_usb_or_protocol_fix_from_this_experiment": "not_claimed",
+    "product_code_changes": "none"
+  },
+  "limits": [
+    "Three short, ordered windows are not a randomized or long-duration test.",
+    "Minimization changes more than accessibility exposure; this experiment does not isolate every contributing mechanism.",
+    "The helper remained active in every window; the result is not a helper-stopped comparison.",
+    "No evidence here shows release of the retained CCW population or the approximately 2.873 GB private allocation.",
+    "Low CPU while minimized does not certify normal restored-window responsiveness or repair historical hangs."
+  ]
+}
