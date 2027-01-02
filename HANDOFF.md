@@ -68,6 +68,30 @@ kept the same process and found about 0.325 core of CPU activity even with no
 controller traffic and no MDI pane; private memory stayed at 2.871 GB. Reopening
 Run retained factor 10; maximizing RC+ restored controls clipped below the
 viewport. These observations do not establish a permanent UI-stall fix.
+
+Later CLR performance-counter reads succeeded under the usual Windows profile;
+the sandbox-only _Global_ view was an access limitation, not missing counters.
+All12 samples00:14:53.9835439-00:15:05.0788069 identified PID76284. CCWs
+413629->413498 (range413470-413756), managed heap48948540 bytes and CLR
+committed50286592 bytes differ from the roughly2.871 GB process-private
+allocation. Sampled %time-in-GC values describe the latest GC-cycle interval,
+not an average CPU fraction for the whole series. Do not infer a leak owner.
+
+Resetting ONLY the Computer Use node_repl client left RC+/Android processes
+unchanged. Five later samples00:16:23.6106167-00:16:43.6628892 span20.0522725s;
+CCWs stayed413454-413771, ending413605. No retained-wrapper collapse was
+observed; this is not proof of the underlying cause. Counter series are tracked
+in docs/superpowers/reports/evidence/2027-01-01/rc-ui-resource-counters.json.
+WPR failed0xc5580612 before capture even with administrator access: no ETL and
+no active capture. Do not repeat the unsupported passive ClrMD read or claim
+the failed trace produced evidence. All diagnostic helpers remain in.work;
+no product-code change was made for these measurements.
+
+An additional native idle reconnect/Recompile passed00:10:13 with zero errors.
+At00:17, a non-target Power Options window was in front of RC+ and was left
+untouched. RC+ remained USB connected with no active job; final IDs remained
+76284/18584/56844/78700. Continue supported read-only investigation of retained
+interop ownership and native UI resource behavior; the cause remains open.
 The pre-run speed-factor SET/GET and retained value are accepted; live override
 is not implemented by this checkpoint. Physical USB faults and recurring ADB
 authorization remain separate under 16/24. Full inventory retains 29 stable IDs:

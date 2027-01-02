@@ -1,0 +1,1887 @@
+{
+  "schema_version": 1,
+  "checkpoint_date": "2027-01-02",
+  "timezone": "UTC-06:00",
+  "scope": "Owned RAUsbLab native RC+ process; diagnostic counters only",
+  "status": "diagnostic_observations_not_a_ui_fix",
+  "process_id": 76284,
+  "clr_series": {
+    "source": "Windows localized .NET CLR Memory performance counters",
+    "access": "Read succeeded under the usual Windows profile; sandbox enumeration alone was incomplete",
+    "samples": [
+      {
+        "sampled_at": "2027-01-02T00:14:53.9835439-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23142.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4657.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4356.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 31008.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 10190.759143856762,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 172.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425390.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 1566011.8470063997,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.20922332976019628,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414781.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413629.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:14:54.9902410-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23143.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4657.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4356.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 33532.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 2506.644245905773,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425649.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 781052.0735479612,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.13274860857903736,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 415614.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413756.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:14:55.9973134-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23146.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4658.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4357.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 23708.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 420625.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 2229050.431888178,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.883935620024643,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 415098.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413579.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:14:57.0048567-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23148.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4658.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4357.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 32800.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 9026.053845394777,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 172.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425829.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 1561527.170189164,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.13692459149581812,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414474.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413551.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:14:58.0144883-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23149.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4658.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4357.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 30444.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425247.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 778992.5572375994,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.15648289179442523,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 415089.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413691.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:14:59.0210832-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23152.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4659.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4358.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 23580.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 420307.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 2124195.957202228,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.5707459244819004,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414458.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413470.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:15:00.0282819-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23153.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4659.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4358.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 32700.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 9053.576624379912,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 172.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 422737.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 780819.3625825407,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.13460626207715884,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 415305.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413726.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:15:01.0350554-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23155.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4659.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4358.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 32500.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425374.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 1562398.1290205827,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.22119648725856042,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414871.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413618.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:15:02.0429589-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23157.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4660.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4359.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 32280.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 64224.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 63723.45228232236,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 172.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 418724.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 1324912.8098784052,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 8.717398643725287,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414743.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413570.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:15:03.0491611-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23159.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4660.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4359.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 31864.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 172.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 423165.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 1563336.9011297647,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.15649302324109374,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 415138.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413644.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:15:04.0718974-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23161.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4660.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4359.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 33356.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 1458.9131624964273,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 172.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425703.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 1538085.6028054159,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 0.1475201374715362,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414592.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413562.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:15:05.0788069-06:00",
+        "counters": [
+          {
+            "name": "número de colecciones de gen. 0",
+            "value": 23163.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 1",
+            "value": 4661.0,
+            "status": 0
+          },
+          {
+            "name": "número de colecciones de gen. 2",
+            "value": 4360.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen. 0",
+            "value": 31772.0,
+            "status": 0
+          },
+          {
+            "name": "memoria promocionada de gen.1",
+            "value": 64224.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 0",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "bytes por segundo promocionados de gen. 1",
+            "value": 63789.0416616219,
+            "status": 0
+          },
+          {
+            "name": "memoria de finalización promocionada de gen. 0",
+            "value": 172.0,
+            "status": 0
+          },
+          {
+            "name": "id. de proceso",
+            "value": 76284.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 0",
+            "value": 786432.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 1",
+            "value": 60940.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón de gen. 2",
+            "value": 46667528.0,
+            "status": 0
+          },
+          {
+            "name": "tamaño del montón del objeto grande",
+            "value": 2220072.0,
+            "status": 0
+          },
+          {
+            "name": "superviviente de finalización",
+            "value": 1.0,
+            "status": 0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 418580.0,
+            "status": 0
+          },
+          {
+            "name": "bytes asignados por segundo",
+            "value": 1228721.715240291,
+            "status": 0
+          },
+          {
+            "name": "número de gc provocados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "% de tiempo del gc",
+            "value": 12.624302497874654,
+            "status": 0
+          },
+          {
+            "name": "número de bytes en todos los montones",
+            "value": 48948540.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales confirmados",
+            "value": 50286592.0,
+            "status": 0
+          },
+          {
+            "name": "número de bytes totales reservados",
+            "value": 67092480.0,
+            "status": 0
+          },
+          {
+            "name": "número de objetos anclados",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414454.0,
+            "status": 0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413498.0,
+            "status": 0
+          },
+          {
+            "name": "número de códigos auxiliares",
+            "value": 80.0,
+            "status": 0
+          },
+          {
+            "name": "número de cálculo de referencias",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de importaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          },
+          {
+            "name": "número de exportaciones tlb por segundo",
+            "value": 0.0,
+            "status": 0
+          }
+        ]
+      }
+    ]
+  },
+  "client_reset_series": {
+    "reset_scope": "Only the Computer Use node_repl client; native RC+ and Android were not restarted",
+    "first_to_last_sample_seconds": 20.0522725,
+    "samples": [
+      {
+        "sampled_at": "2027-01-02T00:16:23.6106167-06:00",
+        "counters": [
+          {
+            "name": "id. de proceso",
+            "value": 76284.0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425709.0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414596.0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413556.0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:16:28.6152590-06:00",
+        "counters": [
+          {
+            "name": "id. de proceso",
+            "value": 76284.0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 421845.0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 415621.0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413771.0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:16:33.6349663-06:00",
+        "counters": [
+          {
+            "name": "id. de proceso",
+            "value": 76284.0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 416893.0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414354.0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413454.0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:16:38.6408794-06:00",
+        "counters": [
+          {
+            "name": "id. de proceso",
+            "value": 76284.0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 425477.0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414693.0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413592.0
+          }
+        ]
+      },
+      {
+        "sampled_at": "2027-01-02T00:16:43.6628892-06:00",
+        "counters": [
+          {
+            "name": "id. de proceso",
+            "value": 76284.0
+          },
+          {
+            "name": "número de identificadores del gc",
+            "value": 422987.0
+          },
+          {
+            "name": "número de bloques de sincronización en uso",
+            "value": 414767.0
+          },
+          {
+            "name": "número de contenedores ccw",
+            "value": 413605.0
+          }
+        ]
+      }
+    ]
+  },
+  "process_observations": {
+    "before_client_reset": {
+      "observed_at": "2027-01-02T00:16:01.840-06:00",
+      "cpu_seconds": 1817.390625,
+      "private_bytes": 2871373824,
+      "working_set_bytes": 2775265280
+    },
+    "after_client_reset_series": {
+      "observed_at": null,
+      "observation_order": "After the completed client-reset counter series",
+      "cpu_seconds": 1831.296875,
+      "private_bytes": 2871451648,
+      "working_set_bytes": 2775302144
+    }
+  },
+  "limitations": [
+    "The percent-time-in-GC counter describes its latest GC-cycle interval, not a mean over this observation series.",
+    "CLR heap bytes and process private bytes measure different allocation domains. Their difference does not identify which component owns retained memory.",
+    "CCW counts stayed high after resetting the tool client; these counts alone do not prove a leak or identify the owner.",
+    "The five post-reset samples span20.0522725 seconds from first to last; that is not the complete diagnostic command duration.",
+    "No product code, process injection, heap dump or usable WPR/ETL capture is represented by these observations."
+  ]
+}

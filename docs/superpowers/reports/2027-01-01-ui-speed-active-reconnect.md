@@ -107,13 +107,77 @@ idle CPU activity persisted without Android messages. This does not identify
 the original cause of resource growth or prove that the entire connection
 history is irrelevant. USB was subsequently restored on the same import.
 
-The localized .NET memory performance category exposed no erc70 instance.
-A guarded passive ClrMD read was also inconclusive: an unsuspended live
+The initial sandbox enumeration exposed only the aggregate `_Global_` instance;
+this was an access limitation, not evidence that erc70 counters were absent.
+Reading the localized .NET memory category under the usual Windows profile
+subsequently succeeded, and every captured process-ID counter was76284.
+A guarded passive ClrMD read was inconclusive: an unsuspended live
 process is not a supported coherent snapshot, so empty frames are not evidence
 of native code, GC or a particular loop. Do not repeat that probe as a source
 of causal evidence. See the [official ClrMD attachment guidance](https://github.com/microsoft/clrmd/blob/main/doc/GettingStarted.md#attaching-to-a-live-process).
 No heap contents, original programs, process suspension or injected code were
 used. The later GUI actions responded, but intermittent stalls remain open.
+
+### Counter measurements and tool-client reset
+
+The12-sample series `.work/rc-clr-counters-jan2.json` spans
+00:14:53.9835439-00:15:05.0788069 on January2 (11.095263s between the first
+and last samples). Values below are counters from that same process, not
+whole-machine totals:
+
+| Counter | First | Last | Minimum | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| COM callable wrappers (CCWs) | 413629 | 413498 | 413470 | 413756 |
+| GC handles | 425390 | 418580 | 418580 | 425829 |
+| Sync blocks in use | 414781 | 414454 | 414454 | 415614 |
+| Bytes in all CLR heaps | 48948540 | 48948540 | 48948540 | 48948540 |
+| CLR committed bytes | 50286592 | 50286592 | 50286592 | 50286592 |
+| Gen0 collection count | 23142 | 23163 | 23142 | 23163 |
+| Gen1 collection count | 4657 | 4661 | 4657 | 4661 |
+| Gen2 collection count | 4356 | 4360 | 4356 | 4360 |
+
+The sampled `% time in GC` values ranged0.13275-12.62430%, with first0.20922%
+and last12.62430%. This counter describes its latest GC-cycle interval; these
+samples are **not an average GC CPU fraction over the observation window**.
+The approximately48.95 MB managed heap and50.29 MB CLR commitment differ from
+the previously measured2.871 GB process-private allocation. Those are distinct
+allocation domains; the difference and the high CCW count do not identify the
+owner of retained memory or establish a particular leak mechanism.
+
+Only the Computer Use `node_repl` client was reset for the next comparison.
+Native RC+ and Android were not restarted. The completed
+`.work/rc-ui-client-reset-counters.json` contains five samples from
+00:16:23.6106167 through00:16:43.6628892, a20.0522725s first-to-last interval
+within the bounded diagnostic operation. The PID counter remained76284.
+CCWs changed413556 to413605 (range413454-413771); GC handles changed425709
+to422987 (range416893-425709), and sync blocks changed414596 to414767
+(range414354-415621). There was no observed collapse of retained wrapper
+counts after this client reset. This does not establish which component
+created or retains them, or prove that the tool client is unrelated.
+
+The process sample before that reset at00:16:01.840 recorded1817.390625 CPU
+seconds,2871373824 private bytes and2775265280 working-set bytes. The later
+sample after the counter series recorded1831.296875 CPU seconds,
+2871451648 private bytes and2775302144 working-set bytes. Its exact timestamp
+was not retained here, so no CPU-rate estimate is derived from those two
+samples or assigned to the20.052s counter interval.
+
+A process-filtered WPR profile failed with0xc5580612 before capture, including
+the administrator attempt. No ETL was produced and no capture remained active.
+These diagnostic files remain under ignored `.work`; the measurements below
+are a sanitized tracked copy containing only names, times, PIDs and numeric
+counters:
+[rc-ui-resource-counters.json](evidence/2027-01-01/rc-ui-resource-counters.json).
+No product-code change resulted from these diagnostics.
+
+An additional idle reconnect and native GUI Recompile completed at00:10:13
+with zero errors. The00:17 Computer Use snapshot showed a non-target Power
+Options window in front of RC+; it was not modified. Final observed app IDs
+remained RC+76284, Android18584, ADB56844 and exporter78700. RC+ was USB
+connected with no active job. **The native UI CPU/memory cause and intermittent
+stalls remain unresolved.** The next investigation should distinguish retained
+interop ownership using supported diagnostics, without treating empty passive
+ClrMD frames or the failed WPR attempt as evidence of a cause.
 
 ## Speed-factor status
 
