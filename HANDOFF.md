@@ -1,4 +1,80 @@
-## USB 1807 corrected; two native reconnect/compile/run cycles accepted (2027-01-01, UTC-6)
+## Active-motion logical disconnect/reconnect and speed retention accepted (2027-01-02, UTC-6)
+
+Current implementation is committed and pushed as **64b77a4** on
+feature/epson-controller-emulation. This checkpoint supersedes the older
+morning acceptance below. Native RC+ UI stalls are **not** declared fixed.
+
+### Correction and software validation
+
+The new native session used request fieldB=301, whereas the earlier accepted
+session used zero. Both exact global start f/1 and end f/4 were incorrectly
+rejected by the zero-only predicate. The fix accepts the unsigned wire range
+for opaque fieldB while retaining strict global fieldA, opcode, parameter,
+length and control-body checks. Responses retain the controller's own identity.
+This does not implement or change authentication, USB framing or motion logic.
+
+RED: 19 tests, 3 expected failures in .work/ui-peer-red.log. Post-change full
+unit/APK build: 1305 discovered, 1304 passed, 1 skipped, zero failures/errors,
+BUILD SUCCESSFUL in 2m22s (.work/ui-peer-full-green.log). Installed APK SHA256:
+CFAE85ADE55F2469CB6165430BB91DF49234BEA1C80842A282E0EAC742D22877.
+Normal fast push took 1.041s; package installation returned Success.
+
+### Native RC+ and Android acceptance
+
+- The old-APK GUI factor 25 SET at Jan1 23:49:47.391 was acknowledged; its route
+  finished at 23:51:05.659. The attempted disconnect arrived at 23:51:08.584,
+  after completion, and is explicitly NOT the active-motion acceptance.
+- New-APK baseline: one USB/IP import at Jan1 23:53:20.209, RC+ PID 76284,
+  Android PID 18584, ADB PID 56844/transport 16, exporter PID 78700. Installation
+  and earlier failed imports precede the no-restart baseline.
+- Native fieldB 301 start at 23:53:49.670 received its greeting at 23:53:49.686.
+  GUI factor 10 SET occurred at 23:56:23.773; `runedit` Started at 23:56:58.585.
+- Native global f/4 with fieldB 301 and body DWORD 1 arrived at 23:57:26.624
+  during actual motion, before any Finished event. Android stopped at displayed
+  joints (17.5,-17.5,28.1,28.1,-21,-17.5). Fifteen UI samples retained that pose
+  from 23:57:28.190786 through 23:58:08.332592.
+- Reconnect f/1 at 23:57:52.837 received its greeting at 23:57:52.853 on the same
+  import, without automatic replay. GUI Recompile completed at 23:58:49 with
+  zero errors. GET factor at 23:59:23.321 returned 10 at 23:59:23.336.
+- Positive `runedit` requested Jan2 00:00:52.918, Started 00:00:52.932,
+  Finished 00:02:03.297. Native Run showed all tasks stopped; I/O Monitor at
+  00:04 showed bytes 9/10/11=63/4/91. Android samples 00:04:49.481131 and
+  00:04:52.603102 both showed final joints (25,-25,40,40,-30,-25).
+- No app restart or USB/IP reimport since the baseline. Final process IDs,
+  transport 16 and horizontal lock accelerometer_rotation 0/user_rotation 1
+  remained unchanged. Saved-point snapshot SHA256 remained
+  d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58.
+  Owned Main.prg SHA256 remained
+  C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B.
+  Original user programs were not edited. Continue using owned `runedit`;
+  `main` would rewrite saved P299.X=91 to 77.
+
+Evidence: docs/superpowers/reports/2027-01-01-ui-speed-active-reconnect.md and
+docs/superpowers/reports/evidence/2027-01-01/ui-speed-active-reconnect.json.
+Private trace: .work/ui-speed-jan1.err.log; pose captures:
+.work/ui-speed-active-accepted.jsonl and .work/ui-speed-final-pose.jsonl.
+UI sample timestamps precede hierarchy acquisition, not precise motion latency.
+The acceptance is a native logical disconnect, NOT a physical USB cable cut.
+
+### Remaining work and next step
+
+Investigate native RC+ CPU/private-memory growth and ghosted/input-delayed UI.
+Windows reported System.OutOfMemory and severe resource pressure during this
+attempt; prompt protocol responses and successful motion do not explain or
+resolve every UI stall. Do not reuse the passive ClrMD stack probe: a running,
+unsuspended process is not a supported coherent stack snapshot. Its empty
+frames cannot establish a native-code or GC cause. The later GUI comparison
+kept the same process and found about 0.325 core of CPU activity even with no
+controller traffic and no MDI pane; private memory stayed at 2.871 GB. Reopening
+Run retained factor 10; maximizing RC+ restored controls clipped below the
+viewport. These observations do not establish a permanent UI-stall fix.
+The pre-run speed-factor SET/GET and retained value are accepted; live override
+is not implemented by this checkpoint. Physical USB faults and recurring ADB
+authorization remain separate under 16/24. Full inventory retains 29 stable IDs:
+1/21/29 closed with scoped acceptance and 26 pending categories. Inspect the
+current owned exporter before any recovery; never launch a competing exporter.
+
+## Historical first acceptance — idle USB reconnect/compile/run cycles (2027-01-01, UTC-6)
 
 The user resumed RC+ and tablet access. Current implementation is committed and
 pushed as **60bf29c** on feature/epson-controller-emulation. This supersedes the

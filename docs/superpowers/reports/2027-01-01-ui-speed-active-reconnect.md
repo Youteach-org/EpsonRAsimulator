@@ -1,8 +1,11 @@
 # RC+ UI responsiveness, speed factor and active-motion reconnect
 
-Checkpoint: 2027-01-01, UTC-6. Work in progress; this report does not certify the
-requested hardware acceptance. Only the owned RAUsbLab fixture is in scope;
-original user programs and physical robots are outside this work.
+Checkpoint: 2027-01-02, UTC-6, covering the session begun on January 1.
+Native logical disconnect during Android motion, reconnect, compile and a
+positive rerun are accepted within the scope below. Native UI stalls remain
+unresolved. Only the owned RAUsbLab fixture is in scope; original user programs
+and physical robots are outside this work. The implementation is committed
+and pushed as `64b77a4` on `feature/epson-controller-emulation`.
 
 ## New native session-control defect
 
@@ -90,6 +93,28 @@ buffer backlog. These measurements do not support claiming a heartbeat flood
 or a persistently blocked Android responder as the cause of those UI delays.
 They do not measure Windows message-loop or rendering latency.
 
+After the accepted positive route, a bounded GUI comparison kept RC+ PID
+76284 alive. Closing Run at approximately 00:06:13 and then the point editor
+left no MDI pane, but CPU activity continued. Reopening Run at 00:07:18 retained
+factor 10. Some lower controls were clipped below the viewport; maximizing
+the main window at 00:07:37 made them visible without restarting anything.
+
+The native idle disconnect at 00:07:57.679 stopped all controller traffic.
+Between 00:08:05.583 and 00:08:49.290, RC+ CPU increased from 1655.1875 to
+1669.390625 seconds (approximately 0.325 core), while private memory stayed
+exactly 2871353344 bytes, handles at 1343 and threads at 56. Thus the observed
+idle CPU activity persisted without Android messages. This does not identify
+the original cause of resource growth or prove that the entire connection
+history is irrelevant. USB was subsequently restored on the same import.
+
+The localized .NET memory performance category exposed no erc70 instance.
+A guarded passive ClrMD read was also inconclusive: an unsuspended live
+process is not a supported coherent snapshot, so empty frames are not evidence
+of native code, GC or a particular loop. Do not repeat that probe as a source
+of causal evidence. See the [official ClrMD attachment guidance](https://github.com/microsoft/clrmd/blob/main/doc/GettingStarted.md#attaching-to-a-live-process).
+No heap contents, original programs, process suspension or injected code were
+used. The later GUI actions responded, but intermittent stalls remain open.
+
 ## Speed-factor status
 
 Initially no speed-factor SET `0x19c` was present in the inspected capture.
@@ -104,14 +129,14 @@ The owned `runedit` route then emitted Started at 23:50:36.768 and Finished
 at 23:51:05.659, an observed 28.891s interval. Actual Android joint samples in
 `.work/ui-speed-before-fix.jsonl` changed during this route and returned to
 the final pose. This confirms a GUI-selected factor 25 and a real Android run,
-not precision vendor-equivalent servo timing. A confirming GET and retention
-across reopening the Run window/reconnection remain separate checks.
+not precision vendor-equivalent servo timing. The later factor 10 GET after
+active disconnect/reconnect confirms retention, as recorded below.
 
 An attempt to disconnect during this run reached the native global-end
 operation only at 23:51:08.584, after the Finished event. Consequently it is
 **not an active-motion disconnect acceptance**, even though the UI action
-was initiated earlier. A longer route at factor 10 is planned to leave enough
-time for the native UI interaction.
+was initiated earlier. The subsequent factor 10 attempt is recorded separately
+below and must not be conflated with this completed route.
 
 Existing implementation accepts a factor 1-100 before a task starts, scales
 motion duration, and leaves Wait duration unchanged. It deliberately rejects
@@ -121,22 +146,74 @@ other assignment resetting its factor to 100. Historical accepted GUI 50 and
 GUI 25 runs remain recorded in their own reports; they do not replace this new
 acceptance.
 
-## Remaining acceptance gates
+## Active-motion stop and reconnect accepted with positive rerun
 
-1. Verify a complete start/end/reconnect cycle on the corrected APK without
-   restarting the applications. The new-APK start response alone does not
-   complete this gate.
-2. Obtain a confirming speed-factor GET and verify retention after reopening
-   the Run window/reconnection; the pre-update GUI SET/ACK and route already
-   succeeded as recorded above.
-3. Reassess native UI responsiveness after host memory pressure is relieved;
-   distinguish tool input failures from app failures and protocol delays.
-4. Start a visible Android movement, disconnect while it is active, verify
-   that motion stops without replay or state loss, reconnect, compile and run
-   a positive route without restarting either app.
-5. Verify the horizontal lock and process identities again at the end of the
-   hardware acceptance; the new baseline is recorded above.
+The corrected APK accepted the factor 10 SET at 23:56:23.773. RC+ requested
+`runedit` at 23:56:58.554, and Android emitted Started at 23:56:58.585. Actual
+Android UI samples in `.work/ui-speed-active-accepted.jsonl` show the six
+joints progressing through (3.6,-3.6,6.0,6.1,-4.6,-3.9) and
+(10.6,-10.6,16.9,16.9,-12.9,-10.8), approaching the first route destination.
+
+At23:57:26.624, native RC+ sent the exact global-end envelope with fieldB=301
+and control DWORD=1 while movement was still active; no Finished event preceded
+it. The displayed pose became (17.5,-17.5,28.1,28.1,-21.0,-17.5), and 15
+successive UI samples from 23:57:28.190786 through 23:58:08.332592 retained those
+same rounded values. The sampler records its timestamp before obtaining the
+UI hierarchy; these observations establish the stopped pose, not a precise
+cancellation-latency bound.
+
+Native reconnect at 23:57:52.837 received the greeting at 23:57:52.853 on the
+same USB/IP import opened at 23:53:20.209. The stopped pose remained unchanged
+across reconnection: no automatic motion restart was observed. RC+ PID 76284,
+Android PID 18584 and ADB PID 56844 remained unchanged through this phase, and
+the horizontal-lock settings remained 0/1. The installation-related process
+replacement and USB imports before this baseline are explicitly excluded.
+
+After this reconnect, native GUI Recompile completed at 23:58:49 with zero
+errors. The factor GET at 23:59:23.321 received `0x19e / 10` at 23:59:23.336,
+confirming that the selected factor survived the logical session replacement.
+RC+ requested another `runedit` at 2027-01-02 00:00:52.918; Android emitted
+Started at 00:00:52.932 and Finished at 00:02:03.297. The precise Finished
+timestamp is present in the metadata trace; the observed event interval was
+70.365s. The native Run window subsequently showed all tasks stopped.
+
+At00:04, the native I/O Monitor displayed output bytes 9/10/11=63/4/91.
+Android UI samples at 00:04:49.481131 and 00:04:52.603102 in
+`.work/ui-speed-final-pose.jsonl` both showed the final pose
+(25,-25,40,40,-30,-25), distinct from the retained interrupted pose.
+
+Final checks retained RC+ PID 76284, Android PID 18584, ADB PID 56844,
+exporter PID 78700 and ADB transport 16. No app restart or USB/IP reimport
+occurred after the 23:53:20.209 acceptance baseline. Orientation remained
+accelerometer_rotation=0/user_rotation=1. The saved-point snapshot retained
+SHA256 `d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58`;
+the owned Main.prg fixture retained
+`C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B`.
+Original user programs were not edited.
+
+**Accepted scope:** native logical disconnect during a visible Android
+movement, stopped pose retained without automatic replay, reconnect on the
+same USB import, native recompilation, and a successful positive Android
+rerun with factor retention and expected I/O. This does not certify a
+physical cable interruption, permanent ADB authorization, arbitrary programs
+or resolution of the native UI stalls.
+
+Sanitized checkpoint evidence:
+[ui-speed-active-reconnect.json](evidence/2027-01-01/ui-speed-active-reconnect.json).
+
+## Remaining work and limits
+
+1. Investigate native RC+ UI CPU/memory growth, input timeouts and ghosted
+   controls; distinguish host resource pressure, app behavior and tool input
+   failures from protocol latency. Successful commands do not close this issue.
+2. Continue the separately tracked physical USB/ADB fault and recurring
+   authorization work; no physical cable cut was performed in this acceptance.
+3. Retain the declared pre-run scope of speed-factor control; no live override
+   or precision equivalence with Epson servo timing is claimed.
+4. Keep broader project-switching, state-retention and platform acceptance
+   work separate from this owned fixture's successful logical reconnect.
 
 Previous idle reconnect acceptance remains in
-[the logical-session report](2026-12-31-usb-logical-reconnect.md). It does not
-certify the active-task scenario or this newly observed peer-header variant.
+[the logical-session report](2026-12-31-usb-logical-reconnect.md). This report
+extends that evidence with the nonzero peer-header variant and active-task
+logical-disconnect scenario; it does not certify physical-link fault recovery.

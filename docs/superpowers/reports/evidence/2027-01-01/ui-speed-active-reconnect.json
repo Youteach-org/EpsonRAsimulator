@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "checkpoint_date": "2027-01-02",
+  "timezone": "UTC-06:00",
+  "scope": "Owned RAUsbLab fixture, Windows RC+ USB profile and Android simulator only",
+  "status": "accepted_scoped_native_active_motion_disconnect_reconnect_compile_run",
+  "artifact": {
+    "implementation_commit": "64b77a4",
+    "apk_sha256": "CFAE85ADE55F2469CB6165430BB91DF49234BEA1C80842A282E0EAC742D22877",
+    "unit_tests_discovered": 1305,
+    "unit_tests_passed": 1304,
+    "unit_tests_skipped": 1,
+    "unit_test_failures": 0,
+    "unit_test_errors": 0,
+    "build_duration_seconds": 142,
+    "fast_transfer_seconds": 1.041,
+    "package_install_result": "Success"
+  },
+  "pre_update_reproduction": {
+    "explicit_start": {
+      "requested_at": "2027-01-01T23:40:30.437-06:00",
+      "field_a": 0,
+      "field_b": 301,
+      "opcode": "0x0f",
+      "parameter": 1,
+      "declared_length": 0,
+      "control_dword": 0,
+      "reply_at": "2027-01-01T23:40:30.452-06:00",
+      "reply_opcode": "0x66",
+      "reply_parameter": 4660
+    },
+    "gui_speed_factor": {
+      "value": 25,
+      "set_requested_at": "2027-01-01T23:49:47.391-06:00",
+      "ack_at": "2027-01-01T23:49:47.406-06:00",
+      "started_at": "2027-01-01T23:50:36.768-06:00",
+      "finished_at": "2027-01-01T23:51:05.659-06:00",
+      "actual_android_motion_observed": true
+    },
+    "late_disconnect": {
+      "requested_at": "2027-01-01T23:51:08.584-06:00",
+      "field_a": 0,
+      "field_b": 301,
+      "opcode": "0x0f",
+      "parameter": 4,
+      "declared_length": 0,
+      "control_dword": 1,
+      "reply_opcode": "0x66",
+      "reply_parameter": 4660,
+      "occurred_after_task_finished": true,
+      "accepted_as_active_motion_test": false
+    }
+  },
+  "post_update_baseline": {
+    "rcplus_pid": 76284,
+    "android_pid": 18584,
+    "adb_pid": 56844,
+    "usb_import_at": "2027-01-01T23:53:20.209-06:00",
+    "explicit_start_at": "2027-01-01T23:53:49.670-06:00",
+    "greeting_reply_at": "2027-01-01T23:53:49.686-06:00",
+    "peer_field_b": 301,
+    "controller_field_b": 63572,
+    "orientation": {
+      "accelerometer_rotation": 0,
+      "user_rotation": 1,
+      "changed_by_this_increment": false
+    },
+    "installation_precedes_no_restart_baseline": true
+  },
+  "active_motion_disconnect": {
+    "entry_point": "runedit",
+    "gui_speed_factor": 10,
+    "factor_set_at": "2027-01-01T23:56:23.773-06:00",
+    "start_requested_at": "2027-01-01T23:56:58.554-06:00",
+    "started_event_at": "2027-01-01T23:56:58.585-06:00",
+    "global_end_at": "2027-01-01T23:57:26.624-06:00",
+    "global_end_field_b": 301,
+    "global_end_control_dword": 1,
+    "finished_event_before_disconnect": false,
+    "reconnect_requested_at": "2027-01-01T23:57:52.837-06:00",
+    "reconnect_greeting_at": "2027-01-01T23:57:52.853-06:00",
+    "same_usb_import_through_reconnect": true,
+    "same_app_processes_through_reconnect": true,
+    "displayed_joints_after_stop_degrees": [17.5, -17.5, 28.1, 28.1, -21.0, -17.5],
+    "unchanged_pose_first_sample_at": "2027-01-01T23:57:28.190786-06:00",
+    "unchanged_pose_last_sample_at": "2027-01-01T23:58:08.332592-06:00",
+    "unchanged_pose_sample_count": 15,
+    "automatic_motion_restart_observed": false,
+    "ui_samples": [
+      {"sample_started_at": "2027-01-01T23:57:02.714883-06:00", "joints_degrees": [3.6, -3.6, 6.0, 6.1, -4.6, -3.9]},
+      {"sample_started_at": "2027-01-01T23:57:14.016231-06:00", "joints_degrees": [10.6, -10.6, 16.9, 16.9, -12.9, -10.8]},
+      {"sample_started_at": "2027-01-01T23:57:24.807698-06:00", "joints_degrees": [17.3, -17.3, 27.8, 27.8, -21.0, -17.5]},
+      {"sample_started_at": "2027-01-01T23:57:28.190786-06:00", "joints_degrees": [17.5, -17.5, 28.1, 28.1, -21.0, -17.5]},
+      {"sample_started_at": "2027-01-01T23:57:54.036534-06:00", "joints_degrees": [17.5, -17.5, 28.1, 28.1, -21.0, -17.5]},
+      {"sample_started_at": "2027-01-01T23:58:08.332592-06:00", "joints_degrees": [17.5, -17.5, 28.1, 28.1, -21.0, -17.5]}
+    ],
+    "sample_timing_note": "Timestamps are recorded before UI acquisition; rounded displayed joints and these samples are not a stop-latency measurement."
+  },
+  "post_reconnect_positive_route": {
+    "status": "passed",
+    "entry_point": "runedit",
+    "native_gui_recompile_observed_at": "2027-01-01T23:58:49-06:00",
+    "native_gui_compile_errors": 0,
+    "speed_factor_get_at": "2027-01-01T23:59:23.321-06:00",
+    "speed_factor_reply_at": "2027-01-01T23:59:23.336-06:00",
+    "retained_speed_factor": 10,
+    "start_requested_at": "2027-01-02T00:00:52.918-06:00",
+    "started_event_at": "2027-01-02T00:00:52.932-06:00",
+    "finished_event_at": "2027-01-02T00:02:03.297-06:00",
+    "observed_started_to_finished_seconds": 70.365,
+    "native_run_window_showed_all_tasks_stopped": true,
+    "native_io_monitor_observed_during": "2027-01-02T00:04-06:00",
+    "native_output_bytes": {"9": 63, "10": 4, "11": 91},
+    "final_android_ui_samples": [
+      {"sample_started_at": "2027-01-02T00:04:49.481131-06:00", "joints_degrees": [25.0, -25.0, 40.0, 40.0, -30.0, -25.0]},
+      {"sample_started_at": "2027-01-02T00:04:52.603102-06:00", "joints_degrees": [25.0, -25.0, 40.0, 40.0, -30.0, -25.0]}
+    ]
+  },
+  "final_retention_checks": {
+    "rcplus_pid": 76284,
+    "android_pid": 18584,
+    "adb_pid": 56844,
+    "exporter_pid": 78700,
+    "adb_transport_id": 16,
+    "app_restarts_since_baseline": 0,
+    "usb_reimports_since_baseline": 0,
+    "accelerometer_rotation": 0,
+    "user_rotation": 1,
+    "saved_points_snapshot_sha256": "d2594880dee3e62a6f6ebc20e67f7b9d21cc6d575f548dfb76c5022e5c9f1a58",
+    "saved_points_snapshot_unchanged": true,
+    "owned_fixture_main_sha256": "C4E958737B051B4C66F779007BE338BB6463F2A8104063E675F57AFFC85A2E1B",
+    "owned_fixture_main_unchanged": true,
+    "original_user_programs_modified": false
+  },
+  "limits": [
+    "UI stalls are not declared fixed; host resource pressure and input timeouts were observed.",
+    "No physical cable interruption, repeated USB fault campaign or permanent ADB authorization fix is certified.",
+    "The factor25 route finished before its disconnect; only the later factor10 attempt interrupted active motion.",
+    "No live speed override or vendor-equivalent servo timing is claimed.",
+    "This acceptance covers native logical disconnect through RC+, not a physical cable interruption or universal project compatibility."
+  ]
+}
